@@ -13,7 +13,8 @@
     "smoke": "tsx tools/smoke.ts",
     "electron": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win",
-    "dist:mac": "npm run build && electron-builder --mac"
+    "dist:mac": "npm run build && electron-builder --mac",
+    "encounters": "tsx tools/encounter-report.ts"
   },
   "build": {
     "appId": "dev.darkmaster.tiles",

@@ -1,5 +1,5 @@
 import { loadNodeContent } from './nodeContent';
-import { Game } from '../src/game/game';
+import { Game, forageYield } from '../src/game/game';
 import { createCharacter, autoDevelop, assignByPriority, rollStatArray, derive, knownSpells } from '../src/rules/character';
 import { Rng } from '../src/core/rng';
 import { currentStage } from '../src/quests/quests';
@@ -7,7 +7,9 @@ import { Battle } from '../src/rules/combat';
 import { makeGear, makeTrinket, equipItem, randomItem, rollTreasure, CATEGORIES, itemCategory } from '../src/rules/items';
 import { challenge } from '../src/rules/challenge';
 import { describeThreat, detectDistance, evadeChance, partyPerception, partyStealth, tierFor } from '../src/game/detect';
-import { skillBonus } from '../src/rules/character';
+import { skillBonus, develop } from '../src/rules/character';
+import { makeRanked } from '../src/rules/ranks';
+import { startingKit } from '../src/rules/items';
 import { pickEncounter } from '../src/world/world';
 
 const content = loadNodeContent(); let fails = 0;
@@ -117,7 +119,7 @@ ok(!!chain, 'found a multi-stage chain quest'); if (chain) {
   const f2 = new Game(content, 'forage'); f2.startParty(dull); f2.party.members[0].stats.wsd = -10; f2.party.members[0].ranks.nature = 0;
   const o1 = f1.forageOdds(), o2 = f2.forageOdds(); ok(o1 > o2, `Nature-trained forager beats an untrained one (${(o1 * 100).toFixed(0)}% vs ${(o2 * 100).toFixed(0)}%)`);
   const cloak = makeTrinket(content, new Rng(2), 'cloak', ['of_the_wild']); f2.party.members[0].equip.cloak = cloak; ok(f2.forageOdds() > o2, 'a Nature-boosting cloak raises forage odds');
-  f1.party.rations = 0; const day0 = f1.day; let got = 0; for (let i = 0; i < 40; i++) { const before = f1.party.rations; const res = f1.forage(); got += f1.party.rations - before; if (i === 0) ok(Math.abs(f1.day - day0 - 0.5) < 1e-9, 'foraging takes half a day'); void res; }
+  f1.party.rations = 0; const day0 = f1.day; let got = 0; for (let i = 0; i < 40; i++) { const before = f1.party.rations; const res = f1.forage(); got += f1.party.rations - before; if (i === 0) ok(Math.abs(f1.day - day0 - 0.25) < 1e-9, 'foraging takes a quarter of a day'); void res; }
   ok(got > 0, `manual foraging produces rations (${got} in 40 tries)`);
   const f3 = new Game(content, 'upkeep'); f3.startParty(mk('warrior')); f3.party.members.push(mk('rogue'), mk('sage')); f3.party.rations = 10; f3.advanceTime(1.01); ok(f3.party.rations === 7, 'each living member eats one ration per day');
 
@@ -134,21 +136,53 @@ ok(!!chain, 'found a multi-stage chain quest'); if (chain) {
   ok([0, 15, 35, 60, 90].every((p, i) => tierFor(p) === i) && lines(0).lines.length < lines(100).lines.length, 'detail grows with Perception rank');
   const ps = new Game(content, 'per'); const sage = mk('sage'); ps.startParty(sage); const helm = makeGear(content, new Rng(1), 'armor', 'full_helm'); const p0 = partyPerception(ps.party, content); sage.equip.helm = helm; ok(partyPerception(ps.party, content) === p0 - 15, 'a full helm costs 15 Perception'); void partyStealth;
 
+  console.log('\n-- foraging yield --');
+  { const r = new Rng(3); const ys = (score: number, o: string) => Array.from({ length: 4000 }, () => forageYield(o, score, r));
+    const base = ys(0, 'success'); ok(Math.min(...base) === 0 && Math.max(...base) === 3, 'unskilled yield is 1d4-1 (0 to 3)'); const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    ok(Math.abs(avg(base) - 1.5) < 0.1, `unskilled average is about 1.5 (${avg(base).toFixed(2)})`); ok(avg(ys(75, 'success')) - avg(base) > 2.8, 'forage skill adds +1 ration per 25 points'); ok(ys(0, 'fail').every((n) => n === 0), 'a failed roll finds nothing');
+    ok(ys(100, 'outstanding').every((n) => n >= 5 - 1 + 0) && avg(ys(100, 'outstanding')) > avg(ys(100, 'success')), 'an outstanding roll finds more'); }
+
+  console.log('\n-- encounter mix --');
+  { const w = new Game(content, 'mix').world; const rg = new Rng(5); const cnt: Record<string, number> = {}; const rk: Record<string, number> = {}; let n = 0; let rankedOk = 0, ranked = 0;
+    for (let i = 0; i < 6000; i++) { const x = rg.int(-300, 300), y = rg.int(-300, 300); if (!w.passable(x, y)) continue; const out: { band?: string; rank?: string } = {}; const levels = [10, 10, 10, 10]; const foes = pickEncounter(w, x, y, 10, 4, rg, { levels, out: out as any }); if (!foes.length) continue; n++; cnt[out.band!] = (cnt[out.band!] ?? 0) + 1;
+      if (out.band === 'muchHigher') { ranked++; rk[out.rank ?? '?'] = (rk[out.rank ?? '?'] ?? 0) + 1; const ch = challenge(foes, levels); if (ch.ratio >= 2.2 && foes.some((f) => f.rank)) rankedOk++; } }
+    const pct = (k: string) => (100 * (cnt[k] ?? 0)) / n; console.log('  bands:', Object.keys(cnt).map((k) => `${k} ${pct(k).toFixed(1)}%`).join(', '), '| ranks among much-higher:', Object.entries(rk).map(([k, v]) => `${k} ${(100 * v / ranked).toFixed(0)}%`).join(', '));
+    ok(pct('even') > 61 && pct('even') < 73, `about 60/90 of encounters are even (${pct('even').toFixed(1)}%)`); ok(pct('lower') > 7 && pct('lower') < 15 && pct('higher') > 7 && pct('higher') < 15, 'lower and higher bands are ~10/90 each');
+    ok(pct('muchLower') > 2.5 && pct('muchLower') < 9.5 && pct('muchHigher') > 2.5 && pct('muchHigher') < 9.5, 'much lower / much higher bands are ~5/90 each'); ok(rankedOk / ranked > 0.95, 'every much-higher encounter has a ranked leader and ratio >= 2.2');
+    ok((rk.alpha ?? 0) / ranked > 0.6 && (rk.boss ?? 0) > 0 && (rk.area ?? 0) > 0, 'alphas dominate; bosses and area bosses appear at level 10'); }
+  { const w = new Game(content, 'mix2').world; const rg = new Rng(9); const rk: Record<string, number> = {}; for (let i = 0; i < 4000; i++) { const x = rg.int(-300, 300), y = rg.int(-300, 300); if (!w.passable(x, y)) continue; const out: { rank?: string } = {}; pickEncounter(w, x, y, 14, 4, rg, { levels: [14, 14, 14, 14], band: 'muchHigher', out: out as any }); rk[out.rank ?? 'none'] = (rk[out.rank ?? 'none'] ?? 0) + 1; }
+    console.log('  level-14 party, much-higher ranks:', JSON.stringify(rk)); ok((rk.region ?? 0) > 0, 'region bosses can appear for strong parties'); }
+  { const w = new Game(content, 'mix3').world; const rg = new Rng(2); let bad = 0; for (let i = 0; i < 400; i++) { const out: { rank?: string } = {}; const foes = pickEncounter(w, 3, 3, 1, 1, rg, { levels: [1], band: 'muchHigher', out: out as any }); if (foes.some((f) => f.level > 12)) bad++; } ok(bad === 0, 'a level-1 hero never meets an unreachable region boss (rank downgrades)'); }
+  { const m = makeRanked(content.monsters.wolf, 'boss'); ok(m.level === content.monsters.wolf.level + 4 && m.hp === content.monsters.wolf.hp * 2 && m.name === 'Grey Wolf Boss' && m.base === 'wolf', 'ranked variants scale level and HP'); const al = makeRanked(content.monsters.wolf, 'alpha'); ok(al.name === 'Alpha Grey Wolf' && challenge([al], [3]).ratio > challenge([content.monsters.wolf], [3]).ratio * 2, 'alpha is much stronger than its base'); }
+
+  console.log('\n-- starting weapons --');
+  { const mkc = (voc: string, place: string[], choices: string[] = []) => { const c = createCharacter({ name: 'T', kinId: 'man', cultureId: 'city', vocationId: voc, baseStats: assignByPriority([20, 15, 10, 5, 0, 0], voc), manSkill: 'perception', vocChoices: choices }, content, 't' + voc + place.join(''));
+      for (const sk of place) develop(c, sk, content); return c; };
+    const kit = (c: ReturnType<typeof mkc>) => { const g2 = new Game(content, 'kit'); const party = { members: [c], gold: 0, inventory: [] as any[], rations: 0, wl: 0 }; startingKit(content, new Rng(1), c, party); return { main: c.equip.main?.baseId, off: c.equip.off?.baseId, pack: party.inventory.filter((i) => i.kind === 'weapon').map((i) => i.baseId), shield: party.inventory.some((i) => i.kind === 'shield'), g2 }; };
+    const a = kit(mkc('rogue', ['ranged', 'ranged'], [])); ok(a.main === 'shortbow' && !a.off, `ranged focus starts with a bow (${a.main})`);
+    const b = kit(mkc('rogue', ['blades', 'ranged'], ['blades', 'ranged'])); ok(b.pack.length + (b.main ? 1 : 0) >= 2 && [b.main, ...b.pack].includes('shortbow') && [b.main, ...b.pack].includes('shortsword'), `blades + ranged starts with both (main ${b.main}, pack ${b.pack})`);
+    const c2 = kit(mkc('warrior', ['ranged', 'ranged'])); ok(c2.main === 'shortbow' && c2.shield, 'warrior with a bow keeps the shield in the pack');
+    const d2 = kit(mkc('warrior', ['blades', 'blades'])); ok(d2.main === 'longsword' && d2.off === 'roundshield', 'warrior with blades wields sword and shield');
+    const e2 = kit(mkc('wizard', [])); ok(e2.main === 'dagger', 'a caster with no weapon skills carries a dagger');
+    const f2 = kit(mkc('champion', ['blunt', 'blunt'], ['blunt', 'blades', 'ranged'])); ok(f2.main === 'heavymace', `blunt focus starts with a mace (${f2.main})`); }
+
+  console.log('\n-- weapon switching --');
+  { const gg = new Game(content, 'sw'); const c = mk('rogue'); gg.startParty(c); const r = new Rng(4); const bow = makeGear(content, r, 'weapon', 'shortbow'); gg.party.inventory.push(bow);
+    const foe = content.monsters.goblin; const b = new Battle(content, gg.party, [foe], 'plains', new Rng(8), 1); const u = b.units.find((x) => x.char)!;
+    ok(!b.isEngaged(u), 'foes start out of reach'); const before = u.moved; const err = b.switchWeapon(u, bow); ok(err === null && u.moved === before + 1 && !u.acted && u.atk.weaponId === 'shortbow' && !u.atk2, 'switching with no enemy adjacent costs one step, not the action');
+    const sw = c.equip.main!; ok(!!sw, 'bow in hand'); const f = b.units.find((x) => x.side === 'foe')!; f.x = u.x + 1; f.y = u.y; b.blocked.delete(`${f.x},${f.y}`); ok(b.isEngaged(u), 'enemy adjacent means engaged');
+    const old = gg.party.inventory.find((i) => i.kind === 'weapon')!; const e2 = b.switchWeapon(u, old); ok(e2 === null && u.acted, 'switching while engaged uses the action'); ok(b.switchWeapon(u, gg.party.inventory.find((i) => i.kind === 'weapon')!) !== null, 'cannot switch twice while engaged'); }
+
   console.log('\n-- encounter sizing --');
-  for (const L of [1, 4, 8, 12]) {
-    const w = new Game(content, 'enc' + L).world; const rg = new Rng(L * 3 + 1); let appr = 0, n = 0; const labels: Record<string, number> = {};
-    for (let i = 0; i < 600; i++) { const x = rg.int(-200, 200), y = rg.int(-200, 200); if (!w.passable(x, y)) continue; const levels = [L, L, L, L]; const foes = pickEncounter(w, x, y, L, 4, rg, { levels }); if (!foes.length) continue; const ch = challenge(foes, levels); n++; if (ch.ratio >= 0.4 && ch.ratio <= 1.6) appr++; labels[ch.label] = (labels[ch.label] ?? 0) + 1; }
-    ok(appr / n >= 0.72, `L${L} party: ${(100 * appr / n).toFixed(0)}% of ${n} encounters fit the party's CR (${Object.entries(labels).map(([k, v]) => k + ':' + v).join(' ')})`);
-  }
   // does the CR label predict outcomes?
   const byLabel: Record<string, [number, number]> = {};
   for (let i = 0; i < 160; i++) {
     const L = [2, 5, 8][i % 3]; const gg = new Game(content, 'cal' + i); gg.startParty(mk('warrior')); for (const v of ['wizard', 'animist', 'rogue']) { const c = mk(v); c.id += i; gg.party.members.push(c); }
     gg.party.members.forEach((m) => { m.xp = 0; for (let l = 2; l <= L; l++) { m.level = l; m.pendingDP = { ...content.vocations[m.vocationId].dp }; m.lvlRanks = {}; autoDevelop(m, content); } const dv = derive(m, content); m.hp = dv.hpMax; m.mp = dv.mpMax; });
-    const rg = new Rng(i + 99); const levels = gg.party.members.map((m) => m.level); const foes = pickEncounter(gg.world, gg.world.start.x + 3, gg.world.start.y, L, 4, rg, { levels, band: 'appropriate' }); if (!foes.length) continue;
+    const rg = new Rng(i + 99); const levels = gg.party.members.map((m) => m.level); const foes = pickEncounter(gg.world, gg.world.start.x + 3, gg.world.start.y, L, 4, rg, { levels, band: 'even' }); if (!foes.length) continue;
     const ch = challenge(foes, levels); const b = new Battle(content, gg.party, foes, 'plains', new Rng(i + 1), L); let k = 0; while (!b.over && k++ < 60) b.advance(true); const e = (byLabel[ch.label] ??= [0, 0]); e[1]++; if (b.over === 'party') e[0]++;
   }
-  console.log('  auto-battle win rate by threat label (appropriate band, starter gear):', Object.entries(byLabel).map(([k, [w, n]]) => `${k} ${Math.round(100 * w / n)}% (${n})`).join(', '));
+  console.log('  auto-battle win rate by threat label (even band, starter gear):', Object.entries(byLabel).map(([k, [w, n]]) => `${k} ${Math.round(100 * w / n)}% (${n})`).join(', '));
 }
 // save / load roundtrip
 const sv = JSON.parse(JSON.stringify(g.save())); const g2 = Game.load(content, sv); ok(g2.party.members.length === g.party.members.length && g2.quests.length === g.quests.length && g2.world.exploredCount() === g.world.exploredCount(), 'save/load roundtrip');

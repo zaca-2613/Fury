@@ -6,16 +6,23 @@ import { createCharacter, finalizeCharacter, autoDevelop, grantXp, derive, skill
 import { addToInventory, applyTreasureToWL, equipItem, makeConsumable, makeGear, migrateEquip, randomItem, rollTreasure, startingKit, tvForLevel } from '../rules/items';
 import { detectDistance, describeThreat, evadeChance, partyPerception, partyStealth, type Threat } from './detect';
 import { Battle } from '../rules/combat';
-import { openEnded, resolution } from '../rules/dice';
+import { d, openEnded, resolution } from '../rules/dice';
 import { type Quest, type QuestSource, generateHook, hooksFor, currentStage } from '../quests/quests';
 
 export const MAX_PARTY = 5;
+export const FORAGE_DAYS = 0.25;
+/** Rations from a forage outcome: 1d4-1 base (0-3); success adds +1 per 25 points of forage skill, an outstanding result one more. */
+export function forageYield(outcome: string, score: number, rng: Rng): number {
+  if (outcome === 'fail' || outcome === 'critfail') return 0;
+  const base = Math.max(0, d(4, rng) - 1); const bonus = Math.floor(Math.max(0, score) / 25);
+  return outcome === 'partial' ? base : outcome === 'success' ? base + bonus : base + bonus + 1;
+}
 export type Encounter =
   | { kind: 'monster'; foes: Monster[]; text: string; dist: number; perception: number; stealth: number; evade: number; threat: Threat; spotted: boolean }
   | { kind: 'npc'; quest: Quest; npc: string; text: string }
   | { kind: 'merchant'; text: string; stock: Item[] }
   | { kind: 'cache'; text: string; gold: number; items: Item[] };
-export interface Recruit { char: Character; price: number }
+export interface Recruit { char: Character; price: number; pack: Item[] }
 export interface SaveData {
   v: 1; seed: number; seedText: string; pos: { x: number; y: number }; day: number; party: Party; quests: Quest[]; siteState: World['siteState']; fog: Record<string, string>;
   hookCache: Game['hookCache']; recruited: string[]; log: string[]; steps: number; counters: { idc: number }; packs: string[]; flags: Record<string, boolean>;
@@ -60,15 +67,15 @@ export class Game {
       const c = createCharacter({ name: `${rng.pick(pool)} ${rng.pick(this.content.names.last)}`, kinId: kin.id, cultureId: cul.id, vocationId: voc.id, baseStats: base, manSkill: kin.id === 'man' ? 'perception' : undefined, vocChoices: ['blades', 'ranged', 'blunt'], cultureLore: cul.spellLoreRanks ? voc.lores[0] : undefined, portrait: { accent: rng.pick(['#c33', '#36c', '#3a6', '#c80', '#93c', '#0aa', '#c36']) } }, this.content, id);
       autoDevelop(c, this.content);
       for (let l = 2; l <= lvl; l++) { c.level = l; c.pendingDP = { ...voc.dp }; c.lvlRanks = {}; autoDevelop(c, this.content); }
-      c.xp = 0; startingKit(this.content, rng, c, { ...this.party, inventory: [] }); finalizeCharacter(c, this.content);
-      out.push({ char: c, price: 40 * lvl + 20 });
+      c.xp = 0; const tmp = { ...this.party, inventory: [] as Item[] }; startingKit(this.content, rng, c, tmp); finalizeCharacter(c, this.content);
+      out.push({ char: c, price: 40 * lvl + 20, pack: tmp.inventory });
     }
     return out;
   }
   hire(s: Structure, r: Recruit): string | null {
     if (this.party.members.length >= MAX_PARTY) return 'Your party is full (5 members).';
     if (this.party.gold < r.price) return 'Not enough gold.';
-    this.party.gold -= r.price; this.recruited.add(r.char.id); this.party.members.push(r.char); this.say(`${r.char.name} joins the party.`); return null;
+    this.party.gold -= r.price; this.recruited.add(r.char.id); this.party.members.push(r.char); this.party.inventory.push(...r.pack); this.say(`${r.char.name} joins the party.`); return null;
   }
   dismiss(id: string) { const i = this.party.members.findIndex((m) => m.id === id); if (i > 0) { const [c] = this.party.members.splice(i, 1); for (const it of Object.values(c.equip)) if (it) this.party.inventory.push(it); this.say(`${c.name} leaves the party.`); } }
 
@@ -115,21 +122,26 @@ export class Game {
     const base = ({ plains: 0, forest: 15, swamp: -5, mountain: -20, desert: -35, tundra: -30, river: 20, lake: 10, ocean: 0 } as Record<string, number>)[b] ?? 0;
     return base + (b !== 'desert' && this.world.adjacentWater(x, y) ? 10 : 0);
   }
-  forageOdds(): number { const r = new Rng(77); const { score } = this.forageScore(); const mod = this.forageMod(); let ok = 0; for (let i = 0; i < 1500; i++) { const o = resolution(openEnded(r).total + score + mod); if (o === 'success' || o === 'outstanding') ok++; } return ok / 1500; }
-  /** Roll a forage attempt (no time cost). Success feeds the whole party for a day; partial feeds half. */
+  /** Chance of at least one ration, and the average yield, from one forage here (Monte Carlo over the real roll). */
+  forageStats(): { any: number; avg: number } {
+    const r = new Rng(77); const { score } = this.forageScore(); const mod = this.forageMod(); let any = 0, tot = 0;
+    for (let i = 0; i < 1500; i++) { const n = forageYield(resolution(openEnded(r).total + score + mod), score, r); tot += n; if (n > 0) any++; }
+    return { any: any / 1500, avg: tot / 1500 };
+  }
+  forageOdds(): number { return this.forageStats().any; }
+  /** One forage roll (no time cost). Yield is 1d4-1 rations; a full success adds +1 per 25 points of forage skill. Partial results yield the base only. */
   forageRoll(extra = 0): { rations: number; text: string; outcome: string } {
-    const { score, who } = this.forageScore(); const n = Math.max(1, this.party.members.filter((m) => m.alive).length);
-    const total = openEnded(this.rng).total + score + this.forageMod() + extra; const o = resolution(total);
-    const rations = o === 'outstanding' ? n * 2 : o === 'success' ? n : o === 'partial' ? Math.ceil(n / 2) : 0;
-    const text = { outstanding: `${who} finds a bounty (${rations} rations).`, success: `${who} finds enough food for the day (${rations} rations).`, partial: `${who} finds a little (${rations} rations).`, fail: `${who} finds nothing edible.`, critfail: `${who} eats something foul and the party finds nothing.` }[o] ?? '';
+    const { score, who } = this.forageScore();
+    const total = openEnded(this.rng).total + score + this.forageMod() + extra; const o = resolution(total); const rations = forageYield(o, score, this.rng);
+    const text = o === 'critfail' ? `${who} eats something foul and the party finds nothing.` : rations === 0 ? `${who} finds nothing worth eating.` : `${who} finds ${rations} ration${rations > 1 ? 's' : ''}${o === 'outstanding' ? ' (a good haul)' : ''}.`;
     if (o === 'critfail') { const m = this.party.members.find((x) => x.alive); if (m) m.hp = Math.max(1, m.hp - 4); }
     return { rations, text: `${text} (roll ${total})`, outcome: o };
   }
-  /** Player-initiated foraging: takes half a day (SRD), may attract trouble. */
+  /** Player-initiated foraging: takes a quarter of a day, and may attract trouble. */
   forage(): { text: string; encounter?: Encounter } {
     const f = this.forageRoll(); this.party.rations += f.rations; this.say(`Foraging: ${f.text}`);
-    this.advanceTime(0.5);
-    const enc = this.rng.chance(0.12) ? this.rollEncounter(true) : undefined; return { text: f.text, encounter: enc };
+    this.advanceTime(FORAGE_DAYS);
+    const enc = this.rng.chance(0.08) ? this.rollEncounter(true) : undefined; return { text: f.text, encounter: enc };
   }
   rollEncounter(forceMonster = false, night = false): Encounter {
     const { x, y } = this.pos; const r = this.rng.next();

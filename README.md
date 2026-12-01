@@ -8,6 +8,7 @@ npm install
 npm run dev            # serves http://localhost:5173
 npm run typecheck
 npm run validate-content
+npm run encounters     # encounter difficulty report
 npm run smoke          # headless engine playthrough: chargen, battles, exploration, quest chain, save/load
 ```
 On the title screen tick **Playtest tools** for quick-start parties at any level, a dev panel (backtick in the world view: teleport, reveal, spawn fights,
@@ -25,8 +26,9 @@ Build each installer on its own OS (or CI runner); macOS DMGs need macOS. These 
 
 ## Systems worth knowing
 - **Equipment:** main hand + off hand (shield, a second one-handed weapon, or empty for a two-handed weapon); helm, torso, gloves, legs, boots; belt, necklace, two rings, cloak. Dual wielding: both attacks take -20 (SRD).
-- **Encounters:** 80% are sized to the party's challenge rating. Perception sets how far away you spot them and how much you learn (difficulty, type, names, full detail); stealth and distance set your odds to slip away.
-- **Food:** each living member eats a ration a day. Press F to forage (Nature + half Hunting, helped by terrain and party members; half a day).
+- **Encounters:** difficulty mix of 60 even / 10 easier / 5 much easier / 10 harder / 5 much harder (weights normalized, since they sum to 90). "Much harder" fights are built around a ranked creature: 75% alpha, 10% boss, 10% area boss, 5% region boss (weaker parties get a lower rank). Perception sets how far away you spot them and how much you learn; stealth and distance set your odds to slip away. `npm run encounters` prints the mix.
+- **Weapons:** characters start with a weapon for each combat skill they invested in (a bow for Ranged, a sword for Blades, and so on). Drawing a weapon from the pack in battle costs your action if an enemy is adjacent, otherwise one step of movement.
+- **Food:** each living member eats a ration a day. Press F to forage (Nature + half Hunting, helped by terrain and party members; a quarter day; 1d4-1 rations plus skill bonuses).
 
 ## Known simplifications
 - Attack/critical tables, the skill-rank curve and a flat +4 HP per level are authored, since the SRD does not publish numeric tables for them.

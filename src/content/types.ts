@@ -15,7 +15,8 @@ export type ArmorSlot = 'helm' | 'torso' | 'gloves' | 'legs' | 'boots';
 export type TrinketSlot = 'belt' | 'neck' | 'ring' | 'cloak';
 export interface Armor { id: string; name: string; slot: ArmorSlot | 'shield'; armorType: ArmorType; qualities: string[]; maxSwi: number; movePenalty: number; cmbPenalty: number; percPenalty: number; meleeDef: number; missileDef: number; price: number }
 export interface MonsterAttack { name: string; table: AttackTable; max: number; crit: DamageType }
-export interface Monster { id: string; name: string; genotype: Genotype; level: number; hp: number; def: number; armorType: ArmorType; cmb: number; attacks: MonsterAttack[]; tsr: number; wsr: number; biomes: BiomeId[]; habitat: 'land' | 'water' | 'air'; color: string; tags: string[]; heroic: boolean; epic: boolean; treasure: number; move: number }
+export interface Monster { id: string; name: string; genotype: Genotype; level: number; hp: number; def: number; armorType: ArmorType; cmb: number; attacks: MonsterAttack[]; tsr: number; wsr: number; biomes: BiomeId[]; habitat: 'land' | 'water' | 'air'; color: string; tags: string[]; heroic: boolean; epic: boolean; treasure: number; move: number;
+  /** Set on generated variants: the creature this was built from, its rank, and an extra power multiplier for challenge ratings. */ base?: string; rank?: 'alpha' | 'boss' | 'area' | 'region'; powerMult?: number }
 export interface LoreDef { id: string; name: string; stat: string; category: 'vocational' | 'common' | 'kin'; desc: string; origin: string }
 export type SpellEffect =
   | { kind: 'bolt' | 'area'; dmgType: DamageType; max: number }

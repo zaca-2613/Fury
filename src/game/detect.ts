@@ -46,11 +46,11 @@ export function describeThreat(foes: Monster[], partyLevels: number[], perceptio
   let headline = 'You sense movement ahead.';
   if (t === 0) lines.push('Your senses are too dull to judge the danger.');
   if (t >= 1) { headline = `Threat: ${ch.label}`; lines.push(`Difficulty for your party: ${ch.label}.`); }
-  if (t >= 2) { const gs = [...new Set(foes.map((f) => GENO_PLURAL[f.genotype] ?? f.genotype))]; lines.push(`${sizeWord(foes.length)}: ${gs.join(', ')}.`); }
+  if (t >= 2) { const gs = [...new Set(foes.map((f) => GENO_PLURAL[f.genotype] ?? f.genotype))]; lines.push(`${sizeWord(foes.length)}: ${gs.join(', ')}.`); if (foes.some((f) => f.rank)) lines.push('A dominant creature leads them.'); }
   if (t >= 3) { lines.push([...names.values()].map((e) => `${e.n}× ${e.m.name} (L${e.m.level})`).join(', ')); }
   if (t >= 4) {
     lines.push(`Challenge rating ${ch.cr} against your party level ${ch.avgLevel} (${ch.ratio.toFixed(2)}× your strength).`);
-    const traits = new Set<string>(); for (const f of foes) for (const tag of f.tags) traits.add(({ poison: 'poisonous', caster: 'spellcaster', fire: 'fire breath', frost: 'frost breath', regenerates: 'regenerates', incorporeal: 'incorporeal', leader: 'has a leader', boss: 'boss', ambusher: 'ambusher', pack: 'pack hunters', swarm: 'swarms' } as Record<string, string>)[tag] ?? tag);
+    const traits = new Set<string>(); for (const f of foes) for (const tag of f.tags) traits.add(({ poison: 'poisonous', caster: 'spellcaster', fire: 'fire breath', frost: 'frost breath', regenerates: 'regenerates', incorporeal: 'incorporeal', leader: 'has a leader', alpha: 'alpha', boss: 'boss', ambusher: 'ambusher', pack: 'pack hunters', swarm: 'swarms' } as Record<string, string>)[tag] ?? tag);
     if (traits.size) lines.push(`Traits: ${[...traits].join(', ')}.`);
     lines.push(`Total HP about ${foes.reduce((s, f) => s + f.hp, 0)}, best DEF ${Math.max(...foes.map((f) => f.def))}.`);
   }

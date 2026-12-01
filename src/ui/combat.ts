@@ -56,6 +56,7 @@ export function combatScreen(o: CombatOpts): HTMLElement {
       mk('🛡 Defend', () => { b.defend(cur); afterAct(); }, cur.acted);
       mk('✋ Concentrate', () => { b.concentrate(cur); afterAct(); }, cur.acted || !cur.spells.length);
       mk('✨ Spell', () => openSpells(cur), cur.acted || !cur.spells.length);
+      mk('🗡 Weapon', () => openWeapons(cur), !b.party.inventory.some((i) => i.kind === 'weapon') || (b.isEngaged(cur) ? cur.acted : cur.moved >= MOVE_TILES));
       mk('🧪 Item', () => openItems(cur), cur.acted);
       mk('⏭ End turn', () => { endPlayerTurn(); });
       if (o.allowFlee) mk('🏃 Flee', () => { b.flee(cur); afterAct(); }, cur.acted, 'danger');
@@ -95,6 +96,11 @@ export function combatScreen(o: CombatOpts): HTMLElement {
     if (sp.target === 'self') { b.cast(u, sp, u); afterAct(); return; }
     if (sp.target === 'allies') { b.cast(u, sp, u); afterAct(); return; }
     mode = { spell: id }; full();
+  };
+  const openWeapons = (u: Unit) => {
+    const engaged = b.isEngaged(u); const ws = b.party.inventory.filter((i) => i.kind === 'weapon');
+    const m = modal('Switch weapon', () => h('div', { class: 'col' }, h('div', { class: 'small dim' }, engaged ? 'An enemy is adjacent: drawing a weapon uses your action.' : 'No enemy adjacent: drawing a weapon costs one step of movement.'),
+      ...ws.map((it) => { const w = b.content.weapons[it.baseId]; return h('div', { class: 'card row' }, h('b', null, it.name), h('span', { class: 'dim small' }, `${w.hands === 2 ? 'two-handed' : 'one-handed'}${w.range ? `, ranged ${w.range} m` : ', melee'} · ${b.content.skills[w.skill].name}`), h('span', { class: 'grow' }), h('button', { onclick: () => { m.close(); const err = b.switchWeapon(u, it); if (err) { b.say(err, 'info'); full(); } else afterAct(); } }, 'Draw')); })), [{ label: 'Cancel' }]);
   };
   const openItems = (u: Unit) => {
     const items = b.party.inventory.filter((i) => i.kind === 'consumable' && content.items.consumables.find((c) => c.id === i.baseId && (c.heal || c.cure || c.mp)));

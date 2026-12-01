@@ -1,6 +1,7 @@
 import type { BiomeId, Content, Monster, StructureDef } from '../content/types';
 import { Rng, hash3, rngAt } from '../core/rng';
-import { monsterPower, partyPower } from '../rules/challenge';
+import { monsterPower, partyPower, ENCOUNTER_MIX, type EncounterBand } from '../rules/challenge';
+import { RANKS, RANK_ORDER, RANK_WEIGHTS, makeRanked, type RankId } from '../rules/ranks';
 
 export const CHUNK = 32;
 export const CELL = 14; // structure placement grid
@@ -181,29 +182,46 @@ export class World {
     return pool.length ? pool : all;
   }
 }
-export interface EncounterOpts { levels?: number[]; band?: 'appropriate' | 'easy' | 'hard'; target?: number }
-/** Roll an encounter for a party. 80% of encounters are sized to the party's challenge rating (ratio ~0.55-1.25),
- *  the rest are easier or harder; the harder share grows when the region's level exceeds the party's. */
+export interface EncounterOpts { levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
+type Cand = { m: Monster; n: number; err: number };
+function bestCount(m: Monster, P: number, target: number, avg: number): Cand {
+  const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : 6; let best = { n: 1, err: Infinity };
+  for (let n = 1; n <= maxN; n++) { const err = Math.abs(Math.log((n * monsterPower(m)) / P / target)); if (err < best.err) best = { n, err }; }
+  return { m, n: best.n, err: best.err + 0.04 * Math.abs(m.level - avg) };
+}
+/** A ranked creature (alpha/boss/area/region) with escorts, aimed at the rank's ratio band. Returns null if no creature here can reach it. */
+function rankedGroup(cands: Monster[], P: number, avg: number, rank: RankId, rng: Rng): Monster[] | null {
+  const [lo, hi] = RANKS[rank].ratio; const target = lo + rng.next() * (hi - lo); const opts: { m: Monster; v: Monster; e: number; err: number }[] = [];
+  for (const m of cands) {
+    if (m.rank) continue; const v = makeRanked(m, rank); const pv = monsterPower(v) / P; if (pv > target * 1.35) continue;
+    const pm = monsterPower(m) / P; const maxE = m.tags.includes('pack') || m.tags.includes('swarm') ? 8 : rank === 'alpha' ? 6 : 4;
+    let best = { e: 0, err: Math.abs(Math.log(pv / target)) }; for (let e = 1; e <= maxE; e++) { const err = Math.abs(Math.log((pv + e * pm) / target)); if (err < best.err) best = { e, err }; }
+    if (pv + best.e * pm < lo * 0.85) continue; // cannot reach the rank's band with this creature
+    opts.push({ m, v, e: best.e, err: best.err + 0.03 * Math.abs(m.level - avg) });
+  }
+  if (!opts.length) return null; opts.sort((a, b) => a.err - b.err); const pick = rng.weighted(opts.slice(0, 5), (o) => Math.exp(-o.err * 2.5));
+  return [pick.v, ...Array.from({ length: pick.e }, () => pick.m)];
+}
+/** Roll an encounter for a party using ENCOUNTER_MIX: ~60% even, 10% easier, 5% much easier, 10% harder, 5% much harder (weights normalized).
+ *  "Much harder" encounters feature a ranked creature: 75% alpha, 10% boss, 10% area boss, 5% region boss (when the party is too weak for a rank, a lower rank is used). */
 export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, opts: EncounterOpts = {}): Monster[] {
   const levels = opts.levels ?? Array.from({ length: Math.max(1, partySize) }, () => partyLevel);
   const P = partyPower(levels); const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
-  let target = opts.target; let band = opts.band;
-  if (target === undefined) {
-    if (!band) { const region = world.regionLevel(x, y); const hardP = Math.max(0.1, Math.min(0.9, 0.5 + (region - avg) * 0.12)); band = rng.next() < 0.8 ? 'appropriate' : rng.chance(hardP) ? 'hard' : 'easy'; }
-    target = band === 'appropriate' ? 0.55 + rng.next() * 0.7 : band === 'easy' ? 0.15 + rng.next() * 0.35 : 1.5 + rng.next() * 1.3;
-  }
   const all = world.monsterCandidates(x, y); if (!all.length) return [];
-  const opt: { m: Monster; n: number; err: number }[] = [];
-  for (const m of all) {
-    const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : 6; let best = { n: 1, err: Infinity };
-    for (let n = 1; n <= maxN; n++) { const err = Math.abs(Math.log((n * monsterPower(m)) / P / target)); if (err < best.err) best = { n, err }; }
-    opt.push({ m, n: best.n, err: best.err + 0.04 * Math.abs(m.level - avg) });
+  let band = opts.band;
+  if (!band && opts.target === undefined) band = rng.weighted(Object.keys(ENCOUNTER_MIX) as EncounterBand[], (k) => ENCOUNTER_MIX[k].weight);
+  if (opts.out) opts.out.band = band;
+  if (band === 'muchHigher') {
+    let rank: RankId = opts.rank ?? rng.weighted(Object.keys(RANK_WEIGHTS) as RankId[], (k) => RANK_WEIGHTS[k]);
+    for (let i = RANK_ORDER.indexOf(rank); i < RANK_ORDER.length; i++) { const g = rankedGroup(all, P, avg, RANK_ORDER[i], rng); if (g) { if (opts.out) opts.out.rank = RANK_ORDER[i]; return g; } }
+    band = 'higher'; if (opts.out) opts.out.band = band; rank = 'alpha';
   }
-  opt.sort((a, b) => a.err - b.err); const top = opt.slice(0, 5); const pick = rng.weighted(top, (o) => Math.exp(-o.err * 2.5));
-  let foes: Monster[] = Array.from({ length: pick.n }, () => pick.m);
+  const range = band ? ENCOUNTER_MIX[band].ratio : [0, 0]; const target = opts.target ?? range[0] + rng.next() * (range[1] - range[0]);
+  const opt = all.map((m) => bestCount(m, P, target, avg)); opt.sort((a, b) => a.err - b.err);
+  const pick = rng.weighted(opt.slice(0, 5), (o) => Math.exp(-o.err * 2.5)); const foes: Monster[] = Array.from({ length: pick.n }, () => pick.m);
   if ((pick.m.tags.includes('pack') || pick.m.tags.includes('swarm')) && avg >= 3 && rng.chance(0.35)) {
     const leaders = all.filter((q) => q.tags.includes('leader') && q.genotype === pick.m.genotype && q.level <= avg + 2);
-    if (leaders.length) { foes[0] = rng.pick(leaders); while (foes.length > 1 && foes.reduce((s, m) => s + monsterPower(m), 0) / P > target * 1.25) foes.pop(); }
+    if (leaders.length) { foes[0] = rng.pick(leaders); while (foes.length > 1 && foes.reduce((t, m) => t + monsterPower(m), 0) / P > target * 1.25) foes.pop(); }
   }
   return foes;
 }

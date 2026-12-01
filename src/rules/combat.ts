@@ -3,6 +3,7 @@ import type { Character, Item, Party } from './types';
 import { Rng } from '../core/rng';
 import { d, nd, openEnded } from './dice';
 import { castableSpells, derive, skillBonus } from './character';
+import { equipItem } from './items';
 
 // ============ Attack resolution (attack/critical tables are AUTHORED; SRD does not publish numeric tables) ============
 const TABLE_K: Record<AttackTable, number> = { edged: 0.135, blunt: 0.13, missile: 0.125, unarmed: 0.09, bolt: 0.15, area: 0.12 };
@@ -144,6 +145,27 @@ export class Battle {
     const r = this.reachable(u, MOVE_TILES - u.moved); let best = this.key(u.x, u.y), bd = this.dist(u, t);
     for (const k of r.keys()) { const [x, y] = k.split(',').map(Number); const dd = this.dist({ x, y }, t); if (dd < bd || (dd === bd && r.get(k)! < (r.get(best) ?? 99))) { bd = dd; best = k; } }
     const [bx, by] = best.split(',').map(Number); if (bx !== u.x || by !== u.y) this.moveTo(u, bx, by);
+  }
+
+  // ----- weapon switching -----
+  /** Engaged = an enemy is adjacent. */
+  isEngaged(u: Unit) { return this.living(u.side === 'party' ? 'foe' : 'party').some((f) => this.dist(u, f) <= 1); }
+  /** Recompute a hero's combat numbers after their equipment changed mid-fight. */
+  refreshUnit(u: Unit) {
+    if (!u.char) return; const nu = this.charUnit(u.char, derive(u.char, this.content), u.x, u.y);
+    Object.assign(u, { def: nu.def, missileDef: nu.missileDef, armorType: nu.armorType, cmb: nu.cmb, tsr: nu.tsr, wsr: nu.wsr, movePenalty: nu.movePenalty, atk: nu.atk, atk2: nu.atk2, guard: nu.guard });
+  }
+  /** Draw a weapon from the pack into the main hand. Costs the action if an enemy is adjacent, otherwise one tile of movement. */
+  switchWeapon(u: Unit, item: Item): string | null {
+    if (!u.char || u.dead || u.dying > 0) return 'Cannot switch weapons now.';
+    if (item.kind !== 'weapon' || !this.party.inventory.includes(item)) return 'That weapon is not in the pack.';
+    const engaged = this.isEngaged(u);
+    if (engaged ? u.acted : u.moved >= MOVE_TILES) return engaged ? 'You have no action left.' : 'You have no movement left.';
+    const err = equipItem(this.content, u.char, this.party, item, 'main'); if (err) return err;
+    const w = this.content.weapons[item.baseId]; // a free hand picks the shield back up when switching to a one-handed weapon
+    if (w.hands === 1 && !u.char.equip.off) { const sh = this.party.inventory.find((i) => i.kind === 'shield'); if (sh) equipItem(this.content, u.char, this.party, sh, 'off'); }
+    this.refreshUnit(u); if (engaged) u.acted = true; else u.moved += 1;
+    this.say(`${u.name} switches to ${item.name}${engaged ? ' (uses the action)' : ' (costs a step)'}.`, 'info', u.id); return null;
   }
 
   // ----- actions -----

@@ -14,6 +14,7 @@ import { generateHook } from '../quests/quests';
 import { startingKit } from '../rules/items';
 import { Battle } from '../rules/combat';
 import { pickEncounter } from '../world/world';
+import { makeRanked, RANKS, type RankId } from '../rules/ranks';
 
 const SAVE_KEY = 'darkmaster.save.v1'; const DEV_KEY = 'darkmaster.dev';
 /** localStorage can throw (private mode, sandboxed frames); fall back to memory so the game still runs. */
@@ -91,6 +92,8 @@ export class App {
     const g = this.game!; const view = this.view!; let out = '';
     const m = modal('Playtest tools', () => {
       const monsterSel = h('select', null, Object.values(this.content.monsters).sort((a, z) => a.level - z.level).map((mo) => h('option', { value: mo.id }, `L${mo.level} ${mo.name} (${mo.genotype})`))) as HTMLSelectElement;
+      const rankSel = h('select', null, h('option', { value: '' }, 'normal'), (Object.keys(RANKS) as RankId[]).map((r) => h('option', { value: r }, RANKS[r].label))) as HTMLSelectElement;
+      const spawn = () => { const mo = this.content.monsters[monsterSel.value]; const base = rankSel.value ? makeRanked(mo, rankSel.value as RankId) : mo; return Array.from({ length: +cnt.value || 1 }, () => base); };
       const cnt = h('input', { type: 'number', value: '2', min: '1', max: '8', style: { width: '56px' } }) as HTMLInputElement;
       const stSel = h('select', null, Object.values(this.content.structures).map((s) => h('option', { value: s.id }, s.name))) as HTMLSelectElement;
       const refresh = () => { view.refresh(); rerender(m); };
@@ -101,8 +104,8 @@ export class App {
         row(h('b', null, 'World'), h('button', { onclick: () => { g.world.reveal(g.pos.x, g.pos.y, 25); refresh(); } }, 'Reveal r=25'), h('button', { onclick: () => { g.world.reveal(g.pos.x, g.pos.y, 60); refresh(); } }, 'Reveal r=60'), h('span', { class: 'dim small' }, `Teleport to nearest`), stSel,
           h('button', { onclick: () => { const s = g.world.structuresNear(g.pos.x, g.pos.y, 200).filter((x) => x.type === stSel.value).sort((a, z) => Math.hypot(a.x - g.pos.x, a.y - g.pos.y) - Math.hypot(z.x - g.pos.x, z.y - g.pos.y))[0]; if (s) { g.pos = { x: s.x, y: s.y }; g.world.reveal(s.x, s.y, 6); toast(`Teleported to ${s.name}`); m.close(); view.refresh(); } else toast('None within 200 tiles'); } }, 'Go'),
           h('button', { onclick: () => { const s = g.world.start; g.pos = { ...s }; refresh(); } }, 'Back to start')),
-        row(h('b', null, 'Encounter'), h('button', { onclick: () => { m.close(); view.encounter(g.rollEncounter(true)); } }, 'Roll an encounter here'), h('button', { onclick: () => { m.close(); view.forage(); } }, 'Forage now'), h('span', { class: 'small dim' }, `Forage odds here ${Math.round(g.forageOdds() * 100)}%`)),
-        row(h('b', null, 'Battle'), monsterSel, '×', cnt, h('button', { class: 'danger', onclick: () => { const mo = this.content.monsters[monsterSel.value]; m.close(); this.fight(Array.from({ length: +cnt.value || 1 }, () => mo), { flee: true, title: 'Dev battle' }); } }, 'Spawn & fight'), h('button', { onclick: () => { const mo = this.content.monsters[monsterSel.value]; m.close(); this.fight(Array.from({ length: +cnt.value || 1 }, () => mo), { flee: false, auto: true }); } }, 'Spawn & auto-play')),
+        row(h('b', null, 'Encounter'), h('button', { onclick: () => { m.close(); view.encounter(g.rollEncounter(true)); } }, 'Roll an encounter here'), h('button', { onclick: () => { m.close(); view.forage(); } }, 'Forage now'), h('span', { class: 'small dim' }, `Forage here: ${Math.round(g.forageStats().any * 100)}% for food, avg ${g.forageStats().avg.toFixed(1)} rations`)),
+        row(h('b', null, 'Battle'), monsterSel, rankSel, '×', cnt, h('button', { class: 'danger', onclick: () => { const foes = spawn(); m.close(); this.fight(foes, { flee: true, title: 'Dev battle' }); } }, 'Spawn & fight'), h('button', { onclick: () => { const foes = spawn(); m.close(); this.fight(foes, { flee: false, auto: true }); } }, 'Spawn & auto-play')),
         row(h('b', null, 'Simulators'), h('button', { onclick: () => { out = this.simBalance(30); rerender(m); } }, 'Auto-battle win-rate (30 fights @ party level)'), h('button', { onclick: () => { out = this.simHooks(); rerender(m); } }, 'Hook generator report'), h('button', { onclick: () => { const s = g.nearestSettlement(); out = s ? JSON.stringify(g.offers(s, 'guild').concat(g.offers(s, 'board')), null, 1) : 'No settlement nearby'; rerender(m); } }, 'Dump nearby hooks (JSON)'), h('button', { onclick: () => { out = JSON.stringify(g.save(), null, 1).slice(0, 20000); rerender(m); } }, 'Dump save (first 20k)')),
         out ? h('pre', null, out) : h('div', { class: 'small dim' }, `Seed "${g.seedText}" · pos ${g.pos.x},${g.pos.y} · explored ${g.world.exploredCount()} tiles · packs ${this.content.packs.map((p) => p.id).join(',')}`));
     }, [{ label: 'Close', cls: 'primary' }]); void live;

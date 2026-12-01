@@ -3,6 +3,7 @@ import { STAT_IDS } from '../content/types';
 import type { Character } from '../rules/types';
 import { h, clear, sign } from './dom';
 import { charSprite } from '../render/sprites';
+import { startingWeapons } from '../rules/items';
 import { assignByPriority, autoDevelop, canDevelop, createCharacter, derive, develop, finalizeCharacter, forbiddenVocations, knownSpells, pointBuyValid, rollStatArray, skillBonus, POINT_BUY_TOTAL } from '../rules/character';
 import { live } from '../core/rng';
 
@@ -37,7 +38,7 @@ export function chargen(content: Content, id: string, onDone: (c: Character) => 
       step < STEPS.length - 1 ? h('button', { class: 'primary', disabled: !canNext, onclick: () => { step++; if (step === 4) d.char = undefined; render(); } }, 'Next →') : h('button', { class: 'primary', onclick: finish }, 'Begin the journey ▶'));
     root.append(h('h2', null, title), nav, h('div', { class: 'row', style: { alignItems: 'flex-start', marginTop: '10px', gap: '16px' } }, left, step === 4 && d.char ? preview(d.char) : preview(prev)), footer);
   };
-  const finish = () => { const c = d.char ?? build(); if (!d.char) autoDevelop(c, content); finalizeCharacter(c, content); onDone(c); };
+  const finish = () => { const c = d.char ?? build(); autoDevelop(c, content); finalizeCharacter(c, content); onDone(c); };
 
   function kinStep(el: HTMLElement) {
     el.append(h('div', { class: 'row' }, h('label', null, 'Name '), h('input', { value: d.name, placeholder: 'Hero name', oninput: (e: Event) => (d.name = (e.target as HTMLInputElement).value) })));
@@ -103,6 +104,7 @@ export function chargen(content: Content, id: string, onDone: (c: Character) => 
     el.append(h('h3', null, 'Your hero'), h('div', null, `${c.name || 'Hero'} — ${kin.name} ${content.cultures[c.cultureId].name} ${content.vocations[c.vocationId].name}`),
       h('div', { class: 'dim small' }, `Max HP ${dv.hpMax}, MP ${dv.mpMax}, DEF ${dv.def}, CMB ${dv.cmb}. Starting kit is issued when the journey begins; you will recruit up to four companions in towns.`),
       h('div', null, h('b', null, 'Known spells: '), sp.length ? sp.map((s) => content.spells[s].name).join(', ') : 'none'),
+      h('div', null, h('b', null, 'Starting weapons: '), (() => { const sw = startingWeapons(content, c); return [sw.primary, ...sw.others].map((w) => content.weapons[w].name).join(', ') + ` (from your ${sw.skills.map((k) => content.skills[k].name).join(', ')} skills; extra weapons start in the pack; drawing one in battle costs an action, or a step if no enemy is adjacent)`; })()),
       h('div', { class: 'small dim' }, 'Unspent development points are auto-spent when you begin.'));
     return true;
   }

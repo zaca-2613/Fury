@@ -133,18 +133,38 @@ export function migrateEquip(c: Character) {
   if (e.trinket) { const t = e.trinket; t.slot = t.slot ?? 'neck'; c.equip.neck = t; delete e.trinket; }
 }
 
+const COMBAT_SKILLS = ['blades', 'blunt', 'polearms', 'brawl', 'ranged'] as const; // tie-break order: melee first
+const CASTERS = ['wizard', 'sage', 'animist'];
+function weaponForSkill(skill: string, voc: string): string {
+  switch (skill) {
+    case 'blades': return ({ warrior: 'longsword', champion: 'arming', rogue: 'shortsword', dabbler: 'rapier' } as Record<string, string>)[voc] ?? 'dagger';
+    case 'blunt': return ({ warrior: 'heavymace', champion: 'heavymace', rogue: 'lightmace', dabbler: 'lightmace' } as Record<string, string>)[voc] ?? 'club';
+    case 'polearms': return 'shortspear';
+    case 'ranged': return CASTERS.includes(voc) ? 'sling' : 'shortbow';
+    default: return 'dagger';
+  }
+}
+/** Which weapons a new character starts with: one per combat skill they actually invested in (ranks beyond their culture's, plus vocation specialty picks), best first, max three. */
+export function startingWeapons(content: Content, c: Character): { primary: string; others: string[]; skills: string[] } {
+  const voc = content.vocations[c.vocationId]; const cul = content.cultures[c.cultureId];
+  const score = (id: string) => Math.max(0, (c.ranks[id] ?? 0) - (cul.skillRanks[id] ?? 0)) * 5 + Math.max(0, ...c.vocChoices.map((v, i) => (v === id ? voc.choiceBonuses[i] ?? 0 : 0)));
+  let picked = COMBAT_SKILLS.filter((id) => score(id) > 0).sort((a, b) => score(b) - score(a)).slice(0, 3) as string[];
+  if (!picked.length) picked = [COMBAT_SKILLS.slice().sort((a, b) => (c.ranks[b] ?? 0) - (c.ranks[a] ?? 0))[0]];
+  const ids: string[] = []; for (const sk of picked) { const w = weaponForSkill(sk, c.vocationId); if (!ids.includes(w)) ids.push(w); }
+  return { primary: ids[0], others: ids.slice(1), skills: picked };
+}
 export function startingKit(content: Content, rng: Rng, c: Character, party: Party) {
-  const kit: Record<string, { main: string; off?: string; wear?: string[]; extra?: string[] }> = {
-    warrior: { main: 'longsword', off: 'roundshield', wear: ['chainshirt', 'leather_cap', 'leather_gloves', 'leather_boots'], extra: ['handaxe'] },
-    rogue: { main: 'shortsword', off: 'dagger', wear: ['leather', 'leather_gloves', 'leather_boots'], extra: ['shortbow'] },
-    wizard: { main: 'dagger', wear: ['shoes'] }, animist: { main: 'club', wear: ['furs', 'shoes'] },
-    champion: { main: 'arming', off: 'roundshield', wear: ['boiled', 'leather_cap', 'leather_boots'] },
-    dabbler: { main: 'rapier', off: 'dagger', wear: ['leather', 'leather_boots'] }, sage: { main: 'dagger', wear: ['shoes'], extra: ['club'] },
+  const wear: Record<string, string[]> = {
+    warrior: ['chainshirt', 'leather_cap', 'leather_gloves', 'leather_boots'], rogue: ['leather', 'leather_gloves', 'leather_boots'], wizard: ['shoes'], animist: ['furs', 'shoes'],
+    champion: ['boiled', 'leather_cap', 'leather_boots'], dabbler: ['leather', 'leather_boots'], sage: ['shoes'],
   };
-  const k = kit[c.vocationId];
-  c.equip.main = makeGear(content, rng, 'weapon', k.main);
-  if (k.off) c.equip.off = makeGear(content, rng, k.off in content.weapons ? 'weapon' : 'shield', k.off);
-  for (const w of k.wear ?? []) { const it = makeGear(content, rng, 'armor', w); c.equip[it.slot as EquipSlot] = it; }
-  for (const e of k.extra ?? []) addToInventory(party, makeGear(content, rng, 'weapon', e));
+  const style = ({ warrior: 'shield', champion: 'shield', rogue: 'dagger', dabbler: 'dagger' } as Record<string, string>)[c.vocationId];
+  const { primary, others } = startingWeapons(content, c); const pw = content.weapons[primary];
+  c.equip.main = makeGear(content, rng, 'weapon', primary);
+  const oneHandMelee = pw.hands === 1 && !pw.range;
+  if (style === 'shield') { const sh = makeGear(content, rng, 'shield', 'roundshield'); if (oneHandMelee) c.equip.off = sh; else addToInventory(party, sh); }
+  else if (style === 'dagger' && oneHandMelee && primary !== 'dagger') c.equip.off = makeGear(content, rng, 'weapon', 'dagger');
+  for (const w of wear[c.vocationId] ?? []) { const it = makeGear(content, rng, 'armor', w); c.equip[it.slot as EquipSlot] = it; }
+  for (const w of others) addToInventory(party, makeGear(content, rng, 'weapon', w));
 }
 export { ARMOR_SLOTS };

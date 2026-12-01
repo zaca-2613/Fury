@@ -18,7 +18,7 @@ const DERIVED: [string, string][] = [
 const SYSTEMS: [string, string][] = [
   ['Spotting', 'Your best Perception (WSD, minus helmet penalties) sets how far away you notice a threat. Higher Perception also reveals more about it: difficulty at +15, group type at +35, names and levels at +60, full detail at +90.'],
   ['Slipping away', 'The chance to avoid an encounter grows with distance and with group Stealth (SWI, minus armor penalties) compared to the foes\' awareness. Stealth also helps when fleeing a fight.'],
-  ['Foraging', 'Each living member eats one ration a day. Press F to forage: the roll uses Nature (WSD) plus half Hunting (WIT), helped by party members and the terrain. It takes half a day.'],
+  ['Foraging', 'Each living member eats one ration a day. Press F to forage (a quarter of a day): the roll uses Nature (WSD) plus half Hunting (WIT), helped by party members and the terrain. A find yields 1d4-1 rations, plus more for high Nature/Hunting.'],
   ['Rolls', 'Most rolls are an open-ended d100 plus a bonus. Each +10 of bonus is worth about 10 percentage points. Stats run from -20 to +35 at creation; kin and skill ranks add to them.'],
 ];
 export function statsGuide(): HTMLElement {
