@@ -13,7 +13,7 @@ export function loadContent(files: Record<string, unknown>): Content {
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   const c: Content = {
     packs, kins: {}, cultures: {}, skills: {}, vocations: {}, weapons: {}, armor: {}, monsters: {}, lores: {}, spells: {}, structures: {}, quests: {},
-    items: { qualities: [], affixes: [], trinkets: [], consumables: [], trade: [], wealthLevelGold: {}, tvByLevel: [] },
+    items: { qualities: [], affixes: [], trinkets: [], loot: { categoryWeights: {}, gearChanceBase: 0.25, gearChancePerTV: 0.08, extraRollTV: 4, magicChanceByTV: [0, 0.05, 0.15, 0.3, 0.5, 0.75], trinketAlwaysMagic: true, maxAffixesByTV: [0, 1, 1, 2, 2, 2], consumableChance: 0.5, tradeLowerTVChance: 0.4, genotypeBias: {} }, consumables: [], trade: [], wealthLevelGold: {}, tvByLevel: [] },
     names: { first: {}, last: [], placeA: [], placeB: [], tavern: [], villain: [] },
   };
   const table: [string, keyof Content][] = [['kins', 'kins'], ['cultures', 'cultures'], ['skills', 'skills'], ['vocations', 'vocations'], ['weapons', 'weapons'], ['armor', 'armor'],
@@ -25,7 +25,8 @@ export function loadContent(files: Record<string, unknown>): Content {
     if (it) {
       const merge = <T extends { id: string }>(a: T[], b: T[] = []) => { for (const x of b) { const i = a.findIndex((y) => y.id === x.id); if (i >= 0) a[i] = x; else a.push(x); } };
       merge(c.items.qualities, it.qualities); merge(c.items.affixes, it.affixes); merge(c.items.consumables, it.consumables); merge(c.items.trade, it.trade);
-      c.items.trinkets.push(...(it.trinkets ?? []).filter((t: string) => !c.items.trinkets.includes(t)));
+      merge(c.items.trinkets, it.trinkets);
+      if (it.loot) { const L = it.loot; Object.assign(c.items.loot, { ...L, categoryWeights: { ...c.items.loot.categoryWeights, ...(L.categoryWeights ?? {}) }, genotypeBias: { ...c.items.loot.genotypeBias, ...(L.genotypeBias ?? {}) } }); }
       Object.assign(c.items.wealthLevelGold, it.wealthLevelGold ?? {});
       if (it.tvByLevel) c.items.tvByLevel = it.tvByLevel;
     }

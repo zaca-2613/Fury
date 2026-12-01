@@ -2,12 +2,8 @@
  {
   "id": "furs",
   "name": "Furs/Pelts",
+  "slot": "torso",
   "armorType": "LA",
-  "zones": [
-   "torso",
-   "arms",
-   "legs"
-  ],
   "qualities": [],
   "maxSwi": 20,
   "movePenalty": 20,
@@ -15,17 +11,13 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 8
  },
  {
   "id": "leather",
   "name": "Leather Armor",
+  "slot": "torso",
   "armorType": "LA",
-  "zones": [
-   "torso",
-   "arms",
-   "legs"
-  ],
   "qualities": [],
   "maxSwi": 30,
   "movePenalty": 20,
@@ -33,15 +25,13 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 20
  },
  {
   "id": "boiled",
   "name": "Boiled Leather",
+  "slot": "torso",
   "armorType": "LA",
-  "zones": [
-   "torso"
-  ],
   "qualities": [
    "rigid"
   ],
@@ -51,15 +41,29 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 30
+ },
+ {
+  "id": "reinforced",
+  "name": "Reinforced Leather",
+  "slot": "torso",
+  "armorType": "LA",
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 20,
+  "movePenalty": 30,
+  "cmbPenalty": 5,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "price": 45
  },
  {
   "id": "chainshirt",
   "name": "Chain Shirt",
+  "slot": "torso",
   "armorType": "MA",
-  "zones": [
-   "torso"
-  ],
   "qualities": [
    "metal"
   ],
@@ -69,17 +73,13 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 55
  },
  {
   "id": "chainmail",
   "name": "Chain Mail",
+  "slot": "torso",
   "armorType": "MA",
-  "zones": [
-   "torso",
-   "arms",
-   "legs"
-  ],
   "qualities": [
    "metal"
   ],
@@ -89,15 +89,29 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 90
+ },
+ {
+  "id": "lamellar",
+  "name": "Lamellar Armor",
+  "slot": "torso",
+  "armorType": "MA",
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 25,
+  "movePenalty": 45,
+  "cmbPenalty": 5,
+  "percPenalty": 0,
+  "meleeDef": 5,
+  "missileDef": 5,
+  "price": 110
  },
  {
   "id": "breastplate",
   "name": "Breastplate",
+  "slot": "torso",
   "armorType": "MA",
-  "zones": [
-   "torso"
-  ],
   "qualities": [
    "metal",
    "rigid"
@@ -108,16 +122,29 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 120
+ },
+ {
+  "id": "hauberk",
+  "name": "Chain Hauberk",
+  "slot": "torso",
+  "armorType": "HA",
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 10,
+  "movePenalty": 75,
+  "cmbPenalty": 10,
+  "percPenalty": 0,
+  "meleeDef": 10,
+  "missileDef": 0,
+  "price": 180
  },
  {
   "id": "banded",
   "name": "Banded Mail",
+  "slot": "torso",
   "armorType": "HA",
-  "zones": [
-   "torso",
-   "legs"
-  ],
   "qualities": [
    "metal",
    "rigid"
@@ -128,75 +155,329 @@
   "percPenalty": 0,
   "meleeDef": 0,
   "missileDef": 0,
-  "slot": "body"
+  "price": 150
  },
  {
   "id": "halfplate",
   "name": "Half Plate",
+  "slot": "torso",
   "armorType": "HA",
-  "zones": [
-   "torso",
-   "arms",
-   "legs"
-  ],
   "qualities": [
    "metal",
    "rigid"
   ],
-  "maxSwi": 10,
+  "maxSwi": 15,
   "movePenalty": 60,
-  "cmbPenalty": 10,
-  "percPenalty": 5,
-  "meleeDef": 0,
+  "cmbPenalty": 5,
+  "percPenalty": 0,
+  "meleeDef": 5,
   "missileDef": 5,
-  "slot": "body"
+  "price": 260
+ },
+ {
+  "id": "fullplate",
+  "name": "Full Plate",
+  "slot": "torso",
+  "armorType": "HA",
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 15,
+  "movePenalty": 75,
+  "cmbPenalty": 10,
+  "percPenalty": 0,
+  "meleeDef": 15,
+  "missileDef": 15,
+  "price": 500
+ },
+ {
+  "id": "leather_cap",
+  "name": "Leather Helmet",
+  "slot": "helm",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 5,
+  "meleeDef": 3,
+  "missileDef": 3,
+  "price": 6
+ },
+ {
+  "id": "metal_helm",
+  "name": "Metal Helmet",
+  "slot": "helm",
+  "armorType": "NA",
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 5,
+  "meleeDef": 5,
+  "missileDef": 5,
+  "price": 25
+ },
+ {
+  "id": "full_helm",
+  "name": "Full Helm",
+  "slot": "helm",
+  "armorType": "NA",
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 15,
+  "meleeDef": 8,
+  "missileDef": 8,
+  "price": 60
+ },
+ {
+  "id": "leather_gloves",
+  "name": "Leather Gloves",
+  "slot": "gloves",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 1,
+  "missileDef": 1,
+  "price": 5
+ },
+ {
+  "id": "bracers",
+  "name": "Leather Bracers",
+  "slot": "gloves",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 2,
+  "missileDef": 2,
+  "price": 10
+ },
+ {
+  "id": "chain_gloves",
+  "name": "Mail Mitts",
+  "slot": "gloves",
+  "armorType": "NA",
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 3,
+  "missileDef": 3,
+  "price": 28
+ },
+ {
+  "id": "gauntlets",
+  "name": "Metal Gauntlets",
+  "slot": "gloves",
+  "armorType": "NA",
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 5,
+  "percPenalty": 0,
+  "meleeDef": 4,
+  "missileDef": 4,
+  "price": 45
+ },
+ {
+  "id": "trousers",
+  "name": "Padded Trousers",
+  "slot": "legs",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 1,
+  "missileDef": 1,
+  "price": 5
+ },
+ {
+  "id": "leather_chausses",
+  "name": "Leather Chausses",
+  "slot": "legs",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 2,
+  "missileDef": 2,
+  "price": 14
+ },
+ {
+  "id": "chain_chausses",
+  "name": "Chain Chausses",
+  "slot": "legs",
+  "armorType": "NA",
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 5,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 4,
+  "missileDef": 4,
+  "price": 40
+ },
+ {
+  "id": "plate_greaves",
+  "name": "Metal Greaves",
+  "slot": "legs",
+  "armorType": "NA",
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 5,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 5,
+  "missileDef": 5,
+  "price": 55
+ },
+ {
+  "id": "shoes",
+  "name": "Traveler's Shoes",
+  "slot": "boots",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "price": 3
+ },
+ {
+  "id": "leather_boots",
+  "name": "Leather Boots",
+  "slot": "boots",
+  "armorType": "NA",
+  "qualities": [],
+  "maxSwi": 99,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 1,
+  "missileDef": 1,
+  "price": 10
+ },
+ {
+  "id": "mail_boots",
+  "name": "Mail-lined Boots",
+  "slot": "boots",
+  "armorType": "NA",
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 5,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 2,
+  "missileDef": 2,
+  "price": 35
+ },
+ {
+  "id": "sabatons",
+  "name": "Sabatons",
+  "slot": "boots",
+  "armorType": "NA",
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 10,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 3,
+  "missileDef": 3,
+  "price": 50
  },
  {
   "id": "buckler",
   "name": "Buckler",
+  "slot": "shield",
   "armorType": "NA",
-  "zones": [
-   "arm"
-  ],
   "qualities": [],
-  "maxSwi": 0,
+  "maxSwi": 99,
   "movePenalty": 0,
   "cmbPenalty": 0,
   "percPenalty": 0,
   "meleeDef": 5,
   "missileDef": 5,
-  "slot": "shield"
+  "price": 12
  },
  {
   "id": "roundshield",
   "name": "Round Shield",
+  "slot": "shield",
   "armorType": "NA",
-  "zones": [
-   "arm"
-  ],
   "qualities": [],
-  "maxSwi": 0,
+  "maxSwi": 99,
   "movePenalty": 0,
   "cmbPenalty": 0,
   "percPenalty": 0,
   "meleeDef": 10,
   "missileDef": 15,
-  "slot": "shield"
+  "price": 25
  },
  {
   "id": "kiteshield",
   "name": "Kite Shield",
+  "slot": "shield",
   "armorType": "NA",
-  "zones": [
-   "arm"
-  ],
   "qualities": [],
-  "maxSwi": 0,
+  "maxSwi": 99,
   "movePenalty": 5,
-  "cmbPenalty": 5,
+  "cmbPenalty": 0,
   "percPenalty": 0,
   "meleeDef": 15,
   "missileDef": 20,
-  "slot": "shield"
+  "price": 45
+ },
+ {
+  "id": "towershield",
+  "name": "Tower Shield",
+  "slot": "shield",
+  "armorType": "NA",
+  "qualities": [
+   "rigid"
+  ],
+  "maxSwi": 99,
+  "movePenalty": 10,
+  "cmbPenalty": 10,
+  "percPenalty": 0,
+  "meleeDef": 25,
+  "missileDef": 30,
+  "price": 80
  }
 ]

@@ -60,29 +60,37 @@ export function skillBreakdown(c: Character, id: string, content: Content): Bonu
 export const skillBonus = (c: Character, id: string, content: Content) => skillBreakdown(c, id, content).reduce((a, p) => a + p.v, 0);
 
 // ---- derived ----
+export const TWO_WEAPON_PENALTY = 20; // SRD: both attacks take -20
+const SHORT_LENGTHS = ['hand', 'short'];
 export function derive(c: Character, content: Content): Derived {
   const kin = content.kins[c.kinId]; const voc = content.vocations[c.vocationId];
-  const w = c.equip.weapon, a = c.equip.armor, s = c.equip.shield, t = c.equip.trinket;
-  const sumMod = (k: string) => Object.values(c.equip).reduce((x, it) => x + (it?.mods[k] ?? 0), 0);
-  const armDef = a ? content.armor[a.baseId] : undefined, shDef = s ? content.armor[s.baseId] : undefined;
-  const swi = Math.max(0, c.stats.swi);
-  const swiCap = armDef ? Math.min(swi, armDef.maxSwi) : swi;
-  const flat = sumMod('def');
-  const meleeDef = swiCap + (armDef?.meleeDef ?? 0) + (shDef?.meleeDef ?? 0) + flat;
-  const missileDef = swiCap + (armDef?.missileDef ?? 0) + (shDef?.missileDef ?? 0) + flat;
+  const eq = c.equip; const sumMod = (k: string) => Object.values(eq).reduce((x, it) => x + (it?.mods[k] ?? 0), 0);
+  const mainW = eq.main?.kind === 'weapon' ? eq.main : undefined; const offW = eq.off?.kind === 'weapon' ? eq.off : undefined; const shDef = eq.off?.kind === 'shield' ? content.armor[eq.off.baseId] : undefined;
+  const pieces = (['helm', 'torso', 'gloves', 'legs', 'boots'] as const).map((s) => (eq[s] ? content.armor[eq[s]!.baseId] : undefined));
+  const torso = eq.torso ? content.armor[eq.torso.baseId] : undefined;
+  const sum = (f: (a: NonNullable<(typeof pieces)[number]>) => number) => pieces.reduce((t, a) => t + (a ? f(a) : 0), 0) + (shDef ? f(shDef) : 0);
+  const swi = Math.max(0, c.stats.swi); const maxSwi = Math.min(99, ...pieces.filter(Boolean).map((a) => a!.maxSwi), shDef ? shDef.maxSwi : 99);
+  const swiCap = Math.min(swi, maxSwi); const flat = sumMod('def');
+  const meleeDef = swiCap + sum((a) => a.meleeDef) + flat, missileDef = swiCap + sum((a) => a.missileDef) + flat;
   const body = skillBonus(c, 'body', content);
   const hpMax = Math.max(1, kin.hp + body + sumMod('hp') + HP_PER_LEVEL * (c.level - 1));
   const statForMp = voc.id === 'wizard' ? c.stats.wit : voc.id === 'animist' ? c.stats.wsd : c.stats.bea;
   const mpMax = voc.magic ? (Math.floor(Math.max(0, statForMp) / 10) + voc.mpGain) * c.level + kin.mp + sumMod('mp') : 0;
-  const wd = w ? content.weapons[w.baseId] : content.weapons['fist'];
+  const wd = mainW ? content.weapons[mainW.baseId] : content.weapons['fist']; const od = offW ? content.weapons[offW.baseId] : undefined;
   const armorSkill = skillBonus(c, 'armor', content);
-  const movePenalty = Math.max(0, (armDef?.movePenalty ?? 0) + (shDef?.movePenalty ?? 0) - armorSkill);
-  const cmb = skillBonus(c, wd.skill, content) + (w?.mods.cmb ?? 0) - (armDef?.cmbPenalty ?? 0) - (shDef?.cmbPenalty ?? 0);
-  void t;
+  const movePenalty = Math.max(0, sum((a) => a.movePenalty) - armorSkill);
+  const armorCmb = sum((a) => a.cmbPenalty);
+  const twoWeapon = !!od && !od.range && !wd.range && wd.hands === 1;
+  const dual = twoWeapon ? TWO_WEAPON_PENALTY : 0;
+  const cmb = skillBonus(c, wd.skill, content) + (mainW?.mods.cmb ?? 0) - armorCmb - dual;
+  let offCmb: number | undefined;
+  if (twoWeapon && od && offW) { const awkward = !SHORT_LENGTHS.includes(od.length) && od.id !== wd.id; offCmb = skillBonus(c, od.skill, content) + (offW.mods.cmb ?? 0) - armorCmb - dual - (awkward ? 10 : 0); }
+  const guard = pieces.filter((a, i) => a && i !== 1).length; // helm/gloves/legs/boots each blunt critical strikes a little
   return {
     stats: c.stats, hpMax, mpMax, def: Math.max(meleeDef, 0), meleeDef, missileDef,
     tsr: c.stats.for + kin.tsr + levelSaveBonus(c.level) + sumMod('tsr'), wsr: c.stats.wsd + kin.wsr + levelSaveBonus(c.level) + sumMod('wsr'),
-    cmb, weapon: wd.id, armorType: armDef?.armorType ?? 'NA', movePenalty, moveRate: 15,
+    cmb, weapon: wd.id, offWeapon: twoWeapon ? od!.id : undefined, offCmb, twoWeapon, armorType: torso?.armorType ?? 'NA', movePenalty, moveRate: 15,
+    percPenalty: sum((a) => a.percPenalty), guard,
   };
 }
 

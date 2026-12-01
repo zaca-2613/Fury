@@ -39,6 +39,18 @@
  ],
  "affixes": [
   {
+   "id": "balanced",
+   "kind": "prefix",
+   "name": "Balanced",
+   "slots": [
+    "weapon"
+   ],
+   "minTV": 1,
+   "mods": {
+    "cmb": 5
+   }
+  },
+  {
    "id": "keen",
    "kind": "prefix",
    "name": "Keen",
@@ -73,6 +85,31 @@
    "mods": {
     "cmb": 10,
     "fireCrit": 1
+   }
+  },
+  {
+   "id": "of_slaying",
+   "kind": "suffix",
+   "name": "of Slaying",
+   "slots": [
+    "weapon"
+   ],
+   "minTV": 5,
+   "mods": {
+    "cmb": 25
+   }
+  },
+  {
+   "id": "sturdy",
+   "kind": "prefix",
+   "name": "Sturdy",
+   "slots": [
+    "armor",
+    "shield"
+   ],
+   "minTV": 1,
+   "mods": {
+    "def": 3
    }
   },
   {
@@ -116,12 +153,127 @@
    }
   },
   {
-   "id": "of_vigor",
+   "id": "clear_sight",
+   "kind": "suffix",
+   "name": "of Clear Sight",
+   "slots": [
+    "helm"
+   ],
+   "minTV": 1,
+   "mods": {
+    "skill:perception": 10
+   }
+  },
+  {
+   "id": "watchful",
+   "kind": "prefix",
+   "name": "Watchful",
+   "slots": [
+    "helm"
+   ],
+   "minTV": 3,
+   "mods": {
+    "skill:perception": 25
+   }
+  },
+  {
+   "id": "deft",
+   "kind": "prefix",
+   "name": "Deft",
+   "slots": [
+    "gloves"
+   ],
+   "minTV": 2,
+   "mods": {
+    "cmb": 5
+   }
+  },
+  {
+   "id": "of_thieves",
+   "kind": "suffix",
+   "name": "of Thieves",
+   "slots": [
+    "gloves"
+   ],
+   "minTV": 2,
+   "mods": {
+    "skill:lockstraps": 15
+   }
+  },
+  {
+   "id": "wayfarers",
+   "kind": "prefix",
+   "name": "Wayfarer's",
+   "slots": [
+    "legs",
+    "boots"
+   ],
+   "minTV": 1,
+   "mods": {
+    "skill:athletics": 10
+   }
+  },
+  {
+   "id": "of_endurance",
+   "kind": "suffix",
+   "name": "of Endurance",
+   "slots": [
+    "legs",
+    "belt"
+   ],
+   "minTV": 2,
+   "mods": {
+    "tsr": 10
+   }
+  },
+  {
+   "id": "silent",
+   "kind": "prefix",
+   "name": "Silent",
+   "slots": [
+    "boots"
+   ],
+   "minTV": 1,
+   "mods": {
+    "skill:stealth": 10
+   }
+  },
+  {
+   "id": "trailwarden",
+   "kind": "suffix",
+   "name": "of the Trailwarden",
+   "slots": [
+    "boots",
+    "cloak"
+   ],
+   "minTV": 2,
+   "mods": {
+    "skill:wandering": 15,
+    "skill:nature": 10
+   }
+  },
+  {
+   "id": "of_vigor_lesser",
    "kind": "suffix",
    "name": "of Vigor",
    "slots": [
+    "belt",
     "armor",
-    "trinket"
+    "neck"
+   ],
+   "minTV": 1,
+   "mods": {
+    "hp": 5
+   }
+  },
+  {
+   "id": "of_vigor",
+   "kind": "suffix",
+   "name": "of Great Vigor",
+   "slots": [
+    "belt",
+    "armor",
+    "neck"
    ],
    "minTV": 2,
    "mods": {
@@ -129,16 +281,59 @@
    }
   },
   {
+   "id": "forager",
+   "kind": "suffix",
+   "name": "of the Forager",
+   "slots": [
+    "belt",
+    "ring",
+    "cloak",
+    "neck"
+   ],
+   "minTV": 1,
+   "mods": {
+    "skill:nature": 10,
+    "skill:hunting": 5
+   }
+  },
+  {
+   "id": "of_the_wild",
+   "kind": "suffix",
+   "name": "of the Wild",
+   "slots": [
+    "cloak",
+    "neck",
+    "ring"
+   ],
+   "minTV": 3,
+   "mods": {
+    "skill:nature": 20,
+    "skill:hunting": 10
+   }
+  },
+  {
    "id": "of_the_owl",
    "kind": "suffix",
    "name": "of the Owl",
    "slots": [
-    "trinket",
-    "armor"
+    "trinket"
    ],
-   "minTV": 2,
+   "minTV": 1,
    "mods": {
     "skill:perception": 10
+   }
+  },
+  {
+   "id": "of_the_hawk",
+   "kind": "suffix",
+   "name": "of the Hawk",
+   "slots": [
+    "trinket",
+    "helm"
+   ],
+   "minTV": 3,
+   "mods": {
+    "skill:perception": 25
    }
   },
   {
@@ -147,11 +342,24 @@
    "name": "of Shadows",
    "slots": [
     "trinket",
-    "armor"
+    "boots"
    ],
-   "minTV": 3,
+   "minTV": 2,
    "mods": {
     "skill:stealth": 15
+   }
+  },
+  {
+   "id": "of_the_unseen",
+   "kind": "suffix",
+   "name": "of the Unseen",
+   "slots": [
+    "cloak",
+    "ring"
+   ],
+   "minTV": 4,
+   "mods": {
+    "skill:stealth": 30
    }
   },
   {
@@ -159,9 +367,11 @@
    "kind": "suffix",
    "name": "of Quiet Minds",
    "slots": [
-    "trinket"
+    "neck",
+    "ring",
+    "helm"
    ],
-   "minTV": 3,
+   "minTV": 2,
    "mods": {
     "wsr": 15
    }
@@ -171,11 +381,26 @@
    "kind": "suffix",
    "name": "of Wellness",
    "slots": [
-    "trinket"
+    "belt",
+    "neck",
+    "ring"
+   ],
+   "minTV": 2,
+   "mods": {
+    "tsr": 15
+   }
+  },
+  {
+   "id": "of_the_spring",
+   "kind": "suffix",
+   "name": "of the Wellspring",
+   "slots": [
+    "ring",
+    "neck"
    ],
    "minTV": 3,
    "mods": {
-    "tsr": 15
+    "mp": 2
    }
   },
   {
@@ -183,33 +408,117 @@
    "kind": "suffix",
    "name": "of the Sage",
    "slots": [
-    "trinket"
+    "neck",
+    "ring"
    ],
    "minTV": 4,
    "mods": {
-    "mp": 3
+    "mp": 3,
+    "skill:arcana": 10
    }
   },
   {
-   "id": "of_slaying",
-   "kind": "suffix",
-   "name": "of Slaying",
+   "id": "travelers",
+   "kind": "prefix",
+   "name": "Traveler's",
    "slots": [
-    "weapon"
+    "cloak"
    ],
-   "minTV": 5,
+   "minTV": 1,
    "mods": {
-    "cmb": 25
+    "def": 3
+   }
+  },
+  {
+   "id": "weatherward",
+   "kind": "prefix",
+   "name": "Weatherward",
+   "slots": [
+    "cloak"
+   ],
+   "minTV": 2,
+   "mods": {
+    "def": 5,
+    "tsr": 5
    }
   }
  ],
  "trinkets": [
-  "Ring",
-  "Amulet",
-  "Charm",
-  "Circlet",
-  "Cloak Pin",
-  "Bracelet"
+  {
+   "id": "belt",
+   "name": "Leather Belt",
+   "slot": "belt"
+  },
+  {
+   "id": "sash",
+   "name": "Silk Sash",
+   "slot": "belt"
+  },
+  {
+   "id": "girdle",
+   "name": "Studded Girdle",
+   "slot": "belt"
+  },
+  {
+   "id": "baldric",
+   "name": "Baldric",
+   "slot": "belt"
+  },
+  {
+   "id": "amulet",
+   "name": "Amulet",
+   "slot": "neck"
+  },
+  {
+   "id": "pendant",
+   "name": "Pendant",
+   "slot": "neck"
+  },
+  {
+   "id": "torc",
+   "name": "Torc",
+   "slot": "neck"
+  },
+  {
+   "id": "charm",
+   "name": "Charm",
+   "slot": "neck"
+  },
+  {
+   "id": "ring",
+   "name": "Ring",
+   "slot": "ring"
+  },
+  {
+   "id": "signet",
+   "name": "Signet Ring",
+   "slot": "ring"
+  },
+  {
+   "id": "band",
+   "name": "Band",
+   "slot": "ring"
+  },
+  {
+   "id": "seal",
+   "name": "Seal Ring",
+   "slot": "ring"
+  },
+  {
+   "id": "cloak",
+   "name": "Cloak",
+   "slot": "cloak"
+  },
+  {
+   "id": "mantle",
+   "name": "Mantle",
+   "slot": "cloak"
+  },
+  {
+   "id": "cape",
+   "name": "Traveler's Cape",
+   "slot": "cloak"
+  }
  ],
  "consumables": [
   {
@@ -392,5 +701,96 @@
    4,
    5
   ]
- ]
+ ],
+ "loot": {
+  "categoryWeights": {
+   "weapon": 22,
+   "shield": 5,
+   "helm": 8,
+   "torso": 9,
+   "gloves": 6,
+   "legs": 7,
+   "boots": 7,
+   "belt": 6,
+   "neck": 6,
+   "ring": 10,
+   "cloak": 6
+  },
+  "gearChanceBase": 0.25,
+  "gearChancePerTV": 0.08,
+  "extraRollTV": 4,
+  "magicChanceByTV": [
+   0,
+   0.05,
+   0.15,
+   0.3,
+   0.5,
+   0.75
+  ],
+  "trinketAlwaysMagic": true,
+  "maxAffixesByTV": [
+   0,
+   1,
+   1,
+   2,
+   2,
+   2
+  ],
+  "consumableChance": 0.5,
+  "tradeLowerTVChance": 0.4,
+  "genotypeBias": {
+   "humanoid": {
+    "weapon": 2,
+    "torso": 2,
+    "helm": 1.8,
+    "shield": 2,
+    "gloves": 1.5,
+    "legs": 1.5,
+    "boots": 1.5,
+    "belt": 1.4
+   },
+   "undead": {
+    "ring": 2.5,
+    "neck": 2.5,
+    "weapon": 1.2,
+    "cloak": 1.5
+   },
+   "giant": {
+    "belt": 2,
+    "weapon": 1.5,
+    "torso": 1.3
+   },
+   "dragonkin": {
+    "ring": 2,
+    "neck": 2,
+    "weapon": 1.5,
+    "cloak": 1.5
+   },
+   "beast": {
+    "cloak": 2.5,
+    "boots": 1.5
+   },
+   "vermin": {
+    "cloak": 1.5
+   },
+   "aberration": {
+    "neck": 2,
+    "ring": 2
+   },
+   "spirit": {
+    "ring": 2.5,
+    "neck": 2.5
+   },
+   "plant": {
+    "belt": 2,
+    "cloak": 2,
+    "boots": 1.5
+   },
+   "construct": {
+    "gloves": 2,
+    "helm": 1.5,
+    "torso": 1.5
+   }
+  }
+ }
 }

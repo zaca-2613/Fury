@@ -9,10 +9,10 @@ to `content/mypack`, trimming it down to what you want to add or change, and run
 |---|---|---|
 | `kins.json`, `cultures.json` | the 13 kins and 13 cultures | numbers imported from the Open00 SRD by `tools/import_srd.py`; descriptions original |
 | `skills.json`, `vocations.json` | 22 skills, 7 vocations | SRD numbers; descriptions original. Rank-to-bonus curve is **authored** (`rules/skills.ts`) |
-| `weapons.json`, `armor.json` | weapons and armor | SRD rows for the names it lists; any row marked in `notes` and half plate / shields are **authored** |
+| `weapons.json`, `armor.json` | weapons; 31 armor pieces by slot (helm, torso, gloves, legs, boots, shield) | SRD rows where it lists them (body armor, helmets, greaves, gauntlets); other pieces, prices and half/full plate are **authored** |
 | `bestiary.json` | 62 creatures | **authored** (the SRD bestiary is not yet published) |
 | `lores.json`, `spells.json` | 10 spell lores x 10 weaves | Aspects of Nature uses SRD spell names; effects and the other 9 lores are **authored** |
-| `items.json` | quality tiers, affixes, consumables, trade goods, treasure by level | **authored**, keyed to the SRD Treasure Value (1-5) |
+| `items.json` | quality tiers, affixes per slot, trinket bases (belt, neck, ring, cloak), consumables, trade goods, **loot table** | **authored**, keyed to the SRD Treasure Value (1-5) |
 | `structures.json` | settlements, havens, sites | **authored** (the SRD defines only Safe Haven results) |
 | `quests.json` | adventure-hook templates | **authored** |
 | `names.json` | name pools | **authored** |
@@ -32,3 +32,9 @@ Stage `monster` is `boss`, `minions`, or `none`. Optional `genotype` restricts t
 
 ## License
 Powered by Open00. See `ruleset/LICENSE_NOTICE.md`. SRD prose is not reproduced; all descriptive text here is original.
+
+## Loot table (`items.json` -> `loot`)
+`categoryWeights` set how often each slot drops; `genotypeBias` multiplies those weights by creature type (undead drop jewelry, humanoids drop weapons and armor);
+`magicChanceByTV` and `maxAffixesByTV` set how often gear is magical and how many affixes it carries at Treasure Value 0-5; trinkets are always magical.
+An affix's `slots` list names the categories it can roll on: `weapon`, `shield`, `armor` (any armor piece), `helm`, `torso`, `gloves`, `legs`, `boots`, `trinket` (any trinket), `belt`, `neck`, `ring`, `cloak`.
+Affix mods: `cmb`, `def`, `hp`, `mp`, `tsr`, `wsr`, and `skill:<skillId>` (e.g. `skill:perception`, `skill:nature`, `skill:stealth`).

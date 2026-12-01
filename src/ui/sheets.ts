@@ -1,7 +1,8 @@
 import type { Game } from '../game/game';
 import type { Item } from '../rules/types';
 import { derive, skillBonus, skillBreakdown, knownSpells, XP_TABLE } from '../rules/character';
-import { equipItem } from '../rules/items';
+import { equipItem, unequipSlot, slotsFor, isTwoHanded } from '../rules/items';
+import { EQUIP_SLOTS, SLOT_LABEL, type EquipSlot } from '../rules/types';
 import { h, modal, rerender, bar, sign, toast, type ModalHandle } from './dom';
 import { charSprite } from '../render/sprites';
 import { questDifficultyLabel, type Quest } from '../quests/quests';
@@ -26,17 +27,22 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
       game.party.members.length > 1 && c.id !== game.party.members[0].id ? h('button', { class: 'small danger', onclick: () => { game.dismiss(c.id); sel = game.party.members[0].id; done(); } }, 'Dismiss') : null);
     let body: HTMLElement;
     if (tab === 'sheet') {
-      const slots: ('weapon' | 'armor' | 'shield' | 'trinket')[] = ['weapon', 'armor', 'shield', 'trinket'];
-      const wk = { weapon: 'weapon', armor: 'armor', shield: 'shield', trinket: 'trinket' } as const;
+      const slotRow = (slot: EquipSlot) => {
+        const cur = c.equip[slot]; const blocked = slot === 'off' && isTwoHanded(game.content, c.equip.main);
+        const opts = game.party.inventory.filter((i) => slotsFor(game.content, i).includes(slot));
+        return h('div', { class: 'card', style: { padding: '4px 8px' } }, h('div', { class: 'row' }, h('span', { class: 'dim small', style: { width: '66px' } }, SLOT_LABEL[slot]), h('b', { class: 'grow small' }, blocked ? '(two-handed weapon)' : cur ? cur.name : '—'),
+          cur ? h('button', { class: 'small', onclick: () => { unequipSlot(c, game.party, slot); done(); } }, '✕') : null,
+          !blocked && opts.length ? h('select', { style: { width: '104px' }, onchange: (e: Event) => { const it = opts.find((o) => o.uid === (e.target as HTMLSelectElement).value); if (it) { const err = equipItem(game.content, c, game.party, it, slot); if (err) toast(err); done(); } } }, h('option', { value: '' }, 'Equip…'), opts.map((o) => h('option', { value: o.uid }, `${o.name}${modText(o) ? ' (' + modText(o) + ')' : ''}`))) : null),
+          cur && modText(cur) ? h('div', { class: 'small green' }, modText(cur)) : null);
+      };
+      const per = skillBonus(c, 'perception', game.content) - dv.percPenalty, ste = skillBonus(c, 'stealth', game.content) - dv.movePenalty, nat = skillBonus(c, 'nature', game.content);
       body = h('div', { class: 'grid g2' },
         h('div', { class: 'col' }, h('h3', null, 'Stats & derived'), h('div', null, STAT_IDS.map((s) => h('span', { class: 'stat' }, h('b', null, sign(c.stats[s])), s.toUpperCase()))),
-          h('div', null, [['DEF', dv.meleeDef], ['Missile DEF', dv.missileDef], ['CMB', dv.cmb], ['TSR', dv.tsr], ['WSR', dv.wsr], ['Armor', dv.armorType], ['Move pen.', -dv.movePenalty]].map(([k, v]) => h('span', { class: 'stat' }, h('b', null, String(v)), String(k)))),
+          h('div', null, [['DEF', dv.meleeDef], ['Missile DEF', dv.missileDef], ['CMB', dv.cmb], ...(dv.twoWeapon ? [['Off-hand CMB', dv.offCmb ?? 0]] : []), ['TSR', dv.tsr], ['WSR', dv.wsr], ['Armor', dv.armorType], ['Move pen.', -dv.movePenalty], ['Crit guard', dv.guard]].map(([k, v]) => h('span', { class: 'stat' }, h('b', null, String(v)), String(k)))),
+          h('div', null, [['Perception', per], ['Stealth', ste], ['Nature', nat]].map(([k, v]) => h('span', { class: 'stat' }, h('b', null, sign(Number(v))), String(k)))),
+          h('div', { class: 'small dim' }, dv.twoWeapon ? 'Dual wielding: both weapons strike each attack, each at -20 (SRD two-weapon rule); awkward off-hand weapons take a further -10; clumsy range doubles.' : 'Wield two one-handed melee weapons (main + off hand) to attack twice at a penalty.'), dv.percPenalty ? h('div', { class: 'small dim' }, `Helmet Perception penalty: -${dv.percPenalty}`) : null,
           h('h3', null, 'Consumables'), ...game.party.inventory.filter((i) => i.kind === 'consumable').map((it) => { const def = game.content.items.consumables.find((x) => x.id === it.baseId); return h('div', { class: 'row' }, h('span', { class: 'grow' }, itemLabel(it)), def?.heal ? h('button', { class: 'small', onclick: () => { c.hp = Math.min(dv.hpMax, c.hp + def.heal!); it.qty = (it.qty ?? 1) - 1; if (it.qty <= 0) game.party.inventory = game.party.inventory.filter((x) => x.uid !== it.uid); done(); } }, `Use (+${def.heal} HP)`) : null, def?.mp ? h('button', { class: 'small', onclick: () => { c.mp = Math.min(dv.mpMax, c.mp + def.mp!); it.qty = (it.qty ?? 1) - 1; if (it.qty <= 0) game.party.inventory = game.party.inventory.filter((x) => x.uid !== it.uid); done(); } }, `Use (+${def.mp} MP)`) : null); })),
-        h('div', { class: 'col' }, h('h3', null, 'Equipment'), ...slots.map((s) => {
-          const cur = c.equip[s]; const opts = game.party.inventory.filter((i) => i.kind === wk[s]);
-          return h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'dim', style: { width: '56px' } }, s), h('b', { class: 'grow' }, cur ? cur.name : '—'), cur ? h('button', { class: 'small', onclick: () => { game.party.inventory.push(cur); delete c.equip[s]; done(); } }, 'Unequip') : null), cur && modText(cur) ? h('div', { class: 'small green' }, modText(cur)) : null,
-            opts.length ? h('select', { onchange: (e: Event) => { const it = opts.find((o) => o.uid === (e.target as HTMLSelectElement).value); if (it) { equipItem(c, game.party, it); done(); } } }, h('option', { value: '' }, 'Equip from pack…'), opts.map((o) => h('option', { value: o.uid }, `${o.name}${modText(o) ? ' (' + modText(o) + ')' : ''}`))) : null);
-        })));
+        h('div', { class: 'col', style: { gap: '4px' } }, h('h3', null, 'Equipment'), ...EQUIP_SLOTS.map(slotRow)));
     } else if (tab === 'skills') {
       body = h('table', null, h('tr', null, h('th', null, 'Skill'), h('th', null, 'Ranks'), h('th', null, 'Bonus'), h('th', null, 'Breakdown')),
         Object.values(game.content.skills).map((s) => h('tr', null, h('td', null, s.name), h('td', null, String(c.ranks[s.id] ?? 0)), h('td', { class: 'gold' }, sign(skillBonus(c, s.id, game.content))), h('td', { class: 'small dim' }, skillBreakdown(c, s.id, game.content).map((p) => `${p.label} ${sign(p.v)}`).join(' · ')))));
@@ -55,7 +61,7 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
 
 export function packSheet(game: Game, onChange: () => void): ModalHandle {
   const m = modal('Pack', () => h('div', { class: 'col' }, h('div', { class: 'row' }, h('b', { class: 'gold' }, `${game.party.gold} gold`), h('span', null, `${game.party.rations} rations`), h('span', { class: 'dim' }, `Wealth level ${game.party.wl}`)),
-    h('table', null, h('tr', null, h('th', null, 'Item'), h('th', null, 'Kind'), h('th', null, 'Mods'), h('th', null, 'Value')), game.party.inventory.map((it) => h('tr', null, h('td', null, itemLabel(it)), h('td', { class: 'dim' }, it.kind), h('td', { class: 'small green' }, modText(it)), h('td', null, `${it.value}g`)))),
+    h('table', null, h('tr', null, h('th', null, 'Item'), h('th', null, 'Slot'), h('th', null, 'Mods'), h('th', null, 'Value')), game.party.inventory.map((it) => h('tr', null, h('td', null, itemLabel(it)), h('td', { class: 'dim' }, it.slot ?? it.kind), h('td', { class: 'small green' }, modText(it)), h('td', null, `${it.value}g`)))),
     game.party.inventory.length ? null : h('div', { class: 'dim' }, 'Your pack is empty.')), [{ label: 'Close', onClick: onChange }]); return m;
 }
 

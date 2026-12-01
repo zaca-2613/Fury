@@ -3,14 +3,15 @@ import { Rng, hash3, hashString, live } from '../core/rng';
 import type { Character, Item, Party } from '../rules/types';
 import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure } from '../world/world';
 import { createCharacter, finalizeCharacter, autoDevelop, grantXp, derive, skillBonus, assignByPriority, rollStatArray, knownSpells, forbiddenVocations } from '../rules/character';
-import { addToInventory, applyTreasureToWL, equipItem, makeConsumable, makeGear, randomGear, rollTreasure, startingKit, tvForLevel } from '../rules/items';
+import { addToInventory, applyTreasureToWL, equipItem, makeConsumable, makeGear, migrateEquip, randomItem, rollTreasure, startingKit, tvForLevel } from '../rules/items';
+import { detectDistance, describeThreat, evadeChance, partyPerception, partyStealth, type Threat } from './detect';
 import { Battle } from '../rules/combat';
 import { openEnded, resolution } from '../rules/dice';
 import { type Quest, type QuestSource, generateHook, hooksFor, currentStage } from '../quests/quests';
 
 export const MAX_PARTY = 5;
 export type Encounter =
-  | { kind: 'monster'; foes: Monster[]; text: string }
+  | { kind: 'monster'; foes: Monster[]; text: string; dist: number; perception: number; stealth: number; evade: number; threat: Threat; spotted: boolean }
   | { kind: 'npc'; quest: Quest; npc: string; text: string }
   | { kind: 'merchant'; text: string; stock: Item[] }
   | { kind: 'cache'; text: string; gold: number; items: Item[] };
@@ -24,7 +25,7 @@ export class Game {
   world: World; party: Party = { members: [], gold: 0, inventory: [], rations: 0, wl: 0 };
   pos = { x: 0, y: 0 }; day = 0; steps = 0; quests: Quest[] = []; log: string[] = []; recruited = new Set<string>(); flags: Record<string, boolean> = {};
   hookCache: Record<string, { week: number; level: number; size: number; hooks: Quest[] }> = {};
-  rumors: Quest[] = []; idc = 1; rng: Rng; vision = 4;
+  rumors: Quest[] = []; idc = 1; rng: Rng; vision = 4; forageBoost = { day: -1, value: 0 };
   constructor(public content: Content, public seedText: string) {
     this.rng = new Rng(hashString(seedText) ^ 0xabcdef);
     this.world = new World(hashString(seedText), content);
@@ -88,19 +89,49 @@ export class Game {
     if (this.rng.chance((wild[b] ?? 0.05) + bonus)) return { moved: true, encounter: this.rollEncounter(), starving };
     return { moved: true, starving };
   }
-  /** One day passes: eat or suffer weariness/starvation. Returns true if the party is starving. */
-  dailyUpkeep(): boolean {
-    if (this.party.rations > 0) { this.party.rations--; return false; }
-    // foraging: Hunting roll by the best forager (SRD: food must be found or the party suffers)
-    const best = [...this.party.members].filter((m) => m.alive).sort((a, b) => skillBonus(b, 'hunting', this.content) - skillBonus(a, 'hunting', this.content))[0];
-    if (best) {
-      const r = openEnded(this.rng).total + skillBonus(best, 'hunting', this.content) - 20 * (['desert', 'tundra'].includes(this.world.biomeAt(this.pos.x, this.pos.y)) ? 1 : 0);
-      if (resolution(r) === 'success' || resolution(r) === 'outstanding') { this.say(`${best.name} forages enough food for the day.`); return false; }
-    }
-    for (const m of this.party.members) if (m.alive) { m.hp = Math.max(1, m.hp - 3); }
-    this.say('The party goes hungry (-3 HP each).'); return true;
+  /** Advance the clock; each midnight crossed costs a day's food. Returns true if the party went hungry. */
+  advanceTime(days: number): boolean {
+    const before = Math.floor(this.day); this.day += days; let hungry = false;
+    for (let d = before; d < Math.floor(this.day); d++) hungry = this.dailyUpkeep() || hungry; return hungry;
   }
-  rollEncounter(forceMonster = false): Encounter {
+  /** One day passes: every living member eats one ration. Shortfalls trigger an automatic (rushed) forage, then hunger. */
+  dailyUpkeep(): boolean {
+    const alive = this.party.members.filter((m) => m.alive); if (!alive.length) return false;
+    const used = Math.min(this.party.rations, alive.length); this.party.rations -= used; let short = alive.length - used;
+    if (short > 0) { const f = this.forageRoll(-10); this.say(`Out of rations. ${f.text}`); const covered = Math.min(short, f.rations); short -= covered; this.party.rations += f.rations - covered; }
+    if (short > 0) { for (const m of alive.slice(-short)) m.hp = Math.max(1, m.hp - 3); this.say(`${short} of the party go hungry (-3 HP each). Forage (F) or buy rations.`); return true; }
+    return false;
+  }
+  /** Forage skill of the party: best Nature (plus half Hunting), +5 per other member with Nature training (max +15), plus gear and spell help. SRD: a Hunting or Nature roll. */
+  forageScore(): { score: number; who: string } {
+    const alive = this.party.members.filter((m) => m.alive); if (!alive.length) return { score: 0, who: 'nobody' };
+    const sc = alive.map((m) => ({ m, v: skillBonus(m, 'nature', this.content) + Math.floor(Math.max(0, skillBonus(m, 'hunting', this.content)) / 2) })).sort((a, b) => b.v - a.v);
+    const helpers = Math.min(15, 5 * sc.slice(1).filter((x) => (x.m.ranks.nature ?? 0) > 0 || (x.m.ranks.hunting ?? 0) > 0).length);
+    const boost = this.forageBoost.day === Math.floor(this.day) ? this.forageBoost.value : 0;
+    return { score: sc[0].v + helpers + boost, who: sc[0].m.name };
+  }
+  forageMod(): number {
+    const { x, y } = this.pos; const b = this.world.biomeAt(x, y);
+    const base = ({ plains: 0, forest: 15, swamp: -5, mountain: -20, desert: -35, tundra: -30, river: 20, lake: 10, ocean: 0 } as Record<string, number>)[b] ?? 0;
+    return base + (b !== 'desert' && this.world.adjacentWater(x, y) ? 10 : 0);
+  }
+  forageOdds(): number { const r = new Rng(77); const { score } = this.forageScore(); const mod = this.forageMod(); let ok = 0; for (let i = 0; i < 1500; i++) { const o = resolution(openEnded(r).total + score + mod); if (o === 'success' || o === 'outstanding') ok++; } return ok / 1500; }
+  /** Roll a forage attempt (no time cost). Success feeds the whole party for a day; partial feeds half. */
+  forageRoll(extra = 0): { rations: number; text: string; outcome: string } {
+    const { score, who } = this.forageScore(); const n = Math.max(1, this.party.members.filter((m) => m.alive).length);
+    const total = openEnded(this.rng).total + score + this.forageMod() + extra; const o = resolution(total);
+    const rations = o === 'outstanding' ? n * 2 : o === 'success' ? n : o === 'partial' ? Math.ceil(n / 2) : 0;
+    const text = { outstanding: `${who} finds a bounty (${rations} rations).`, success: `${who} finds enough food for the day (${rations} rations).`, partial: `${who} finds a little (${rations} rations).`, fail: `${who} finds nothing edible.`, critfail: `${who} eats something foul and the party finds nothing.` }[o] ?? '';
+    if (o === 'critfail') { const m = this.party.members.find((x) => x.alive); if (m) m.hp = Math.max(1, m.hp - 4); }
+    return { rations, text: `${text} (roll ${total})`, outcome: o };
+  }
+  /** Player-initiated foraging: takes half a day (SRD), may attract trouble. */
+  forage(): { text: string; encounter?: Encounter } {
+    const f = this.forageRoll(); this.party.rations += f.rations; this.say(`Foraging: ${f.text}`);
+    this.advanceTime(0.5);
+    const enc = this.rng.chance(0.12) ? this.rollEncounter(true) : undefined; return { text: f.text, encounter: enc };
+  }
+  rollEncounter(forceMonster = false, night = false): Encounter {
     const { x, y } = this.pos; const r = this.rng.next();
     if (!forceMonster && r > 0.78) {
       if (r < 0.9) { // wandering NPC with a hook
@@ -110,14 +141,24 @@ export class Game {
       } else if (r < 0.95) return { kind: 'merchant', text: 'A traveling peddler offers wares.', stock: this.stockFor(this.rng, 1, 5) };
       else { const tv = tvForLevel(this.content, this.partyLevel, this.rng); const t = rollTreasure(this.content, this.rng, Math.max(1, tv - 1)); return { kind: 'cache', text: 'You stumble on a forgotten cache.', gold: t.gold, items: t.items }; }
     }
-    const foes = pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng);
-    return { kind: 'monster', foes, text: foes.length ? `${foes.length > 1 ? foes.length + ' ' : 'A '}${foes[0].name}${foes.length > 1 ? 's' : ''} block the way!` : 'The road is quiet.' };
+    const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
+    const foes = pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels });
+    const per = partyPerception(this.party, this.content), ste = partyStealth(this.party, this.content);
+    const dist = detectDistance(this.world.biomeAt(x, y), per, foes, this.rng, night); const threat = describeThreat(foes, levels, per);
+    return { kind: 'monster', foes, dist, perception: per, stealth: ste, evade: evadeChance(dist, ste, foes), threat, spotted: true,
+      text: foes.length ? `${night ? 'In the dark, you' : 'You'} notice something ${dist} m away.` : 'The road is quiet.' };
   }
   nearestSettlement(): Structure | null {
     const s = this.world.structuresNear(this.pos.x, this.pos.y, 60).filter((x) => ['village', 'town', 'city'].includes(x.type)).sort((a, b) => Math.hypot(a.x - this.pos.x, a.y - this.pos.y) - Math.hypot(b.x - this.pos.x, b.y - this.pos.y));
     return s[0] ?? null;
   }
-  newBattle(foes: Monster[]): Battle { return new Battle(this.content, this.party, foes, this.world.biomeAt(this.pos.x, this.pos.y), new Rng(live.rng.int(1, 2 ** 31)), this.partyLevel); }
+  /** Stealth makes fleeing easier; if the party spotted the foes first (and chose to fight) they act first more often. */
+  newBattle(foes: Monster[], opts: { spotted?: boolean } = {}): Battle {
+    const b = new Battle(this.content, this.party, foes, this.world.biomeAt(this.pos.x, this.pos.y), new Rng(live.rng.int(1, 2 ** 31)), this.partyLevel);
+    b.fleeBonus = Math.max(-20, Math.min(40, Math.round(partyStealth(this.party, this.content) / 3))); if (opts.spotted) { b.initBonus = 15; b.rollInitiative(); } return b;
+  }
+  /** Chance-based attempt to avoid an encounter before it starts. */
+  tryEvade(enc: Extract<Encounter, { kind: 'monster' }>): boolean { return this.rng.chance(enc.evade); }
   /** Apply battle result: XP, loot, quest progress. Returns messages. */
   concludeBattle(b: Battle, quest?: { q: Quest; stage: number }): string[] {
     const msgs: string[] = []; b.finish();
@@ -125,7 +166,7 @@ export class Game {
       const rw = b.rewards(); const alive = this.party.members.filter((m) => m.alive); const each = Math.max(1, Math.round(rw.xp / Math.max(1, this.party.members.length)));
       const lvlups: string[] = []; for (const m of alive) if (grantXp(m, each, this.content)) lvlups.push(`${m.name} reaches level ${m.level}!`);
       msgs.push(`Victory! ${each} XP each.`, ...lvlups);
-      const t = rollTreasure(this.content, this.rng, Math.max(1, Math.min(5, rw.tv)));
+      const t = rollTreasure(this.content, this.rng, Math.max(1, Math.min(5, rw.tv)), { genotypes: [...new Set(rw.foes.map((f) => f.genotype))] });
       this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it);
       if (t.gold || t.items.length) msgs.push(`Loot: ${t.gold ? t.gold + ' gold' : ''}${t.items.length ? (t.gold ? ', ' : '') + t.items.map((i) => i.name).join(', ') : ''}.`);
       applyTreasureToWL(this.party, Math.min(t.tv || 1, 5));
@@ -138,13 +179,9 @@ export class Game {
 
   // ---------- sites ----------
   siteDefenders(s: Structure): Monster[] {
-    const rng = new Rng(hash3(this.world.seed, s.x, s.y, 12));
-    const lvl = Math.max(1, Math.round((s.level + this.partyLevel) / 2) + (s.type === 'dungeon' ? 1 : 0));
-    const pool = this.world.monsterPool(s.x, s.y, lvl); if (!pool.length) return [];
-    const m = rng.weighted(pool, (q) => 1 / (1 + Math.abs(q.level - lvl))); const n = Math.min(7, 1 + Math.ceil(this.partySize * (s.type === 'lair' ? 1.2 : 0.9)));
-    const foes = Array.from({ length: m.tags.includes('boss') ? 1 : n }, () => m);
-    const lead = pool.filter((q) => q.level >= m.level && q.level <= lvl + 2 && q.genotype === m.genotype && q.id !== m.id)[0]; if (lead && s.type !== 'lair') foes[0] = lead;
-    return foes;
+    const rng = new Rng(hash3(this.world.seed, s.x, s.y, 12)); const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
+    // sites are sized to the party like roaming encounters, a little tougher for lairs and dungeons
+    return pickEncounter(this.world, s.x, s.y, this.partyLevel, this.partySize, rng, { levels: levels.length ? levels : undefined, target: s.type === 'dungeon' ? 1.3 : s.type === 'lair' ? 1.0 : 0.8 });
   }
   questAt(s: Structure): { q: Quest; stage: number } | null {
     for (const q of this.quests) if (q.state === 'active') { const st = currentStage(q); if (st && st.discovered && !st.done && st.siteKey === s.key) return { q, stage: q.stage }; }
@@ -204,7 +241,7 @@ export class Game {
     const out: Item[] = []; const lvl = this.partyLevel;
     for (const id of ['ration', 'healing_herb', 'healing_draught', 'antidote', 'torch']) out.push(makeConsumable(this.content, rng, id, 99));
     if (tier >= 2) out.push(makeConsumable(this.content, rng, 'greater_draught', 9), makeConsumable(this.content, rng, 'mana_tonic', 9));
-    for (let i = 0; i < n; i++) out.push(randomGear(this.content, rng, Math.min(5, Math.max(1, tier + Math.floor(lvl / 4) + (rng.chance(0.2) ? 1 : 0)))));
+    for (let i = 0; i < n; i++) out.push(randomItem(this.content, rng, Math.min(5, Math.max(1, tier + Math.floor(lvl / 4) + (rng.chance(0.2) ? 1 : 0)))));
     return out;
   }
   vendorStock(s: Structure): Item[] { return this.stockFor(new Rng(hash3(this.world.seed, s.x, s.y, 777 + this.week)), s.def.tier, 4 + s.def.tier * 2); }
@@ -223,7 +260,7 @@ export class Game {
     this.dailyUpkeep(); return 'You make camp and rest through the night.';
   }
   private dailyUpkeepSkip() { /* inn provides meals */ }
-  campEncounter(): Encounter | null { if (this.rng.chance(0.25)) return this.rollEncounter(true); return null; }
+  campEncounter(): Encounter | null { if (this.rng.chance(0.25)) return this.rollEncounter(true, true); return null; }
   temple(s: Structure): { who: Character; cost: number }[] { void s; return this.party.members.filter((m) => !m.alive).map((m) => ({ who: m, cost: 60 * m.level })); }
   revive(m: Character) { const cost = 60 * m.level; if (this.party.gold < cost) return 'Not enough gold.'; this.party.gold -= cost; m.alive = true; m.hp = Math.max(1, Math.floor(derive(m, this.content).hpMax / 2)); return null; }
   trainerLores(c: Character): { id: string; name: string; cost: number }[] {
@@ -253,6 +290,7 @@ export class Game {
       if (e.tag === 'reveal') { const n = this.world.reveal(this.pos.x, this.pos.y, e.value); return `${sp.name} reveals ${n} tiles.`; }
       if (e.tag === 'reveal_structures') { const ss = this.world.structuresNear(this.pos.x, this.pos.y, e.value); for (const s of ss) this.world.reveal(s.x, s.y, 2); return `${sp.name} marks ${ss.length} places nearby.`; }
       if (e.tag === 'detect_hooks') { const o = this.nearestSettlement(); const q = o && generateHook(this.world, this.content, this.rng, o, this.partyLevel, this.partySize, 'tavern', { idSalt: 'd' + this.steps }); if (q) { this.rumors.push(q); return `You glean a rumor: ${q.title}.`; } return 'Nothing stirs.'; }
+      if (e.tag === 'forage') { this.forageBoost = { day: Math.floor(this.day), value: e.value }; return `${sp.name}: foraging is easier today (+${e.value}).`; }
       if (e.tag === 'detect_life' || e.tag === 'detect_magic' || e.tag === 'find_traps') return `${sp.name}: you sense nothing dangerous within ${e.value * 5} steps.`;
       return `${sp.name} shines.`;
     }
@@ -266,6 +304,7 @@ export class Game {
   }
   static load(content: Content, d: SaveData): Game {
     const g = new Game(content, d.seedText); g.pos = d.pos; g.day = d.day; g.party = d.party; g.quests = d.quests; g.world.siteState = d.siteState; g.world.loadFog(d.fog);
+    for (const m of g.party.members) migrateEquip(m); for (const it of [...g.party.inventory, ...g.party.members.flatMap((m) => Object.values(m.equip))]) { if (it?.kind === 'armor' && !it.slot) it.slot = (content.armor[it.baseId]?.slot ?? 'torso') as Item['slot']; if (it?.kind === 'trinket' && !it.slot) it.slot = 'neck'; }
     g.hookCache = d.hookCache; g.recruited = new Set(d.recruited); g.log = d.log; g.steps = d.steps; g.idc = d.counters.idc; g.flags = d.flags ?? {}; return g;
   }
 }

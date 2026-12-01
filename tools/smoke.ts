@@ -4,7 +4,10 @@ import { createCharacter, autoDevelop, assignByPriority, rollStatArray, derive, 
 import { Rng } from '../src/core/rng';
 import { currentStage } from '../src/quests/quests';
 import { Battle } from '../src/rules/combat';
-import { makeGear } from '../src/rules/items';
+import { makeGear, makeTrinket, equipItem, randomItem, rollTreasure, CATEGORIES, itemCategory } from '../src/rules/items';
+import { challenge } from '../src/rules/challenge';
+import { describeThreat, detectDistance, evadeChance, partyPerception, partyStealth, tierFor } from '../src/game/detect';
+import { skillBonus } from '../src/rules/character';
 import { pickEncounter } from '../src/world/world';
 
 const content = loadNodeContent(); let fails = 0;
@@ -36,9 +39,9 @@ function sim(level: number, n = 40) {
     gg.party.members.forEach((m) => { m.xp = 0; for (let l = 2; l <= level; l++) { m.level = l; m.pendingDP = { ...content.vocations[m.vocationId].dp }; m.lvlRanks = {}; autoDevelop(m, content); }
       // level-appropriate gear (a party that has been looting and shopping)
       const arm = level >= 8 ? 'halfplate' : level >= 5 ? 'chainmail' : level >= 3 ? 'chainshirt' : null; const caster = ['wizard', 'animist'].includes(m.vocationId);
-      if (arm && !caster) m.equip.armor = makeGear(content, r, 'armor', arm, level >= 6 ? 'high' : 'standard', level >= 5 ? ['warding'] : []);
-      if (!caster && m.vocationId !== 'rogue' && level >= 2) m.equip.shield = makeGear(content, r, 'shield', level >= 6 ? 'kiteshield' : 'roundshield', 'standard', level >= 7 ? ['stalwart'] : []);
-      if (m.equip.weapon && level >= 4 && !caster) m.equip.weapon = makeGear(content, r, 'weapon', m.equip.weapon.baseId, 'high', level >= 6 ? ['keen'] : []);
+      if (arm && !caster) { m.equip.torso = makeGear(content, r, 'armor', arm, level >= 6 ? 'high' : 'standard', level >= 5 ? ['warding'] : []); if (level >= 4) m.equip.helm = makeGear(content, r, 'armor', 'metal_helm'); if (level >= 6) { m.equip.legs = makeGear(content, r, 'armor', 'chain_chausses'); m.equip.boots = makeGear(content, r, 'armor', 'leather_boots'); m.equip.gloves = makeGear(content, r, 'armor', 'gauntlets'); } }
+      if (!caster && m.vocationId !== 'rogue' && level >= 2) m.equip.off = makeGear(content, r, 'shield', level >= 6 ? 'kiteshield' : 'roundshield', 'standard', level >= 7 ? ['stalwart'] : []);
+      if (m.equip.main && level >= 4 && !caster) m.equip.main = makeGear(content, r, 'weapon', m.equip.main.baseId, 'high', level >= 6 ? ['keen'] : []);
       const d = derive(m, content); m.hp = d.hpMax; m.mp = d.mpMax; });
     gg.pos = { x: gg.world.start.x, y: gg.world.start.y };
     let foes = pickEncounter(gg.world, gg.pos.x, gg.pos.y, level, 4, r); if (!foes.length || foes[0].level > level + 2) foes = Array.from({ length: 2 }, () => Object.values(content.monsters).find((m) => m.level === level && m.habitat !== 'water') ?? content.monsters.wolf);
@@ -83,6 +86,69 @@ ok(!!chain, 'found a multi-stage chain quest'); if (chain) {
   }
   if (chain.state === 'ready') { const o = g.world.structureByKey(chain.originKey)!; g.claimQuests(o); }
   ok(chain.state === 'done', `chain quest finishes (state=${chain.state})`); ok(g.party.gold > gold0, 'reward paid');
+}
+// ---------- new feature checks ----------
+{
+  console.log('\n-- equipment --');
+  const gg = new Game(content, 'equip'); const c = mk('warrior'); gg.startParty(c); const r = new Rng(5);
+  const d0 = derive(c, content); ok(!!c.equip.main && !!c.equip.off && !!c.equip.torso && !!c.equip.helm, 'starting kit fills hands and armor slots');
+  const gs = makeGear(content, r, 'weapon', 'greataxe'); gg.party.inventory.push(gs); ok(equipItem(content, c, gg.party, gs) === null && !c.equip.off && c.equip.main?.baseId === 'greataxe', 'two-handed weapon clears the off hand');
+  const sh = makeGear(content, r, 'shield', 'buckler'); gg.party.inventory.push(sh); equipItem(content, c, gg.party, sh); ok(c.equip.off?.baseId === 'buckler' && c.equip.main?.baseId !== 'greataxe', 'shield displaces a two-handed weapon');
+  const sw1 = makeGear(content, r, 'weapon', 'shortsword'), sw2 = makeGear(content, r, 'weapon', 'dagger'); gg.party.inventory.push(sw1, sw2);
+  equipItem(content, c, gg.party, sw1, 'main'); equipItem(content, c, gg.party, sw2, 'off'); const dd = derive(c, content);
+  ok(dd.twoWeapon && dd.offCmb !== undefined, 'two one-handed weapons enable dual wielding');
+  const single = (() => { delete c.equip.off; return derive(c, content).cmb; })(); ok(single - dd.cmb === 20, `dual wield costs -20 on the main attack (${single} -> ${dd.cmb})`);
+  const rg1 = makeTrinket(content, r, 'ring', ['of_wellness']), rg2 = makeTrinket(content, r, 'signet', ['of_the_owl']), rg3 = makeTrinket(content, r, 'band', ['forager']); gg.party.inventory.push(rg1, rg2, rg3);
+  equipItem(content, c, gg.party, rg1); equipItem(content, c, gg.party, rg2); ok(c.equip.ring1 === rg1 && c.equip.ring2 === rg2, 'two ring slots fill in order'); equipItem(content, c, gg.party, rg3, 'ring2'); ok(c.equip.ring2 === rg3 && gg.party.inventory.includes(rg2), 'a third ring swaps into a chosen slot');
+  void d0;
+  // loot coverage
+  const seen: Record<string, number> = {}; let trinketsWithMods = 0, trinkets = 0, magicGear = 0, gear = 0;
+  for (let i = 0; i < 4000; i++) { const it = randomItem(content, r, 1 + (i % 5)); const cat = itemCategory(it)!; seen[cat] = (seen[cat] ?? 0) + 1; if (it.kind === 'trinket') { trinkets++; if (Object.keys(it.mods).length) trinketsWithMods++; } else if (cat !== null) { gear++; if (it.affixes.length) magicGear++; } }
+  ok(CATEGORIES.every((cat) => (seen[cat] ?? 0) > 20), `loot table yields every slot: ${CATEGORIES.map((cat) => cat + ':' + seen[cat]).join(' ')}`);
+  ok(trinkets > 0 && trinketsWithMods === trinkets, 'every trinket is magical'); ok(magicGear > 0 && magicGear < gear, `some but not all gear is magical (${magicGear}/${gear})`);
+  const undead = Array.from({ length: 600 }, () => rollTreasure(content, r, 3, { genotypes: ['undead'] }).items).flat().filter((i) => i.kind === 'trinket').length, plain = Array.from({ length: 600 }, () => rollTreasure(content, r, 3).items).flat().filter((i) => i.kind === 'trinket').length;
+  ok(undead > plain, `undead drop more jewelry (${undead} vs ${plain})`);
+  const hi = Array.from({ length: 800 }, () => randomItem(content, r, 5)), lo = Array.from({ length: 800 }, () => randomItem(content, r, 1));
+  ok(hi.filter((i) => i.affixes.length).length > lo.filter((i) => i.affixes.length).length * 1.5, 'higher treasure value gives more magic items');
+  ok(hi.some((i) => i.affixes.length === 2), 'TV5 items can carry two affixes');
+
+  console.log('\n-- foraging --');
+  const f1 = new Game(content, 'forage'); const druid = mk('animist'); f1.startParty(druid); const dull = mk('wizard'); dull.id = 'w2'; dull.ranks.nature = 0; delete dull.ranks.hunting;
+  const f2 = new Game(content, 'forage'); f2.startParty(dull); f2.party.members[0].stats.wsd = -10; f2.party.members[0].ranks.nature = 0;
+  const o1 = f1.forageOdds(), o2 = f2.forageOdds(); ok(o1 > o2, `Nature-trained forager beats an untrained one (${(o1 * 100).toFixed(0)}% vs ${(o2 * 100).toFixed(0)}%)`);
+  const cloak = makeTrinket(content, new Rng(2), 'cloak', ['of_the_wild']); f2.party.members[0].equip.cloak = cloak; ok(f2.forageOdds() > o2, 'a Nature-boosting cloak raises forage odds');
+  f1.party.rations = 0; const day0 = f1.day; let got = 0; for (let i = 0; i < 40; i++) { const before = f1.party.rations; const res = f1.forage(); got += f1.party.rations - before; if (i === 0) ok(Math.abs(f1.day - day0 - 0.5) < 1e-9, 'foraging takes half a day'); void res; }
+  ok(got > 0, `manual foraging produces rations (${got} in 40 tries)`);
+  const f3 = new Game(content, 'upkeep'); f3.startParty(mk('warrior')); f3.party.members.push(mk('rogue'), mk('sage')); f3.party.rations = 10; f3.advanceTime(1.01); ok(f3.party.rations === 7, 'each living member eats one ration per day');
+
+  console.log('\n-- detection / evasion --');
+  const fo = [content.monsters.wolf, content.monsters.wolf, content.monsters.wolf]; const rr = new Rng(11);
+  const avgDist = (p: number) => { let t = 0; for (let i = 0; i < 400; i++) t += detectDistance('plains', p, fo, rr); return t / 400; };
+  const dLo = avgDist(0), dMid = avgDist(40), dHi = avgDist(90); ok(dLo < dMid && dMid < dHi, `Perception extends detection distance (${dLo.toFixed(0)} < ${dMid.toFixed(0)} < ${dHi.toFixed(0)} m)`);
+  ok(detectDistance('forest', 40, fo, new Rng(1)) < detectDistance('plains', 40, fo, new Rng(1)), 'forests shorten detection range');
+  ok(evadeChance(50, 20, fo) < evadeChance(150, 20, fo) && evadeChance(150, 20, fo) < evadeChance(300, 20, fo), 'evade odds rise with distance');
+  ok(evadeChance(150, 0, fo) < evadeChance(150, 60, fo), 'stealth raises evade odds');
+  const lv = [3, 3, 3, 3]; const lines = (p: number) => describeThreat(fo, lv, p); ok(lines(5).lines.length === 1 && !lines(5).lines[0].includes('Difficulty'), 'low Perception: no difficulty estimate');
+  ok(lines(20).lines.some((l) => l.includes('Difficulty')) && !lines(20).lines.some((l) => l.includes('Grey Wolf')), 'tier 1 shows difficulty only');
+  ok(lines(70).lines.some((l) => l.includes('3× Grey Wolf')) && lines(100).lines.some((l) => l.includes('Challenge rating')), 'tiers 3 and 4 reveal names and CR comparison');
+  ok([0, 15, 35, 60, 90].every((p, i) => tierFor(p) === i) && lines(0).lines.length < lines(100).lines.length, 'detail grows with Perception rank');
+  const ps = new Game(content, 'per'); const sage = mk('sage'); ps.startParty(sage); const helm = makeGear(content, new Rng(1), 'armor', 'full_helm'); const p0 = partyPerception(ps.party, content); sage.equip.helm = helm; ok(partyPerception(ps.party, content) === p0 - 15, 'a full helm costs 15 Perception'); void partyStealth;
+
+  console.log('\n-- encounter sizing --');
+  for (const L of [1, 4, 8, 12]) {
+    const w = new Game(content, 'enc' + L).world; const rg = new Rng(L * 3 + 1); let appr = 0, n = 0; const labels: Record<string, number> = {};
+    for (let i = 0; i < 600; i++) { const x = rg.int(-200, 200), y = rg.int(-200, 200); if (!w.passable(x, y)) continue; const levels = [L, L, L, L]; const foes = pickEncounter(w, x, y, L, 4, rg, { levels }); if (!foes.length) continue; const ch = challenge(foes, levels); n++; if (ch.ratio >= 0.4 && ch.ratio <= 1.6) appr++; labels[ch.label] = (labels[ch.label] ?? 0) + 1; }
+    ok(appr / n >= 0.72, `L${L} party: ${(100 * appr / n).toFixed(0)}% of ${n} encounters fit the party's CR (${Object.entries(labels).map(([k, v]) => k + ':' + v).join(' ')})`);
+  }
+  // does the CR label predict outcomes?
+  const byLabel: Record<string, [number, number]> = {};
+  for (let i = 0; i < 160; i++) {
+    const L = [2, 5, 8][i % 3]; const gg = new Game(content, 'cal' + i); gg.startParty(mk('warrior')); for (const v of ['wizard', 'animist', 'rogue']) { const c = mk(v); c.id += i; gg.party.members.push(c); }
+    gg.party.members.forEach((m) => { m.xp = 0; for (let l = 2; l <= L; l++) { m.level = l; m.pendingDP = { ...content.vocations[m.vocationId].dp }; m.lvlRanks = {}; autoDevelop(m, content); } const dv = derive(m, content); m.hp = dv.hpMax; m.mp = dv.mpMax; });
+    const rg = new Rng(i + 99); const levels = gg.party.members.map((m) => m.level); const foes = pickEncounter(gg.world, gg.world.start.x + 3, gg.world.start.y, L, 4, rg, { levels, band: 'appropriate' }); if (!foes.length) continue;
+    const ch = challenge(foes, levels); const b = new Battle(content, gg.party, foes, 'plains', new Rng(i + 1), L); let k = 0; while (!b.over && k++ < 60) b.advance(true); const e = (byLabel[ch.label] ??= [0, 0]); e[1]++; if (b.over === 'party') e[0]++;
+  }
+  console.log('  auto-battle win rate by threat label (appropriate band, starter gear):', Object.entries(byLabel).map(([k, [w, n]]) => `${k} ${Math.round(100 * w / n)}% (${n})`).join(', '));
 }
 // save / load roundtrip
 const sv = JSON.parse(JSON.stringify(g.save())); const g2 = Game.load(content, sv); ok(g2.party.members.length === g.party.members.length && g2.quests.length === g.quests.length && g2.world.exploredCount() === g.world.exploredCount(), 'save/load roundtrip');

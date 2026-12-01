@@ -14,7 +14,7 @@ const SEV_MOD: Record<Severity, number> = { sup: 0, lig: 10, mod: 20, gri: 30, l
 const SEV_THRESH = [55, 80, 105, 130, 155]; // modified roll needed for each severity on NA; shifted up by armor
 
 export interface AttackProfile { cmb: number; table: AttackTable; max: number; crit: DamageType; clumsy: number }
-export interface DefenseProfile { def: number; armorType: ArmorType; heroic?: boolean; epic?: boolean; surprised?: boolean }
+export interface DefenseProfile { def: number; armorType: ArmorType; heroic?: boolean; epic?: boolean; surprised?: boolean; guard?: number }
 export interface CritResult { severity: Severity; extra: number; bleed: number; stun: number; kill: boolean; text: string }
 export interface AttackResult { unmodified: number; total: number; hit: boolean; fumble: boolean; damage: number; crit?: CritResult; text: string }
 
@@ -24,12 +24,13 @@ export function critStrike(sev: Severity, type: DamageType, def: DefenseProfile,
   sev = SEVERITIES[i];
   const roll = d(100, rng) + SEV_MOD[sev];
   const base = [2, 4, 8, 14, 24][i];
-  const extra = base + Math.floor(roll / 30) * (i + 1);
+  const guard = def.guard ?? 0; // helm/gloves/legs/boots each absorb a little of a critical strike
+  const extra = Math.max(1, base + Math.floor(roll / 30) * (i + 1) - guard);
   let bleed = roll > 60 ? 1 + Math.floor((roll - 60) / 30) : 0;
   let stun = roll > 100 || (type === 'impact' && roll > 80) || (type === 'cold' && roll > 70) ? 1 + (roll > 130 ? 1 : 0) : 0;
   if (type === 'fire') bleed += roll > 50 ? 1 : 0;
   if (type === 'grapple') { stun = 0; bleed = 0; }
-  const kill = roll >= 170 && i >= 2;
+  const kill = roll >= 170 + 5 * guard && i >= 2;
   const nm = { sup: 'Superficial', lig: 'Light', mod: 'Moderate', gri: 'Grievous', let: 'Lethal' }[sev];
   return { severity: sev, extra, bleed, stun, kill, text: `${nm} ${type} critical (+${extra}${bleed ? `, bleeding ${bleed}` : ''}${stun ? ', stunned' : ''}${kill ? ', FATAL' : ''})` };
 }
@@ -66,7 +67,7 @@ export interface Unit {
   id: string; side: 'party' | 'foe'; name: string; char?: Character; mon?: Monster; level: number;
   x: number; y: number; hp: number; hpMax: number; mp: number; dead: boolean; dying: number; // dying>0 = rounds until death (party only)
   def: number; missileDef: number; armorType: ArmorType; cmb: number; tsr: number; wsr: number; movePenalty: number;
-  atk: AttackProfile & { name: string; rangeTiles: number; weaponId?: string };
+  atk: AttackProfile & { name: string; rangeTiles: number; weaponId?: string }; atk2?: AttackProfile & { name: string; weaponId?: string }; guard: number;
   spells: string[]; effects: { stat: string; amount: number; rounds: number; source: string }[]; conds: { id: string; rounds: number; value?: number }[];
   acted: boolean; moved: number; defending: boolean; concentration: number; init: number; tags: string[]; heroic: boolean; epic: boolean;
 }
@@ -74,7 +75,7 @@ export type BattleEvent = { text: string; kind: 'info' | 'hit' | 'miss' | 'crit'
 export const TILE_M = 5; export const MOVE_TILES = 3;
 
 export class Battle {
-  units: Unit[] = []; w = 14; h = 9; blocked = new Set<string>(); round = 1; turn = 0; order: Unit[] = []; log: BattleEvent[] = []; over: 'party' | 'foe' | null = null; fled = false;
+  units: Unit[] = []; w = 14; h = 9; blocked = new Set<string>(); round = 1; turn = 0; order: Unit[] = []; log: BattleEvent[] = []; over: 'party' | 'foe' | null = null; fled = false; fleeBonus = 0; initBonus = 0;
   constructor(public content: Content, public party: Party, foes: Monster[], public biome: string, public rng: Rng, public level = 1) {
     this.makeArena(); this.spawn(foes); this.rollInitiative(); this.say(`Round 1: ${foes.map((f) => f.name).join(', ')} appear!`, 'sys');
   }
@@ -96,18 +97,20 @@ export class Battle {
     for (const u of this.units) this.blocked.delete(this.key(u.x, u.y));
   }
   private charUnit(c: Character, dv: ReturnType<typeof derive>, x: number, y: number): Unit {
-    const w = this.content.weapons[dv.weapon];
+    const w = this.content.weapons[dv.weapon]; const clumsy = dv.twoWeapon ? Math.min(10, w.clumsy * 2) : w.clumsy;
+    const ow = dv.offWeapon ? this.content.weapons[dv.offWeapon] : undefined;
     return { id: c.id, side: 'party', name: c.name, char: c, level: c.level, x, y, hp: c.hp, hpMax: dv.hpMax, mp: c.mp, dead: !c.alive, dying: 0, def: dv.meleeDef, missileDef: dv.missileDef, armorType: dv.armorType, cmb: dv.cmb,
-      tsr: dv.tsr, wsr: dv.wsr, movePenalty: dv.movePenalty, atk: { name: w.name, cmb: dv.cmb, table: w.table, max: w.max + (c.equip.weapon?.mods.cmb ? 0 : 0), crit: w.crit, clumsy: w.clumsy, rangeTiles: w.range ? Math.floor(w.range / TILE_M) : 1, weaponId: w.id },
+      tsr: dv.tsr, wsr: dv.wsr, movePenalty: dv.movePenalty, atk: { name: w.name, cmb: dv.cmb, table: w.table, max: w.max, crit: w.crit, clumsy, rangeTiles: w.range ? Math.floor(w.range / TILE_M) : 1, weaponId: w.id },
+      atk2: ow && dv.offCmb !== undefined ? { name: ow.name, cmb: dv.offCmb, table: ow.table, max: ow.max, crit: ow.crit, clumsy: Math.min(10, ow.clumsy * 2), weaponId: ow.id } : undefined, guard: dv.guard,
       spells: castableSpells(c, this.content), effects: [], conds: [], acted: false, moved: 0, defending: false, concentration: 0, init: 0, tags: [], heroic: false, epic: false };
   }
   private monUnit(m: Monster, id: string, x: number, y: number): Unit {
     const a = m.attacks[0]; const ranged = m.tags.includes('fire') || m.tags.includes('frost') || a.table === 'missile';
     return { id, side: 'foe', name: m.name, mon: m, level: m.level, x, y, hp: m.hp, hpMax: m.hp, mp: 0, dead: false, dying: 0, def: m.def, missileDef: m.def, armorType: m.armorType, cmb: m.cmb, tsr: m.tsr, wsr: m.wsr, movePenalty: 0,
-      atk: { name: a.name, cmb: m.cmb, table: a.table, max: a.max, crit: a.crit, clumsy: 2, rangeTiles: ranged ? 5 : 1 }, spells: [], effects: [], conds: [], acted: false, moved: 0, defending: false, concentration: 0, init: 0, tags: m.tags, heroic: m.heroic, epic: m.epic };
+      atk: { name: a.name, cmb: m.cmb, table: a.table, max: a.max, crit: a.crit, clumsy: 2, rangeTiles: ranged ? 5 : 1 }, spells: [], guard: 0, effects: [], conds: [], acted: false, moved: 0, defending: false, concentration: 0, init: 0, tags: m.tags, heroic: m.heroic, epic: m.epic };
   }
   rollInitiative() {
-    for (const u of this.units) u.init = d(100, this.rng) + (u.char ? Math.max(0, u.char.stats.swi) : u.level * 4);
+    for (const u of this.units) u.init = d(100, this.rng) + (u.char ? Math.max(0, u.char.stats.swi) + this.initBonus : u.level * 4);
     this.order = this.units.filter((u) => !u.dead).sort((a, b) => b.init - a.init); this.turn = 0;
   }
   get current(): Unit | undefined { return this.order[this.turn]; }
@@ -155,8 +158,12 @@ export class Battle {
     const surprised = this.has(t, 'stunned') || this.has(t, 'held') ? 15 : 0;
     const inc = t.tags.includes('incorporeal') && u.atk.table !== 'bolt' ? -30 : 0;
     const prof = { ...u.atk, cmb: this.effCmb(u) };
-    const r = resolveAttack(prof, { def: this.effDef(t, ranged), armorType: t.armorType, heroic: t.heroic, epic: t.epic }, this.rng, rangeMod + adjacentPenalty + flank + surprised + inc);
+    const r = resolveAttack(prof, { def: this.effDef(t, ranged), armorType: t.armorType, heroic: t.heroic, epic: t.epic, guard: t.guard }, this.rng, rangeMod + adjacentPenalty + flank + surprised + inc);
     this.report(u, t, r, u.atk.name);
+    if (u.atk2 && !u.dead && !ranged) { // SRD two-weapon fighting: the second weapon strikes as a free action (both attacks already carry the -20)
+      const tgt = !t.dead ? t : this.living(t.side).find((o) => this.dist(u, o) <= 1);
+      if (tgt) { const r2 = resolveAttack({ ...u.atk2, cmb: u.atk2.cmb + this.mod(u, 'cmb') - (this.has(u, 'frightened') ? 25 : 0) }, { def: this.effDef(tgt, false), armorType: tgt.armorType, heroic: tgt.heroic, epic: tgt.epic, guard: tgt.guard }, this.rng, flank + surprised + inc); this.report(u, tgt, r2, `${u.atk2.name} (off-hand)`); }
+    }
     return true;
   }
   private report(u: Unit, t: Unit, r: AttackResult, how: string) {
@@ -201,7 +208,7 @@ export class Battle {
     if (t.char) t.char.hp = t.hp; this.say(`${t.name} heals ${t.hp - was} (${src}).`, 'heal', undefined, t.id);
   }
   flee(u: Unit): boolean {
-    if (u.side !== 'party') return false; const base = 40 + u.level * 3 - this.living('foe').length * 8;
+    if (u.side !== 'party') return false; const base = 40 + u.level * 3 - this.living('foe').length * 8 + this.fleeBonus;
     const ok = d(100, this.rng) <= base; this.say(ok ? 'The party escapes!' : `${u.name} fails to escape.`, 'sys'); u.acted = true;
     if (ok) { this.fled = true; this.over = 'foe'; } return ok;
   }
@@ -223,7 +230,7 @@ export class Battle {
       u.mp -= sp.mp; u.concentration = 0; if (u.char) u.char.mp = u.mp;
       const targets = e.kind === 'area' ? this.living(t.side).filter((x) => this.dist(x, t) <= 1) : [t];
       this.say(`${u.name} casts ${sp.name}!`, 'magic', u.id, t.id);
-      for (const x of targets) { const r = resolveAttack({ cmb: bonus, table: e.kind, max: e.max, crit: e.dmgType, clumsy: 0 }, { def: this.effDef(x, true), armorType: x.armorType, heroic: x.heroic, epic: x.epic }, this.rng); this.report(u, x, r, sp.name); }
+      for (const x of targets) { const r = resolveAttack({ cmb: bonus, table: e.kind, max: e.max, crit: e.dmgType, clumsy: 0 }, { def: this.effDef(x, true), armorType: x.armorType, heroic: x.heroic, epic: x.epic, guard: x.guard }, this.rng); this.report(u, x, r, sp.name); }
       return true;
     }
     const roll = openEnded(this.rng).total + bonus; const res = castingTable(roll);

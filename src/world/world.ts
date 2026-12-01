@@ -1,5 +1,6 @@
 import type { BiomeId, Content, Monster, StructureDef } from '../content/types';
 import { Rng, hash3, rngAt } from '../core/rng';
+import { monsterPower, partyPower } from '../rules/challenge';
 
 export const CHUNK = 32;
 export const CELL = 14; // structure placement grid
@@ -168,25 +169,41 @@ export class World {
   loadFog(o: Record<string, string>) { this.explored.clear(); for (const [k, s] of Object.entries(o)) { const raw = atob(s); const v = new Uint8Array(CHUNK * CHUNK); for (let i = 0; i < raw.length; i++) for (let j = 0; j < 8; j++) v[i * 8 + j] = (raw.charCodeAt(i) >> j) & 1; this.explored.set(k, v); } }
 
   // ----- encounters -----
-  monsterPool(x: number, y: number, level: number): Monster[] {
+  /** Every monster that may legally appear here (biome, habitat, and no water creatures in deserts), regardless of level. */
+  monsterCandidates(x: number, y: number): Monster[] {
     const b = this.biomeAt(x, y); const aw = this.adjacentWater(x, y);
-    const all = Object.values(this.content.monsters).filter((m) => {
-      if (m.habitat === 'water') return b !== 'desert' && (m.biomes.includes(b) || (aw !== null && m.biomes.includes(aw)));
-      return m.biomes.includes(b);
-    });
+    return Object.values(this.content.monsters).filter((m) => (m.habitat === 'water' ? b !== 'desert' && (m.biomes.includes(b) || (aw !== null && m.biomes.includes(aw))) : m.biomes.includes(b)));
+  }
+  monsterPool(x: number, y: number, level: number): Monster[] {
+    const all = this.monsterCandidates(x, y);
     let pool = all.filter((m) => m.level >= level - 2 && m.level <= level + 1);
     if (!pool.length) pool = all.filter((m) => Math.abs(m.level - level) <= 4);
     return pool.length ? pool : all;
   }
 }
-export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, stretch = 0): Monster[] {
-  const lvl = Math.max(1, Math.round((world.regionLevel(x, y) + partyLevel) / 2) + stretch);
-  const pool = world.monsterPool(x, y, lvl); if (!pool.length) return [];
-  const m = rng.weighted(pool, (q) => 1 / (1 + Math.abs(q.level - lvl)));
-  let n = m.tags.includes('pack') || m.tags.includes('swarm') ? rng.int(2, 2 + partySize) : m.level >= lvl + 1 ? 1 : rng.int(1, Math.max(1, Math.ceil(partySize / 2)));
-  if (m.tags.includes('boss')) n = 1;
-  // scale up weak creatures for larger parties; limit total
-  const foes: Monster[] = []; for (let i = 0; i < Math.min(n, 8); i++) foes.push(m);
-  if (m.tags.includes('pack') && rng.chance(0.4)) { const leaders = pool.filter((q) => q.tags.includes('leader') && q.genotype === m.genotype); if (leaders.length && partyLevel >= 3) foes[0] = rng.pick(leaders); }
+export interface EncounterOpts { levels?: number[]; band?: 'appropriate' | 'easy' | 'hard'; target?: number }
+/** Roll an encounter for a party. 80% of encounters are sized to the party's challenge rating (ratio ~0.55-1.25),
+ *  the rest are easier or harder; the harder share grows when the region's level exceeds the party's. */
+export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, opts: EncounterOpts = {}): Monster[] {
+  const levels = opts.levels ?? Array.from({ length: Math.max(1, partySize) }, () => partyLevel);
+  const P = partyPower(levels); const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
+  let target = opts.target; let band = opts.band;
+  if (target === undefined) {
+    if (!band) { const region = world.regionLevel(x, y); const hardP = Math.max(0.1, Math.min(0.9, 0.5 + (region - avg) * 0.12)); band = rng.next() < 0.8 ? 'appropriate' : rng.chance(hardP) ? 'hard' : 'easy'; }
+    target = band === 'appropriate' ? 0.55 + rng.next() * 0.7 : band === 'easy' ? 0.15 + rng.next() * 0.35 : 1.5 + rng.next() * 1.3;
+  }
+  const all = world.monsterCandidates(x, y); if (!all.length) return [];
+  const opt: { m: Monster; n: number; err: number }[] = [];
+  for (const m of all) {
+    const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : 6; let best = { n: 1, err: Infinity };
+    for (let n = 1; n <= maxN; n++) { const err = Math.abs(Math.log((n * monsterPower(m)) / P / target)); if (err < best.err) best = { n, err }; }
+    opt.push({ m, n: best.n, err: best.err + 0.04 * Math.abs(m.level - avg) });
+  }
+  opt.sort((a, b) => a.err - b.err); const top = opt.slice(0, 5); const pick = rng.weighted(top, (o) => Math.exp(-o.err * 2.5));
+  let foes: Monster[] = Array.from({ length: pick.n }, () => pick.m);
+  if ((pick.m.tags.includes('pack') || pick.m.tags.includes('swarm')) && avg >= 3 && rng.chance(0.35)) {
+    const leaders = all.filter((q) => q.tags.includes('leader') && q.genotype === pick.m.genotype && q.level <= avg + 2);
+    if (leaders.length) { foes[0] = rng.pick(leaders); while (foes.length > 1 && foes.reduce((s, m) => s + monsterPower(m), 0) / P > target * 1.25) foes.pop(); }
+  }
   return foes;
 }

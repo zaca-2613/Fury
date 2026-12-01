@@ -4,6 +4,7 @@ import { Game, type SaveData } from '../game/game';
 import { Rng, live } from '../core/rng';
 import { h, clear, modal, toast, rerender } from './dom';
 import { chargen } from './chargen';
+import { statsGuide } from './help';
 import { combatScreen } from './combat';
 import { WorldView } from './worldview';
 import type { Host } from './settlement';
@@ -43,6 +44,7 @@ export class App {
           this.dev ? h('div', { class: 'row card' }, h('span', { class: 'small' }, 'Quick start 5-party at level'), lvl, h('button', { onclick: () => this.quickStart(seed.value || 'seed', Math.max(1, Math.min(20, +lvl.value || 1))) }, 'Go')) : null),
         h('div', { class: 'card col' }, h('h2', null, 'Continue'), saved ? h('div', { class: 'small dim' }, this.saveInfo(saved)) : h('div', { class: 'dim' }, 'No saved game.'), h('button', { class: 'primary', disabled: !saved, onclick: () => this.loadSave() }, 'Continue ▶'), h('button', { disabled: !saved, onclick: () => { store.remove(SAVE_KEY); this.title(); } }, 'Delete save'),
           h('button', { onclick: () => this.importSave() }, 'Import save JSON…'))),
+      statsGuide(),
       h('div', { class: 'card col', style: { marginTop: '8px' } }, h('label', { class: 'row' }, devBox, 'Playtest tools (dev panel, quick start, cheats, balance simulators)'), h('div', { class: 'small dim' }, `Content packs loaded: ${this.content.packs.map((p) => `${p.id} v${p.version}`).join(', ')} — ${counts}`)),
       h('div', { class: 'small dim', style: { marginTop: '10px', textAlign: 'center' } }, LICENSE)));
   }
@@ -59,7 +61,7 @@ export class App {
       autoDevelop(c, this.content); for (let l = 2; l <= level; l++) { c.level = l; c.pendingDP = { ...this.content.vocations[voc].dp }; c.lvlRanks = {}; autoDevelop(c, this.content); }
       c.xp = XP_TABLE[level - 1] ?? 0; if (i === 0) g.startParty(c); else { g.party.members.push(c); startingKit(this.content, rng, c, g.party); finalizeCharacter(c, this.content); }
     });
-    g.party.gold += 100 * level; this.begin(g);
+    g.party.gold += 100 * level; g.party.rations = 6 * g.party.members.length; this.begin(g);
   }
   begin(g: Game) { this.game = g; this.host.game = g; this.mount(); this.save(); }
   mount() {
@@ -72,8 +74,8 @@ export class App {
   importSave() { const ta = h('textarea', { rows: 10, style: { width: '100%' }, placeholder: 'Paste save JSON' }) as HTMLTextAreaElement; modal('Import save', ta, [{ label: 'Load', cls: 'primary', onClick: () => { try { this.begin(Game.load(this.content, JSON.parse(ta.value))); } catch (e) { toast('Invalid save: ' + e); } } }, { label: 'Cancel' }]); }
 
   // ---------------- combat bridge ----------------
-  fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; auto?: boolean }) {
-    const g = this.game!; const b = g.newBattle(foes); this.view?.destroy(); this.view = undefined; clear(this.root);
+  fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; auto?: boolean; spotted?: boolean }) {
+    const g = this.game!; const b = g.newBattle(foes, { spotted: o.spotted }); this.view?.destroy(); this.view = undefined; clear(this.root);
     this.root.append(combatScreen({ content: this.content, battle: b, biome: g.world.biomeAt(g.pos.x, g.pos.y), allowFlee: o.flee ?? false, autoStart: o.auto, onEnd: (bb) => {
       let msgs: string[] = [];
       if (bb.over === 'party') { msgs = g.concludeBattle(bb, o.quest); o.onWin?.(msgs); }
@@ -99,6 +101,7 @@ export class App {
         row(h('b', null, 'World'), h('button', { onclick: () => { g.world.reveal(g.pos.x, g.pos.y, 25); refresh(); } }, 'Reveal r=25'), h('button', { onclick: () => { g.world.reveal(g.pos.x, g.pos.y, 60); refresh(); } }, 'Reveal r=60'), h('span', { class: 'dim small' }, `Teleport to nearest`), stSel,
           h('button', { onclick: () => { const s = g.world.structuresNear(g.pos.x, g.pos.y, 200).filter((x) => x.type === stSel.value).sort((a, z) => Math.hypot(a.x - g.pos.x, a.y - g.pos.y) - Math.hypot(z.x - g.pos.x, z.y - g.pos.y))[0]; if (s) { g.pos = { x: s.x, y: s.y }; g.world.reveal(s.x, s.y, 6); toast(`Teleported to ${s.name}`); m.close(); view.refresh(); } else toast('None within 200 tiles'); } }, 'Go'),
           h('button', { onclick: () => { const s = g.world.start; g.pos = { ...s }; refresh(); } }, 'Back to start')),
+        row(h('b', null, 'Encounter'), h('button', { onclick: () => { m.close(); view.encounter(g.rollEncounter(true)); } }, 'Roll an encounter here'), h('button', { onclick: () => { m.close(); view.forage(); } }, 'Forage now'), h('span', { class: 'small dim' }, `Forage odds here ${Math.round(g.forageOdds() * 100)}%`)),
         row(h('b', null, 'Battle'), monsterSel, '×', cnt, h('button', { class: 'danger', onclick: () => { const mo = this.content.monsters[monsterSel.value]; m.close(); this.fight(Array.from({ length: +cnt.value || 1 }, () => mo), { flee: true, title: 'Dev battle' }); } }, 'Spawn & fight'), h('button', { onclick: () => { const mo = this.content.monsters[monsterSel.value]; m.close(); this.fight(Array.from({ length: +cnt.value || 1 }, () => mo), { flee: false, auto: true }); } }, 'Spawn & auto-play')),
         row(h('b', null, 'Simulators'), h('button', { onclick: () => { out = this.simBalance(30); rerender(m); } }, 'Auto-battle win-rate (30 fights @ party level)'), h('button', { onclick: () => { out = this.simHooks(); rerender(m); } }, 'Hook generator report'), h('button', { onclick: () => { const s = g.nearestSettlement(); out = s ? JSON.stringify(g.offers(s, 'guild').concat(g.offers(s, 'board')), null, 1) : 'No settlement nearby'; rerender(m); } }, 'Dump nearby hooks (JSON)'), h('button', { onclick: () => { out = JSON.stringify(g.save(), null, 1).slice(0, 20000); rerender(m); } }, 'Dump save (first 20k)')),
         out ? h('pre', null, out) : h('div', { class: 'small dim' }, `Seed "${g.seedText}" · pos ${g.pos.x},${g.pos.y} · explored ${g.world.exploredCount()} tiles · packs ${this.content.packs.map((p) => p.id).join(',')}`));

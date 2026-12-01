@@ -10,6 +10,7 @@ import { enterStructure, type Host } from './settlement';
 import { journal, packSheet, partySheet, spriteEl } from './sheets';
 import { currentStage } from '../quests/quests';
 import { WATER } from '../world/world';
+import { partyPerception, partyStealth } from '../game/detect';
 
 export interface WorldCallbacks { host: Host; openDev?: () => void; save: () => void; menu: () => void }
 
@@ -34,7 +35,7 @@ export class WorldView {
     if (document.querySelector('.overlay') || this.busy || !this.el.isConnected) return;
     const k = e.key.toLowerCase(); const map: Record<string, [number, number]> = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1], home: [-1, -1], pageup: [1, -1], end: [-1, 1], pagedown: [1, 1] };
     if (map[k]) { e.preventDefault(); this.path = []; this.go(map[k][0], map[k][1]); return; }
-    if (k === 'i') this.openPack(); else if (k === 'p') this.openParty(); else if (k === 'j') this.openJournal(); else if (k === 'r') this.camp(); else if (k === ' ' || k === 'enter') { const s = this.game.world.structureAt(this.game.pos.x, this.game.pos.y); if (s) { e.preventDefault(); this.enter(s); } }
+    if (k === 'i') this.openPack(); else if (k === 'p') this.openParty(); else if (k === 'j') this.openJournal(); else if (k === 'r') this.camp(); else if (k === 'f') this.forage(); else if (k === ' ' || k === 'enter') { const s = this.game.world.structureAt(this.game.pos.x, this.game.pos.y); if (s) { e.preventDefault(); this.enter(s); } }
     else if (k === '`' && this.dev) this.cb.openDev?.(); else if (k === '=' || k === '+') this.zoom = Math.min(64, this.zoom + 4); else if (k === '-') this.zoom = Math.max(16, this.zoom - 4);
   }
   private onClick(e: MouseEvent) {
@@ -59,13 +60,17 @@ export class WorldView {
   go(dx: number, dy: number, quiet = false): boolean {
     const g = this.game; const r = g.step(dx, dy);
     if (!r.moved) { if (!quiet && r.blocked) toast(r.blocked); this.path = []; return false; }
-    if (r.starving) toast('The party is hungry! Buy or forage rations.');
+    if (r.starving) toast('The party is hungry! Press F to forage or buy rations.');
     this.afterMove();
     if (r.structure) { this.path = []; this.enter(r.structure); } else if (r.encounter && !g.flags.noEncounters && r.encounter.kind) { this.path = []; this.encounter(r.encounter); }
     return true;
   }
   afterMove() { this.refresh(); if (this.game.steps % 15 === 0) this.cb.save(); }
   enter(s: any) { this.cb.host.game.say(`Arrived at ${s.name}.`); this.cb.save(); enterStructure(this.cb.host, s); this.refresh(); }
+  forage() {
+    const g = this.game; const odds = Math.round(g.forageOdds() * 100); const { who } = g.forageScore();
+    const r = g.forage(); toast(`${r.text}  (${odds}% chance; ${who} leads)`, 3600); this.refresh(); if (r.encounter) this.encounter(r.encounter);
+  }
   camp() {
     const g = this.game; const here = g.world.structureAt(g.pos.x, g.pos.y); if (here && here.def.kind === 'settlement') { toast('Use the tavern to rest in town.'); return; }
     if (g.party.rations < 1 && !confirm('No rations: resting will cost hunger. Camp anyway?')) return;
@@ -75,9 +80,12 @@ export class WorldView {
     const g = this.game; const host = this.cb.host;
     if (enc.kind === 'monster') {
       if (!enc.foes.length) return;
-      const m = modal('Encounter', h('div', { class: 'col' }, h('div', null, enc.text), h('div', { class: 'small dim' }, enc.foes.map((f) => `${f.name} (L${f.level})`).join(', '))), [
-        { label: '⚔ Fight', cls: 'primary', onClick: () => host.fight(enc.foes, { flee: true }) },
-        { label: '🏃 Slip away', onClick: () => { const lvl = Math.max(...enc.foes.map((f) => f.level)); const ok = g.rng.chance(Math.max(0.2, Math.min(0.85, 0.55 + (g.partyLevel - lvl) * 0.08))); if (ok) toast('You slip away unnoticed.'); else { toast('They notice you!'); setTimeout(() => host.fight(enc.foes, { flee: true }), 300); } } }], { narrow: true }); void m;
+      const t = enc.threat; const pct = Math.round(enc.evade * 100);
+      modal('Encounter', h('div', { class: 'col' }, h('div', null, enc.text), h('div', { class: 'card col' },
+        h('b', { class: t.challenge.label === 'Trivial' || t.challenge.label === 'Easy' ? 'green' : t.challenge.label === 'Even' ? 'blue' : 'red' }, t.headline), ...t.lines.map((l) => h('div', { class: 'small' }, l)), t.hint ? h('div', { class: 'small dim' }, t.hint) : null),
+        h('div', { class: 'small dim' }, `Distance ${enc.dist} m · your Perception +${enc.perception} (detail level ${t.tier}/4) · party Stealth +${enc.stealth}. The farther away and the stealthier you are, the likelier you slip past.`)), [
+        { label: '⚔ Fight (you spotted them first)', cls: 'primary', onClick: () => host.fight(enc.foes, { flee: true, spotted: true }) },
+        { label: `🤫 Slip away (${pct}%)`, onClick: () => { if (g.tryEvade(enc)) toast('You slip away unnoticed.'); else { toast('They notice you!'); setTimeout(() => host.fight(enc.foes, { flee: true }), 300); } } }], { narrow: true });
     } else if (enc.kind === 'npc') {
       const q = enc.quest; const m = modal('A traveler', h('div', { class: 'col' }, h('div', null, enc.text), h('div', { class: 'card col' }, h('b', null, q.title), h('div', { class: 'small' }, q.summary), h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g · ${q.rewards.xp} XP`), q.tier === 'stretch' ? h('div', { class: 'small purple' }, 'Stretch: dangerous for your party.') : null)), [{ label: 'Accept', cls: 'primary', onClick: () => { g.accept(q); this.refresh(); } }, { label: 'Decline' }], { narrow: true }); void m;
     } else if (enc.kind === 'merchant') {
@@ -93,18 +101,18 @@ export class WorldView {
     const g = this.game; clear(this.side);
     const cards = g.party.members.map((m) => { const dv = derive(m, g.content); return h('div', { class: 'pcard' + (m.alive ? '' : ' dead'), onclick: () => this.openParty(m.id) }, spriteEl(g, m.id), h('div', { class: 'grow' }, h('div', { class: 'row' }, h('b', null, m.name), h('span', { class: 'dim small' }, `L${m.level} ${g.content.vocations[m.vocationId].name}`)), bar(m.hp, dv.hpMax), dv.mpMax ? bar(m.mp, dv.mpMax, 'mp') : null, h('div', { class: 'small dim' }, `${m.hp}/${dv.hpMax} HP${dv.mpMax ? `  ${m.mp}/${dv.mpMax} MP` : ''}`))); });
     const act = g.activeQuests.slice(0, 4).map((q) => { const st = currentStage(q); return h('div', { class: 'small' }, h('b', { class: q.tier === 'stretch' ? 'purple' : 'gold' }, q.title), q.state === 'ready' ? h('div', { class: 'green' }, `Return to ${q.originName}`) : h('div', { class: 'dim' }, st?.discovered ? st.text : 'Find the next clue'), q.state === 'active' && st?.discovered ? h('div', { class: 'dim' }, this.dirText(st.x, st.y)) : null); });
-    this.side.append(h('div', { class: 'scroll' }, h('div', { class: 'row' }, h('b', { class: 'gold' }, `${g.party.gold}g`), h('span', null, `🍖 ${g.party.rations}`), h('span', { class: 'dim small' }, `Day ${Math.floor(g.day) + 1} • Wk ${g.week + 1}`)), h('div', { style: { height: '8px' } }), ...cards,
-      h('div', { class: 'row wrap' }, h('button', { onclick: () => this.openParty() }, '👥 Party (P)'), h('button', { onclick: () => this.openPack() }, '🎒 Pack (I)'), h('button', { onclick: () => this.openJournal() }, '📜 Journal (J)'), h('button', { onclick: () => this.camp() }, '⛺ Camp (R)'), h('button', { onclick: () => this.cb.save() }, '💾 Save'), h('button', { onclick: () => this.cb.menu() }, '☰ Menu'), this.dev ? h('button', { class: 'primary', onclick: () => this.cb.openDev?.() }, '🛠 Dev (`)') : null),
+    this.side.append(h('div', { class: 'scroll' }, h('div', { class: 'row' }, h('b', { class: 'gold' }, `${g.party.gold}g`), h('span', { class: g.party.rations < g.party.members.filter((m) => m.alive).length ? 'red' : '', title: 'Each living member eats one ration per day' }, `🍖 ${g.party.rations} (${Math.floor(g.party.rations / Math.max(1, g.party.members.filter((m) => m.alive).length))} days)`), h('span', { class: 'dim small' }, `Day ${Math.floor(g.day) + 1} • Wk ${g.week + 1}`)), h('div', { style: { height: '8px' } }), ...cards,
+      h('div', { class: 'row wrap' }, h('button', { onclick: () => this.openParty() }, '👥 Party (P)'), h('button', { onclick: () => this.openPack() }, '🎒 Pack (I)'), h('button', { onclick: () => this.openJournal() }, '📜 Journal (J)'), h('button', { onclick: () => this.camp() }, '⛺ Camp (R)'), h('button', { title: `Forage chance ${Math.round(g.forageOdds() * 100)}% — Nature and Hunting skills help`, onclick: () => this.forage() }, '🌿 Forage (F)'), h('button', { onclick: () => this.cb.save() }, '💾 Save'), h('button', { onclick: () => this.cb.menu() }, '☰ Menu'), this.dev ? h('button', { class: 'primary', onclick: () => this.cb.openDev?.() }, '🛠 Dev (`)') : null),
       h('h3', { style: { marginTop: '10px' } }, 'Active quests'), act.length ? h('div', { class: 'col' }, act) : h('div', { class: 'small dim' }, 'None. Find a board, guild or tavern.'), h('h3', { style: { marginTop: '10px' } }, 'Map'), this.mini,
       h('div', { class: 'legend small dim' }, (['plains', 'forest', 'swamp', 'mountain', 'desert', 'tundra', 'river', 'lake', 'ocean'] as BiomeId[]).map((b) => h('span', { style: { marginRight: '8px' } }, h('span', { style: { background: BIOME_COLOR[b] } }), BIOME_LABEL[b]))),
-      h('div', { class: 'small dim', style: { marginTop: '6px' } }, 'Move: WASD/arrows (QEZC diagonals) or click an explored tile. Enter: open structure. Scroll: zoom.')));
+      h('div', { class: 'small dim', style: { marginTop: '6px' } }, 'Move: WASD/arrows (QEZC diagonals) or click an explored tile. Enter: open structure. F: forage. R: camp. Scroll: zoom.')));
   }
   dirText(x: number, y: number) { const dx = x - this.game.pos.x, dy = y - this.game.pos.y; const d = Math.round(Math.hypot(dx, dy)); const ang = Math.atan2(dy, dx) * 180 / Math.PI; const dirs = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']; return `${d} tiles ${dirs[Math.round(((ang + 360) % 360) / 45) % 8]}`; }
   renderLog() { clear(this.logEl); for (const l of this.game.log.slice(-30)) this.logEl.append(h('div', null, l)); this.logEl.scrollTop = this.logEl.scrollHeight; }
   updateHover() {
     const g = this.game; const t = this.hover ?? g.pos; const ex = g.world.isExplored(t.x, t.y); const b = ex ? g.world.biomeAt(t.x, t.y) : null; const s = ex ? g.world.structureAt(t.x, t.y) : null;
     clear(this.hudHover); this.hudHover.append(ex ? `${t.x},${t.y} · ${BIOME_LABEL[b!]}${s ? ' · ' + s.name + ' (' + s.def.name + ')' : ''}${WATER.includes(b!) ? ' (impassable)' : ''}` : `${t.x},${t.y} · unexplored`);
-    clear(this.hudTop); const here = g.world.biomeAt(g.pos.x, g.pos.y); this.hudTop.append(`${BIOME_LABEL[here]} · region level ${g.world.regionLevel(g.pos.x, g.pos.y)} · party L${g.partyLevel}`);
+    clear(this.hudTop); const here = g.world.biomeAt(g.pos.x, g.pos.y); this.hudTop.append(`${BIOME_LABEL[here]} · region level ${g.world.regionLevel(g.pos.x, g.pos.y)} · party L${g.partyLevel} · Perception +${partyPerception(g.party, g.content)} · Stealth +${partyStealth(g.party, g.content)}`);
   }
   // ---------- drawing ----------
   draw() {

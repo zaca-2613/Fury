@@ -23,6 +23,11 @@ Build each installer on its own OS (or CI runner); macOS DMGs need macOS. These 
 - `src/render/` procedural tiles and sprites. `src/ui/` screens. `tools/` validators, SRD importer, simulators.
 - `docs/ADVENTURE_HOOKS.md` hook schema and generation.
 
+## Systems worth knowing
+- **Equipment:** main hand + off hand (shield, a second one-handed weapon, or empty for a two-handed weapon); helm, torso, gloves, legs, boots; belt, necklace, two rings, cloak. Dual wielding: both attacks take -20 (SRD).
+- **Encounters:** 80% are sized to the party's challenge rating. Perception sets how far away you spot them and how much you learn (difficulty, type, names, full detail); stealth and distance set your odds to slip away.
+- **Food:** each living member eats a ration a day. Press F to forage (Nature + half Hunting, helped by terrain and party members; half a day).
+
 ## Known simplifications
 - Attack/critical tables, the skill-rank curve and a flat +4 HP per level are authored, since the SRD does not publish numeric tables for them.
 - Combat is one action per turn on a grid, not the SRD's nine-phase round. 10 of 38 spell lores exist. Encumbrance, mounts and ships are not modeled.
