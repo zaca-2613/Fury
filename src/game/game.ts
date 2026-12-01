@@ -1,0 +1,272 @@
+import type { Content, Monster, StatId } from '../content/types';
+import { Rng, hash3, hashString, live } from '../core/rng';
+import type { Character, Item, Party } from '../rules/types';
+import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure } from '../world/world';
+import { createCharacter, finalizeCharacter, autoDevelop, grantXp, derive, skillBonus, assignByPriority, rollStatArray, knownSpells, forbiddenVocations } from '../rules/character';
+import { addToInventory, applyTreasureToWL, equipItem, makeConsumable, makeGear, randomGear, rollTreasure, startingKit, tvForLevel } from '../rules/items';
+import { Battle } from '../rules/combat';
+import { openEnded, resolution } from '../rules/dice';
+import { type Quest, type QuestSource, generateHook, hooksFor, currentStage } from '../quests/quests';
+
+export const MAX_PARTY = 5;
+export type Encounter =
+  | { kind: 'monster'; foes: Monster[]; text: string }
+  | { kind: 'npc'; quest: Quest; npc: string; text: string }
+  | { kind: 'merchant'; text: string; stock: Item[] }
+  | { kind: 'cache'; text: string; gold: number; items: Item[] };
+export interface Recruit { char: Character; price: number }
+export interface SaveData {
+  v: 1; seed: number; seedText: string; pos: { x: number; y: number }; day: number; party: Party; quests: Quest[]; siteState: World['siteState']; fog: Record<string, string>;
+  hookCache: Game['hookCache']; recruited: string[]; log: string[]; steps: number; counters: { idc: number }; packs: string[]; flags: Record<string, boolean>;
+}
+
+export class Game {
+  world: World; party: Party = { members: [], gold: 0, inventory: [], rations: 0, wl: 0 };
+  pos = { x: 0, y: 0 }; day = 0; steps = 0; quests: Quest[] = []; log: string[] = []; recruited = new Set<string>(); flags: Record<string, boolean> = {};
+  hookCache: Record<string, { week: number; level: number; size: number; hooks: Quest[] }> = {};
+  rumors: Quest[] = []; idc = 1; rng: Rng; vision = 4;
+  constructor(public content: Content, public seedText: string) {
+    this.rng = new Rng(hashString(seedText) ^ 0xabcdef);
+    this.world = new World(hashString(seedText), content);
+    this.pos = { ...this.world.start };
+  }
+  get week() { return Math.floor(this.day / 7); }
+  get partyLevel() { const l = this.party.members.filter((m) => m.alive).map((m) => m.level); return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 1; }
+  get partySize() { return Math.max(1, this.party.members.filter((m) => m.alive).length); }
+  say(t: string) { this.log.push(t); if (this.log.length > 200) this.log.shift(); }
+  newId(p: string) { return `${p}${this.idc++}`; }
+
+  // ---------- party ----------
+  startParty(c: Character) {
+    this.party.members = [c]; this.party.gold = 20 + 10 * (this.content.kins[c.kinId].wealthLevel + this.content.cultures[c.cultureId].wealthLevel) * 3;
+    this.party.wl = Math.min(3, this.content.kins[c.kinId].wealthLevel + this.content.cultures[c.cultureId].wealthLevel);
+    this.party.rations = 6; startingKit(this.content, this.rng, c, this.party);
+    addToInventory(this.party, makeConsumable(this.content, this.rng, 'healing_herb', 2));
+    finalizeCharacter(c, this.content); this.world.reveal(this.pos.x, this.pos.y, this.vision + 2);
+    this.say(`${c.name} sets out from ${this.world.structureAt(this.pos.x, this.pos.y)?.name ?? 'home'}.`);
+  }
+  recruitsAt(s: Structure): Recruit[] {
+    const n = s.def.tier; const out: Recruit[] = []; const rng = new Rng(hash3(this.world.seed, s.x, s.y, 4000 + this.week));
+    for (let i = 0; i < n + 1; i++) {
+      const id = `rc_${s.key}_${this.week}_${i}`; if (this.recruited.has(id)) continue;
+      const lvl = Math.max(1, this.partyLevel + rng.int(-1, 0));
+      const kins = Object.values(this.content.kins); const kin = rng.weighted(kins, (k) => (['man', 'highman', 'dwarf', 'halfling', 'halfelf', 'duskelf', 'wildfolk', 'halforc'].includes(k.id) ? 3 : 1));
+      const vocs = Object.values(this.content.vocations).filter((v) => !forbiddenVocations(kin.id).includes(v.id));
+      const voc = vocs[i % vocs.length] && rng.pick(vocs); const cul = rng.pick(Object.values(this.content.cultures));
+      const fam = kin.id.includes('elf') ? 'elf' : kin.id.includes('orc') || kin.id === 'orc' ? 'orc' : kin.id === 'dwarf' ? 'dwarf' : kin.id === 'halfling' ? 'halfling' : 'default';
+      const pool = this.content.names.first[fam] ?? this.content.names.first.default;
+      const arr = rollStatArray(rng); const base = assignByPriority(arr, voc.id);
+      const c = createCharacter({ name: `${rng.pick(pool)} ${rng.pick(this.content.names.last)}`, kinId: kin.id, cultureId: cul.id, vocationId: voc.id, baseStats: base, manSkill: kin.id === 'man' ? 'perception' : undefined, vocChoices: ['blades', 'ranged', 'blunt'], cultureLore: cul.spellLoreRanks ? voc.lores[0] : undefined, portrait: { accent: rng.pick(['#c33', '#36c', '#3a6', '#c80', '#93c', '#0aa', '#c36']) } }, this.content, id);
+      autoDevelop(c, this.content);
+      for (let l = 2; l <= lvl; l++) { c.level = l; c.pendingDP = { ...voc.dp }; c.lvlRanks = {}; autoDevelop(c, this.content); }
+      c.xp = 0; startingKit(this.content, rng, c, { ...this.party, inventory: [] }); finalizeCharacter(c, this.content);
+      out.push({ char: c, price: 40 * lvl + 20 });
+    }
+    return out;
+  }
+  hire(s: Structure, r: Recruit): string | null {
+    if (this.party.members.length >= MAX_PARTY) return 'Your party is full (5 members).';
+    if (this.party.gold < r.price) return 'Not enough gold.';
+    this.party.gold -= r.price; this.recruited.add(r.char.id); this.party.members.push(r.char); this.say(`${r.char.name} joins the party.`); return null;
+  }
+  dismiss(id: string) { const i = this.party.members.findIndex((m) => m.id === id); if (i > 0) { const [c] = this.party.members.splice(i, 1); for (const it of Object.values(c.equip)) if (it) this.party.inventory.push(it); this.say(`${c.name} leaves the party.`); } }
+
+  // ---------- travel ----------
+  step(dx: number, dy: number): { moved: boolean; blocked?: string; encounter?: Encounter; structure?: Structure; starving?: boolean } {
+    const nx = this.pos.x + dx, ny = this.pos.y + dy;
+    if (!this.world.passable(nx, ny)) return { moved: false, blocked: `${this.world.biomeAt(nx, ny) === 'ocean' ? 'The sea' : 'The lake'} blocks the way.` };
+    const b = this.world.biomeAt(nx, ny); this.pos = { x: nx, y: ny }; this.steps++;
+    const before = Math.floor(this.day); this.day += daysPerTile(b) * (dx && dy ? 1.41 : 1);
+    const vis = this.vision + (b === 'mountain' ? 2 : 0) + (this.world.elevAt(nx, ny) > 0.62 ? 1 : 0);
+    this.world.reveal(nx, ny, vis);
+    let starving = false;
+    for (let d = before; d < Math.floor(this.day); d++) starving = this.dailyUpkeep() || starving;
+    const structure = this.world.structureAt(nx, ny) ?? undefined;
+    if (structure) { this.world.reveal(nx, ny, vis + 1); return { moved: true, structure, starving }; }
+    const wild = { desert: 0.09, tundra: 0.08, swamp: 0.09, mountain: 0.08, forest: 0.07, plains: 0.05, river: 0.06 } as Record<string, number>;
+    const bonus = Math.min(0.06, this.world.regionLevel(nx, ny) * 0.003);
+    if (this.rng.chance((wild[b] ?? 0.05) + bonus)) return { moved: true, encounter: this.rollEncounter(), starving };
+    return { moved: true, starving };
+  }
+  /** One day passes: eat or suffer weariness/starvation. Returns true if the party is starving. */
+  dailyUpkeep(): boolean {
+    if (this.party.rations > 0) { this.party.rations--; return false; }
+    // foraging: Hunting roll by the best forager (SRD: food must be found or the party suffers)
+    const best = [...this.party.members].filter((m) => m.alive).sort((a, b) => skillBonus(b, 'hunting', this.content) - skillBonus(a, 'hunting', this.content))[0];
+    if (best) {
+      const r = openEnded(this.rng).total + skillBonus(best, 'hunting', this.content) - 20 * (['desert', 'tundra'].includes(this.world.biomeAt(this.pos.x, this.pos.y)) ? 1 : 0);
+      if (resolution(r) === 'success' || resolution(r) === 'outstanding') { this.say(`${best.name} forages enough food for the day.`); return false; }
+    }
+    for (const m of this.party.members) if (m.alive) { m.hp = Math.max(1, m.hp - 3); }
+    this.say('The party goes hungry (-3 HP each).'); return true;
+  }
+  rollEncounter(forceMonster = false): Encounter {
+    const { x, y } = this.pos; const r = this.rng.next();
+    if (!forceMonster && r > 0.78) {
+      if (r < 0.9) { // wandering NPC with a hook
+        const origin = this.nearestSettlement();
+        const q = origin && generateHook(this.world, this.content, this.rng, origin, this.partyLevel, this.partySize, 'encounter', { stretch: this.rng.chance(0.25), idSalt: 'e' + this.steps });
+        if (q) { const npc = `${this.rng.pick(this.content.names.first.default)} the ${this.rng.pick(['Wanderer', 'Peddler', 'Pilgrim', 'Scout', 'Hedge-knight', 'Drover'])}`; return { kind: 'npc', quest: q, npc, text: `${npc} flags you down on the road, looking worried.` }; }
+      } else if (r < 0.95) return { kind: 'merchant', text: 'A traveling peddler offers wares.', stock: this.stockFor(this.rng, 1, 5) };
+      else { const tv = tvForLevel(this.content, this.partyLevel, this.rng); const t = rollTreasure(this.content, this.rng, Math.max(1, tv - 1)); return { kind: 'cache', text: 'You stumble on a forgotten cache.', gold: t.gold, items: t.items }; }
+    }
+    const foes = pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng);
+    return { kind: 'monster', foes, text: foes.length ? `${foes.length > 1 ? foes.length + ' ' : 'A '}${foes[0].name}${foes.length > 1 ? 's' : ''} block the way!` : 'The road is quiet.' };
+  }
+  nearestSettlement(): Structure | null {
+    const s = this.world.structuresNear(this.pos.x, this.pos.y, 60).filter((x) => ['village', 'town', 'city'].includes(x.type)).sort((a, b) => Math.hypot(a.x - this.pos.x, a.y - this.pos.y) - Math.hypot(b.x - this.pos.x, b.y - this.pos.y));
+    return s[0] ?? null;
+  }
+  newBattle(foes: Monster[]): Battle { return new Battle(this.content, this.party, foes, this.world.biomeAt(this.pos.x, this.pos.y), new Rng(live.rng.int(1, 2 ** 31)), this.partyLevel); }
+  /** Apply battle result: XP, loot, quest progress. Returns messages. */
+  concludeBattle(b: Battle, quest?: { q: Quest; stage: number }): string[] {
+    const msgs: string[] = []; b.finish();
+    if (b.over === 'party') {
+      const rw = b.rewards(); const alive = this.party.members.filter((m) => m.alive); const each = Math.max(1, Math.round(rw.xp / Math.max(1, this.party.members.length)));
+      const lvlups: string[] = []; for (const m of alive) if (grantXp(m, each, this.content)) lvlups.push(`${m.name} reaches level ${m.level}!`);
+      msgs.push(`Victory! ${each} XP each.`, ...lvlups);
+      const t = rollTreasure(this.content, this.rng, Math.max(1, Math.min(5, rw.tv)));
+      this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it);
+      if (t.gold || t.items.length) msgs.push(`Loot: ${t.gold ? t.gold + ' gold' : ''}${t.items.length ? (t.gold ? ', ' : '') + t.items.map((i) => i.name).join(', ') : ''}.`);
+      applyTreasureToWL(this.party, Math.min(t.tv || 1, 5));
+      if (quest) msgs.push(...this.completeStage(quest.q));
+    }
+    for (const m of this.party.members) if (m.alive) { m.hp = Math.max(1, m.hp); }
+    msgs.forEach((m) => this.say(m)); return msgs;
+  }
+  concludeDefeat() { for (const m of this.party.members) { m.alive = true; m.hp = 1; } this.party.gold = Math.floor(this.party.gold * 0.7); this.say('The party is left for dead, robbed of 30% of its gold. You wake, battered.'); const s = this.nearestSettlement(); if (s) { this.pos = { x: s.x, y: s.y }; this.world.reveal(s.x, s.y, 4); } }
+
+  // ---------- sites ----------
+  siteDefenders(s: Structure): Monster[] {
+    const rng = new Rng(hash3(this.world.seed, s.x, s.y, 12));
+    const lvl = Math.max(1, Math.round((s.level + this.partyLevel) / 2) + (s.type === 'dungeon' ? 1 : 0));
+    const pool = this.world.monsterPool(s.x, s.y, lvl); if (!pool.length) return [];
+    const m = rng.weighted(pool, (q) => 1 / (1 + Math.abs(q.level - lvl))); const n = Math.min(7, 1 + Math.ceil(this.partySize * (s.type === 'lair' ? 1.2 : 0.9)));
+    const foes = Array.from({ length: m.tags.includes('boss') ? 1 : n }, () => m);
+    const lead = pool.filter((q) => q.level >= m.level && q.level <= lvl + 2 && q.genotype === m.genotype && q.id !== m.id)[0]; if (lead && s.type !== 'lair') foes[0] = lead;
+    return foes;
+  }
+  questAt(s: Structure): { q: Quest; stage: number } | null {
+    for (const q of this.quests) if (q.state === 'active') { const st = currentStage(q); if (st && st.discovered && !st.done && st.siteKey === s.key) return { q, stage: q.stage }; }
+    return null;
+  }
+  /** Mark current stage complete, reveal next. */
+  completeStage(q: Quest): string[] {
+    const out: string[] = []; const st = currentStage(q); if (!st || st.done) return out; st.done = true; out.push(`Quest "${q.title}": ${st.reveal}`);
+    if (st.kind === 'fetch' && st.item) addToInventory(this.party, { uid: this.newId('qi'), kind: 'quest', baseId: 'quest', name: st.item, affixes: [], mods: {}, value: 0, tv: 0 });
+    q.stage++;
+    if (q.stage >= q.stages.length) {
+      const last = q.stages[q.stages.length - 1];
+      if (last.siteKey === q.originKey) out.push(...this.payQuest(q)); else { q.state = 'ready'; out.push(`Return to ${q.originName} to claim your reward.`); }
+    } else {
+      const nx = q.stages[q.stage]; nx.discovered = true; this.world.reveal(nx.x, nx.y, 3); out.push(`New lead: ${nx.siteName}.`);
+    }
+    return out;
+  }
+  payQuest(q: Quest): string[] {
+    q.state = 'done'; this.party.gold += q.rewards.gold; const alive = this.party.members.filter((m) => m.alive); const each = Math.max(1, Math.round(q.rewards.xp / Math.max(1, this.party.members.length)));
+    const out = [`Quest complete: ${q.title}! +${q.rewards.gold} gold, ${each} XP each.`];
+    for (const m of alive) if (grantXp(m, each, this.content)) out.push(`${m.name} reaches level ${m.level}!`);
+    const t = rollTreasure(this.content, this.rng, q.rewards.tv); this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it);
+    if (t.items.length) out.push(`Bonus: ${t.items.map((i) => i.name).join(', ')}.`); applyTreasureToWL(this.party, q.rewards.tv);
+    this.party.inventory = this.party.inventory.filter((i) => !(i.kind === 'quest')); return out;
+  }
+  claimQuests(s: Structure): string[] { const out: string[] = []; for (const q of this.quests) if (q.state === 'ready' && q.originKey === s.key) out.push(...this.payQuest(q)); return out; }
+  /** Non-combat quest stages (talk / investigate / deliver / confront): skill check; failure triggers an ambush. */
+  resolveSkillStage(q: Quest): { ok: boolean; text: string; ambush?: Monster[] } {
+    const st = currentStage(q); const skill = ({ talk: 'charisma', investigate: 'perception', confront: 'charisma', deliver: '' } as Record<string, string>)[st.kind];
+    if (!skill) return { ok: true, text: 'Handled without trouble.' };
+    const best = [...this.party.members].filter((m) => m.alive).sort((a, b) => skillBonus(b, skill, this.content) - skillBonus(a, skill, this.content))[0];
+    const roll = openEnded(this.rng).total + skillBonus(best, skill, this.content) - Math.max(0, (q.level - 1) * 3);
+    const res = resolution(roll);
+    if (res === 'fail' || res === 'critfail') {
+      const site = this.world.structureByKey(st.siteKey!); const foes = site ? pickEncounter(this.world, site.x, site.y, q.level, this.partySize, this.rng) : [];
+      return { ok: false, text: `${best.name}'s ${skill} roll (${roll}) fails. Trouble follows!`, ambush: foes };
+    }
+    return { ok: true, text: `${best.name}'s ${skill} roll (${roll}) succeeds.` };
+  }
+
+  // ---------- quests ----------
+  accept(q: Quest) { q.state = 'active'; q.stages[0].discovered = true; this.quests.push(q); this.world.reveal(q.stages[0].x, q.stages[0].y, 3); this.say(`Quest accepted: ${q.title}.`); }
+  abandon(q: Quest) { q.state = 'failed'; this.say(`Quest abandoned: ${q.title}.`); }
+  offers(s: Structure, source: QuestSource): Quest[] {
+    const key = `${s.key}:${source}`; const c = this.hookCache[key];
+    if (c && c.week === this.week && c.level === this.partyLevel && c.size === this.partySize) return c.hooks.filter((h) => h.state === 'offered' && !this.quests.some((q) => q.id === h.id));
+    const hooks = hooksFor(this.world, this.content, s, this.week, this.partyLevel, this.partySize, source);
+    // re-use already-accepted hooks identity
+    this.hookCache[key] = { week: this.week, level: this.partyLevel, size: this.partySize, hooks };
+    return hooks.filter((h) => !this.quests.some((q) => q.id === h.id));
+  }
+  get activeQuests() { return this.quests.filter((q) => q.state === 'active' || q.state === 'ready'); }
+
+  // ---------- settlements ----------
+  stockFor(rng: Rng, tier: number, n = 8): Item[] {
+    const out: Item[] = []; const lvl = this.partyLevel;
+    for (const id of ['ration', 'healing_herb', 'healing_draught', 'antidote', 'torch']) out.push(makeConsumable(this.content, rng, id, 99));
+    if (tier >= 2) out.push(makeConsumable(this.content, rng, 'greater_draught', 9), makeConsumable(this.content, rng, 'mana_tonic', 9));
+    for (let i = 0; i < n; i++) out.push(randomGear(this.content, rng, Math.min(5, Math.max(1, tier + Math.floor(lvl / 4) + (rng.chance(0.2) ? 1 : 0)))));
+    return out;
+  }
+  vendorStock(s: Structure): Item[] { return this.stockFor(new Rng(hash3(this.world.seed, s.x, s.y, 777 + this.week)), s.def.tier, 4 + s.def.tier * 2); }
+  price(it: Item, buying: boolean) { return Math.max(1, Math.round(it.value * (buying ? 1.25 : 0.5))); }
+  buy(it: Item): string | null {
+    const p = this.price(it, true); if (this.party.gold < p) return 'Not enough gold.'; this.party.gold -= p;
+    if (it.kind === 'consumable') { const c = { ...it, qty: 1, uid: this.newId('b') }; if (it.baseId === 'ration') { this.party.rations++; return null; } addToInventory(this.party, c); }
+    else { this.party.inventory.push({ ...it, uid: this.newId('b') }); }
+    return null;
+  }
+  sell(it: Item): void { this.party.gold += Math.floor(this.price(it, false) * (it.qty ?? 1)); this.party.inventory = this.party.inventory.filter((i) => i.uid !== it.uid); }
+  innCost() { return 3 * this.partySize + 2 * this.partyLevel; }
+  rest(inn: boolean): string {
+    for (const m of this.party.members) if (m.alive) { const dv = derive(m, this.content); m.hp = dv.hpMax; m.mp = dv.mpMax; }
+    this.day += 0.34; if (inn) { this.party.gold -= this.innCost(); this.dailyUpkeepSkip(); return 'You sleep soundly at the inn and wake restored.'; }
+    this.dailyUpkeep(); return 'You make camp and rest through the night.';
+  }
+  private dailyUpkeepSkip() { /* inn provides meals */ }
+  campEncounter(): Encounter | null { if (this.rng.chance(0.25)) return this.rollEncounter(true); return null; }
+  temple(s: Structure): { who: Character; cost: number }[] { void s; return this.party.members.filter((m) => !m.alive).map((m) => ({ who: m, cost: 60 * m.level })); }
+  revive(m: Character) { const cost = 60 * m.level; if (this.party.gold < cost) return 'Not enough gold.'; this.party.gold -= cost; m.alive = true; m.hp = Math.max(1, Math.floor(derive(m, this.content).hpMax / 2)); return null; }
+  trainerLores(c: Character): { id: string; name: string; cost: number }[] {
+    const voc = this.content.vocations[c.vocationId]; if (!voc.magic) return [];
+    return Object.values(this.content.lores).filter((l) => (voc.lores.includes(l.id) || l.category === 'common') && !(c.ranks[l.id] > 0)).map((l) => ({ id: l.id, name: l.name, cost: 80 * c.level + 40 }));
+  }
+  learnLore(c: Character, loreId: string) { const t = this.trainerLores(c).find((l) => l.id === loreId); if (!t) return 'Unavailable.'; if (this.party.gold < t.cost) return 'Not enough gold.'; this.party.gold -= t.cost; c.ranks[loreId] = 1; return null; }
+  oddity(s: Structure): string {
+    const st = this.world.state(s); if (st.visited) return 'The oddity is quiet now.'; st.visited = true;
+    const rng = new Rng(hash3(this.world.seed, s.x, s.y, 31)); const r = rng.next();
+    if (r < 0.35) { for (const m of this.party.members) if (m.alive) { const dv = derive(m, this.content); m.hp = dv.hpMax; m.mp = dv.mpMax; } return 'A cold spring wells up here. Everyone drinks and feels restored.'; }
+    if (r < 0.65) { const g = rng.int(20, 60) * this.partyLevel; this.party.gold += g; return `Half-buried among the stones you find ${g} gold.`; }
+    if (r < 0.85) { const o = this.world.structuresNear(s.x, s.y, 40).filter((x) => x.key !== s.key); for (const x of o.slice(0, 6)) this.world.reveal(x.x, x.y, 2); this.world.reveal(s.x, s.y, 10); return 'A vision flashes through your minds, showing the surrounding land.'; }
+    for (const m of this.party.members) if (m.alive) m.hp = Math.max(1, m.hp - 4 * this.partyLevel); return 'A sudden curse of withering saps your strength (-HP).';
+  }
+
+  // ---------- map spells ----------
+  castOnMap(caster: Character, spellId: string, target?: Character): string {
+    const sp = this.content.spells[spellId]; const dv = derive(caster, this.content);
+    if (!sp || caster.mp < sp.mp) return 'Not enough magic points.'; if (!knownSpells(caster, this.content).includes(spellId) || sp.weave > caster.level) return 'You do not know that spell.';
+    const e = sp.effect; const t = target ?? caster;
+    if (e.kind === 'heal') { caster.mp -= sp.mp; const n = Math.round(e.dice[0] * (e.dice[1] / 2 + 0.5)) + caster.level; const tg = sp.target === 'allies' ? this.party.members.filter((m) => m.alive) : [t]; for (const m of tg) m.hp = Math.min(derive(m, this.content).hpMax, m.hp + n); return `${sp.name} heals ${n}.`; }
+    if (e.kind === 'cure') { caster.mp -= sp.mp; return `${sp.name} cleanses ailments.`; }
+    if (e.kind === 'revive') { if (t.alive) return 'Target is not dead.'; caster.mp -= sp.mp; t.alive = true; t.hp = Math.ceil(derive(t, this.content).hpMax * e.hpPct / 100); return `${t.name} returns to life.`; }
+    if (e.kind === 'utility') {
+      caster.mp -= sp.mp;
+      if (e.tag === 'reveal') { const n = this.world.reveal(this.pos.x, this.pos.y, e.value); return `${sp.name} reveals ${n} tiles.`; }
+      if (e.tag === 'reveal_structures') { const ss = this.world.structuresNear(this.pos.x, this.pos.y, e.value); for (const s of ss) this.world.reveal(s.x, s.y, 2); return `${sp.name} marks ${ss.length} places nearby.`; }
+      if (e.tag === 'detect_hooks') { const o = this.nearestSettlement(); const q = o && generateHook(this.world, this.content, this.rng, o, this.partyLevel, this.partySize, 'tavern', { idSalt: 'd' + this.steps }); if (q) { this.rumors.push(q); return `You glean a rumor: ${q.title}.`; } return 'Nothing stirs.'; }
+      if (e.tag === 'detect_life' || e.tag === 'detect_magic' || e.tag === 'find_traps') return `${sp.name}: you sense nothing dangerous within ${e.value * 5} steps.`;
+      return `${sp.name} shines.`;
+    }
+    void dv; return 'That spell is only useful in battle.';
+  }
+
+  // ---------- persistence ----------
+  save(): SaveData {
+    return { v: 1, seed: this.world.seed, seedText: this.seedText, pos: this.pos, day: this.day, party: this.party, quests: this.quests, siteState: this.world.siteState, fog: this.world.serializeFog(),
+      hookCache: this.hookCache, recruited: [...this.recruited], log: this.log.slice(-60), steps: this.steps, counters: { idc: this.idc }, packs: this.content.packs.map((p) => p.id), flags: this.flags };
+  }
+  static load(content: Content, d: SaveData): Game {
+    const g = new Game(content, d.seedText); g.pos = d.pos; g.day = d.day; g.party = d.party; g.quests = d.quests; g.world.siteState = d.siteState; g.world.loadFog(d.fog);
+    g.hookCache = d.hookCache; g.recruited = new Set(d.recruited); g.log = d.log; g.steps = d.steps; g.idc = d.counters.idc; g.flags = d.flags ?? {}; return g;
+  }
+}
+export { CHUNK, WATER, equipItem, makeGear, resolution, type StatId };

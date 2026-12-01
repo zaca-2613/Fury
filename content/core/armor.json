@@ -1,0 +1,202 @@
+[
+ {
+  "id": "furs",
+  "name": "Furs/Pelts",
+  "armorType": "LA",
+  "zones": [
+   "torso",
+   "arms",
+   "legs"
+  ],
+  "qualities": [],
+  "maxSwi": 20,
+  "movePenalty": 20,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "leather",
+  "name": "Leather Armor",
+  "armorType": "LA",
+  "zones": [
+   "torso",
+   "arms",
+   "legs"
+  ],
+  "qualities": [],
+  "maxSwi": 30,
+  "movePenalty": 20,
+  "cmbPenalty": 5,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "boiled",
+  "name": "Boiled Leather",
+  "armorType": "LA",
+  "zones": [
+   "torso"
+  ],
+  "qualities": [
+   "rigid"
+  ],
+  "maxSwi": 30,
+  "movePenalty": 25,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "chainshirt",
+  "name": "Chain Shirt",
+  "armorType": "MA",
+  "zones": [
+   "torso"
+  ],
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 30,
+  "movePenalty": 35,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "chainmail",
+  "name": "Chain Mail",
+  "armorType": "MA",
+  "zones": [
+   "torso",
+   "arms",
+   "legs"
+  ],
+  "qualities": [
+   "metal"
+  ],
+  "maxSwi": 20,
+  "movePenalty": 45,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "breastplate",
+  "name": "Breastplate",
+  "armorType": "MA",
+  "zones": [
+   "torso"
+  ],
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 30,
+  "movePenalty": 40,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "banded",
+  "name": "Banded Mail",
+  "armorType": "HA",
+  "zones": [
+   "torso",
+   "legs"
+  ],
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 20,
+  "movePenalty": 40,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 0,
+  "missileDef": 0,
+  "slot": "body"
+ },
+ {
+  "id": "halfplate",
+  "name": "Half Plate",
+  "armorType": "HA",
+  "zones": [
+   "torso",
+   "arms",
+   "legs"
+  ],
+  "qualities": [
+   "metal",
+   "rigid"
+  ],
+  "maxSwi": 10,
+  "movePenalty": 60,
+  "cmbPenalty": 10,
+  "percPenalty": 5,
+  "meleeDef": 0,
+  "missileDef": 5,
+  "slot": "body"
+ },
+ {
+  "id": "buckler",
+  "name": "Buckler",
+  "armorType": "NA",
+  "zones": [
+   "arm"
+  ],
+  "qualities": [],
+  "maxSwi": 0,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 5,
+  "missileDef": 5,
+  "slot": "shield"
+ },
+ {
+  "id": "roundshield",
+  "name": "Round Shield",
+  "armorType": "NA",
+  "zones": [
+   "arm"
+  ],
+  "qualities": [],
+  "maxSwi": 0,
+  "movePenalty": 0,
+  "cmbPenalty": 0,
+  "percPenalty": 0,
+  "meleeDef": 10,
+  "missileDef": 15,
+  "slot": "shield"
+ },
+ {
+  "id": "kiteshield",
+  "name": "Kite Shield",
+  "armorType": "NA",
+  "zones": [
+   "arm"
+  ],
+  "qualities": [],
+  "maxSwi": 0,
+  "movePenalty": 5,
+  "cmbPenalty": 5,
+  "percPenalty": 0,
+  "meleeDef": 15,
+  "missileDef": 20,
+  "slot": "shield"
+ }
+]

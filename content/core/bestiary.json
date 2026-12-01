@@ -1,0 +1,2035 @@
+[
+ {
+  "id": "wolf",
+  "name": "Grey Wolf",
+  "genotype": "beast",
+  "level": 1,
+  "hp": 32,
+  "def": 25,
+  "armorType": "NA",
+  "cmb": 45,
+  "attacks": [
+   {
+    "name": "Bite",
+    "table": "edged",
+    "max": 120,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 5,
+  "wsr": 5,
+  "biomes": [
+   "forest",
+   "plains",
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#8a8f98",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "dire_wolf",
+  "name": "Dire Wolf",
+  "genotype": "beast",
+  "level": 4,
+  "hp": 64,
+  "def": 30,
+  "armorType": "NA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Rending Bite",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 20,
+  "biomes": [
+   "forest",
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#5a5f68",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "boar",
+  "name": "Tusked Boar",
+  "genotype": "beast",
+  "level": 2,
+  "hp": 47,
+  "def": 15,
+  "armorType": "NA",
+  "cmb": 55,
+  "attacks": [
+   {
+    "name": "Gore",
+    "table": "blunt",
+    "max": 130,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "forest",
+   "plains",
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#6b4a35",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "brown_bear",
+  "name": "Brown Bear",
+  "genotype": "beast",
+  "level": 4,
+  "hp": 82,
+  "def": 15,
+  "armorType": "NA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Claw",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 20,
+  "biomes": [
+   "forest",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#6a4a2a",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "white_bear",
+  "name": "Pale Bear",
+  "genotype": "beast",
+  "level": 5,
+  "hp": 92,
+  "def": 15,
+  "armorType": "NA",
+  "cmb": 75,
+  "attacks": [
+   {
+    "name": "Claw",
+    "table": "edged",
+    "max": 150,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 25,
+  "wsr": 25,
+  "biomes": [
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#e8eef2",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "lion",
+  "name": "Veld Lion",
+  "genotype": "beast",
+  "level": 3,
+  "hp": 56,
+  "def": 35,
+  "armorType": "NA",
+  "cmb": 65,
+  "attacks": [
+   {
+    "name": "Pounce",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "plains",
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#c9a050",
+  "tags": [
+   "ambusher"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "giant_spider",
+  "name": "Giant Spider",
+  "genotype": "vermin",
+  "level": 3,
+  "hp": 42,
+  "def": 30,
+  "armorType": "NA",
+  "cmb": 60,
+  "attacks": [
+   {
+    "name": "Venom Bite",
+    "table": "edged",
+    "max": 130,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "forest",
+   "swamp",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#2a2a30",
+  "tags": [
+   "poison"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "giant_rat",
+  "name": "Giant Rat",
+  "genotype": "vermin",
+  "level": 1,
+  "hp": 20,
+  "def": 30,
+  "armorType": "NA",
+  "cmb": 40,
+  "attacks": [
+   {
+    "name": "Gnaw",
+    "table": "edged",
+    "max": 110,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 5,
+  "wsr": 5,
+  "biomes": [
+   "plains",
+   "swamp",
+   "forest"
+  ],
+  "habitat": "land",
+  "color": "#6e5a48",
+  "tags": [
+   "swarm"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "scorpion",
+  "name": "Sand Scorpion",
+  "genotype": "vermin",
+  "level": 3,
+  "hp": 52,
+  "def": 25,
+  "armorType": "MA",
+  "cmb": 60,
+  "attacks": [
+   {
+    "name": "Sting",
+    "table": "edged",
+    "max": 130,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#c9a24a",
+  "tags": [
+   "poison"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "sand_viper",
+  "name": "Sand Viper",
+  "genotype": "beast",
+  "level": 2,
+  "hp": 27,
+  "def": 40,
+  "armorType": "NA",
+  "cmb": 55,
+  "attacks": [
+   {
+    "name": "Strike",
+    "table": "edged",
+    "max": 120,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#b89040",
+  "tags": [
+   "poison"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "giant_leech",
+  "name": "Bog Leech",
+  "genotype": "vermin",
+  "level": 2,
+  "hp": 39,
+  "def": 10,
+  "armorType": "NA",
+  "cmb": 50,
+  "attacks": [
+   {
+    "name": "Drain",
+    "table": "edged",
+    "max": 120,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#4a3a30",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "bog_hag",
+  "name": "Bog Hag",
+  "genotype": "aberration",
+  "level": 6,
+  "hp": 72,
+  "def": 30,
+  "armorType": "NA",
+  "cmb": 75,
+  "attacks": [
+   {
+    "name": "Claws",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 30,
+  "wsr": 45,
+  "biomes": [
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#4f6a48",
+  "tags": [
+   "caster"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "will_o_wisp",
+  "name": "Marsh Wisp",
+  "genotype": "spirit",
+  "level": 4,
+  "hp": 36,
+  "def": 60,
+  "armorType": "NA",
+  "cmb": 65,
+  "attacks": [
+   {
+    "name": "Shock",
+    "table": "blunt",
+    "max": 130,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 35,
+  "biomes": [
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#9fe6d0",
+  "tags": [
+   "incorporeal"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "crocodile",
+  "name": "Great Crocodile",
+  "genotype": "beast",
+  "level": 5,
+  "hp": 97,
+  "def": 20,
+  "armorType": "MA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Jaw",
+    "table": "edged",
+    "max": 150,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 25,
+  "wsr": 25,
+  "biomes": [
+   "swamp",
+   "river"
+  ],
+  "habitat": "water",
+  "color": "#4a6a3a",
+  "tags": [
+   "ambusher"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "giant_frog",
+  "name": "Giant Frog",
+  "genotype": "beast",
+  "level": 1,
+  "hp": 25,
+  "def": 25,
+  "armorType": "NA",
+  "cmb": 40,
+  "attacks": [
+   {
+    "name": "Tongue",
+    "table": "blunt",
+    "max": 110,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 5,
+  "wsr": 5,
+  "biomes": [
+   "swamp",
+   "river"
+  ],
+  "habitat": "water",
+  "color": "#5a8a4a",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "river_serpent",
+  "name": "River Serpent",
+  "genotype": "beast",
+  "level": 4,
+  "hp": 73,
+  "def": 25,
+  "armorType": "NA",
+  "cmb": 65,
+  "attacks": [
+   {
+    "name": "Coil",
+    "table": "blunt",
+    "max": 140,
+    "crit": "grapple"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 20,
+  "biomes": [
+   "river",
+   "lake"
+  ],
+  "habitat": "water",
+  "color": "#3a7a6a",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "river_troll",
+  "name": "Weir Troll",
+  "genotype": "giant",
+  "level": 6,
+  "hp": 119,
+  "def": 10,
+  "armorType": "LA",
+  "cmb": 80,
+  "attacks": [
+   {
+    "name": "Club",
+    "table": "blunt",
+    "max": 160,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 40,
+  "wsr": 30,
+  "biomes": [
+   "river",
+   "swamp"
+  ],
+  "habitat": "water",
+  "color": "#5a7a60",
+  "tags": [
+   "regenerates"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "giant_pike",
+  "name": "Giant Pike",
+  "genotype": "beast",
+  "level": 3,
+  "hp": 52,
+  "def": 35,
+  "armorType": "NA",
+  "cmb": 60,
+  "attacks": [
+   {
+    "name": "Snap",
+    "table": "edged",
+    "max": 130,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "river",
+   "lake"
+  ],
+  "habitat": "water",
+  "color": "#6a8a98",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "lake_horror",
+  "name": "Lake Horror",
+  "genotype": "aberration",
+  "level": 8,
+  "hp": 142,
+  "def": 20,
+  "armorType": "MA",
+  "cmb": 90,
+  "attacks": [
+   {
+    "name": "Tentacle",
+    "table": "blunt",
+    "max": 165,
+    "crit": "grapple"
+   }
+  ],
+  "tsr": 40,
+  "wsr": 55,
+  "biomes": [
+   "lake"
+  ],
+  "habitat": "water",
+  "color": "#2a4a6a",
+  "tags": [],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "sea_serpent",
+  "name": "Sea Serpent",
+  "genotype": "beast",
+  "level": 9,
+  "hp": 167,
+  "def": 25,
+  "armorType": "MA",
+  "cmb": 95,
+  "attacks": [
+   {
+    "name": "Crush",
+    "table": "blunt",
+    "max": 175,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 45,
+  "wsr": 45,
+  "biomes": [
+   "ocean"
+  ],
+  "habitat": "water",
+  "color": "#2a6a8a",
+  "tags": [],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "drowned_dead",
+  "name": "Drowned Dead",
+  "genotype": "undead",
+  "level": 4,
+  "hp": 64,
+  "def": 10,
+  "armorType": "NA",
+  "cmb": 60,
+  "attacks": [
+   {
+    "name": "Grasp",
+    "table": "blunt",
+    "max": 130,
+    "crit": "grapple"
+   }
+  ],
+  "tsr": 30,
+  "wsr": 20,
+  "biomes": [
+   "lake",
+   "ocean",
+   "swamp",
+   "river"
+  ],
+  "habitat": "water",
+  "color": "#5a7a80",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "siren",
+  "name": "Reef Siren",
+  "genotype": "aberration",
+  "level": 6,
+  "hp": 64,
+  "def": 45,
+  "armorType": "NA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Raking Claws",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 30,
+  "wsr": 45,
+  "biomes": [
+   "ocean",
+   "lake"
+  ],
+  "habitat": "water",
+  "color": "#6ac0b0",
+  "tags": [
+   "caster"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "goblin",
+  "name": "Goblin Raider",
+  "genotype": "humanoid",
+  "level": 1,
+  "hp": 30,
+  "def": 25,
+  "armorType": "LA",
+  "cmb": 45,
+  "attacks": [
+   {
+    "name": "Rusty Blade",
+    "table": "edged",
+    "max": 120,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 5,
+  "wsr": 5,
+  "biomes": [
+   "forest",
+   "plains",
+   "mountain",
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#6a9a3a",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "goblin_shaman",
+  "name": "Goblin Hexer",
+  "genotype": "humanoid",
+  "level": 2,
+  "hp": 27,
+  "def": 30,
+  "armorType": "NA",
+  "cmb": 45,
+  "attacks": [
+   {
+    "name": "Hex Bolt",
+    "table": "blunt",
+    "max": 120,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "forest",
+   "plains",
+   "mountain",
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#4a8a5a",
+  "tags": [
+   "caster"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "bandit",
+  "name": "Roadside Bandit",
+  "genotype": "humanoid",
+  "level": 1,
+  "hp": 38,
+  "def": 30,
+  "armorType": "LA",
+  "cmb": 50,
+  "attacks": [
+   {
+    "name": "Shortsword",
+    "table": "edged",
+    "max": 130,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 5,
+  "wsr": 5,
+  "biomes": [
+   "plains",
+   "forest",
+   "desert",
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#8a5a3a",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "bandit_captain",
+  "name": "Bandit Captain",
+  "genotype": "humanoid",
+  "level": 4,
+  "hp": 77,
+  "def": 40,
+  "armorType": "MA",
+  "cmb": 80,
+  "attacks": [
+   {
+    "name": "Longsword",
+    "table": "edged",
+    "max": 150,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 20,
+  "biomes": [
+   "plains",
+   "forest",
+   "desert",
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#a03a3a",
+  "tags": [
+   "leader"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "orc_warrior",
+  "name": "Orc Warrior",
+  "genotype": "humanoid",
+  "level": 3,
+  "hp": 66,
+  "def": 25,
+  "armorType": "MA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Cleaver",
+    "table": "edged",
+    "max": 150,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "mountain",
+   "plains",
+   "forest",
+   "tundra"
+  ],
+  "habitat": "land",
+  "color": "#5a7a3a",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "orc_warlord",
+  "name": "Orc Warlord",
+  "genotype": "humanoid",
+  "level": 7,
+  "hp": 123,
+  "def": 30,
+  "armorType": "HA",
+  "cmb": 100,
+  "attacks": [
+   {
+    "name": "Greataxe",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 35,
+  "wsr": 35,
+  "biomes": [
+   "mountain",
+   "plains",
+   "tundra"
+  ],
+  "habitat": "land",
+  "color": "#3a5a2a",
+  "tags": [
+   "leader"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "gnoll",
+  "name": "Hyena-Man",
+  "genotype": "humanoid",
+  "level": 2,
+  "hp": 44,
+  "def": 30,
+  "armorType": "LA",
+  "cmb": 50,
+  "attacks": [
+   {
+    "name": "Spear",
+    "table": "edged",
+    "max": 130,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "plains",
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#a88a50",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "desert_raider",
+  "name": "Dune Raider",
+  "genotype": "humanoid",
+  "level": 2,
+  "hp": 41,
+  "def": 35,
+  "armorType": "LA",
+  "cmb": 55,
+  "attacks": [
+   {
+    "name": "Scimitar",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#c8884a",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "tundra_hunter",
+  "name": "Frost Reaver",
+  "genotype": "humanoid",
+  "level": 3,
+  "hp": 56,
+  "def": 30,
+  "armorType": "LA",
+  "cmb": 65,
+  "attacks": [
+   {
+    "name": "Axe",
+    "table": "edged",
+    "max": 150,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "tundra"
+  ],
+  "habitat": "land",
+  "color": "#a8c8e0",
+  "tags": [
+   "pack"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "skeleton",
+  "name": "Restless Skeleton",
+  "genotype": "undead",
+  "level": 2,
+  "hp": 37,
+  "def": 20,
+  "armorType": "NA",
+  "cmb": 50,
+  "attacks": [
+   {
+    "name": "Rusted Sword",
+    "table": "edged",
+    "max": 120,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 10,
+  "biomes": [
+   "plains",
+   "forest",
+   "swamp",
+   "desert",
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#d8d4c4",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "zombie",
+  "name": "Shambling Dead",
+  "genotype": "undead",
+  "level": 2,
+  "hp": 63,
+  "def": 5,
+  "armorType": "NA",
+  "cmb": 50,
+  "attacks": [
+   {
+    "name": "Slam",
+    "table": "blunt",
+    "max": 130,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 20,
+  "wsr": 10,
+  "biomes": [
+   "plains",
+   "swamp",
+   "forest"
+  ],
+  "habitat": "land",
+  "color": "#7a8a6a",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "wight",
+  "name": "Barrow Wight",
+  "genotype": "undead",
+  "level": 7,
+  "hp": 90,
+  "def": 40,
+  "armorType": "MA",
+  "cmb": 90,
+  "attacks": [
+   {
+    "name": "Chill Touch",
+    "table": "blunt",
+    "max": 150,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 45,
+  "wsr": 35,
+  "biomes": [
+   "tundra",
+   "mountain",
+   "swamp",
+   "plains"
+  ],
+  "habitat": "land",
+  "color": "#6a7a9a",
+  "tags": [
+   "caster"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "ghoul",
+  "name": "Tomb Ghoul",
+  "genotype": "undead",
+  "level": 4,
+  "hp": 64,
+  "def": 30,
+  "armorType": "NA",
+  "cmb": 65,
+  "attacks": [
+   {
+    "name": "Rending",
+    "table": "edged",
+    "max": 140,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 30,
+  "wsr": 20,
+  "biomes": [
+   "desert",
+   "swamp",
+   "plains"
+  ],
+  "habitat": "land",
+  "color": "#8a8a7a",
+  "tags": [
+   "poison"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "lich",
+  "name": "Barrow Lich",
+  "genotype": "undead",
+  "level": 12,
+  "hp": 147,
+  "def": 50,
+  "armorType": "MA",
+  "cmb": 130,
+  "attacks": [
+   {
+    "name": "Death Bolt",
+    "table": "blunt",
+    "max": 170,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 70,
+  "wsr": 60,
+  "biomes": [
+   "mountain",
+   "tundra",
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#7a4a9a",
+  "tags": [
+   "caster",
+   "leader"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "harpy",
+  "name": "Crag Harpy",
+  "genotype": "aberration",
+  "level": 3,
+  "hp": 47,
+  "def": 40,
+  "armorType": "NA",
+  "cmb": 60,
+  "attacks": [
+   {
+    "name": "Talons",
+    "table": "edged",
+    "max": 130,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 30,
+  "biomes": [
+   "mountain",
+   "desert"
+  ],
+  "habitat": "air",
+  "color": "#9a7a5a",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "gargoyle",
+  "name": "Stone Gargoyle",
+  "genotype": "construct",
+  "level": 5,
+  "hp": 88,
+  "def": 25,
+  "armorType": "HA",
+  "cmb": 80,
+  "attacks": [
+   {
+    "name": "Stone Fist",
+    "table": "blunt",
+    "max": 150,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 25,
+  "wsr": 25,
+  "biomes": [
+   "mountain"
+  ],
+  "habitat": "air",
+  "color": "#7a7a82",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "hill_giant",
+  "name": "Hill Giant",
+  "genotype": "giant",
+  "level": 7,
+  "hp": 156,
+  "def": 10,
+  "armorType": "LA",
+  "cmb": 100,
+  "attacks": [
+   {
+    "name": "Boulder Swing",
+    "table": "blunt",
+    "max": 175,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 45,
+  "wsr": 35,
+  "biomes": [
+   "mountain",
+   "plains"
+  ],
+  "habitat": "land",
+  "color": "#a88a68",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "frost_giant",
+  "name": "Frost Giant",
+  "genotype": "giant",
+  "level": 9,
+  "hp": 182,
+  "def": 15,
+  "armorType": "MA",
+  "cmb": 110,
+  "attacks": [
+   {
+    "name": "Ice Axe",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 55,
+  "wsr": 45,
+  "biomes": [
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#8ab0d0",
+  "tags": [],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "ogre",
+  "name": "Ogre",
+  "genotype": "giant",
+  "level": 5,
+  "hp": 114,
+  "def": 10,
+  "armorType": "LA",
+  "cmb": 75,
+  "attacks": [
+   {
+    "name": "Club",
+    "table": "blunt",
+    "max": 160,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 35,
+  "wsr": 25,
+  "biomes": [
+   "forest",
+   "plains",
+   "mountain",
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#8a7a50",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "treant",
+  "name": "Twisted Treant",
+  "genotype": "plant",
+  "level": 8,
+  "hp": 158,
+  "def": 10,
+  "armorType": "HA",
+  "cmb": 95,
+  "attacks": [
+   {
+    "name": "Branch",
+    "table": "blunt",
+    "max": 170,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 40,
+  "wsr": 40,
+  "biomes": [
+   "forest"
+  ],
+  "habitat": "land",
+  "color": "#4a6a2a",
+  "tags": [],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "thornling",
+  "name": "Thornling",
+  "genotype": "plant",
+  "level": 2,
+  "hp": 39,
+  "def": 20,
+  "armorType": "LA",
+  "cmb": 50,
+  "attacks": [
+   {
+    "name": "Lash",
+    "table": "edged",
+    "max": 120,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 10,
+  "wsr": 10,
+  "biomes": [
+   "forest",
+   "plains",
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#5a8a3a",
+  "tags": [
+   "swarm"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "myconid",
+  "name": "Spore Walker",
+  "genotype": "plant",
+  "level": 3,
+  "hp": 56,
+  "def": 10,
+  "armorType": "NA",
+  "cmb": 55,
+  "attacks": [
+   {
+    "name": "Spore Cloud",
+    "table": "blunt",
+    "max": 120,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 15,
+  "wsr": 15,
+  "biomes": [
+   "swamp",
+   "forest"
+  ],
+  "habitat": "land",
+  "color": "#a86a8a",
+  "tags": [
+   "poison"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 1,
+  "move": 15
+ },
+ {
+  "id": "wyvern",
+  "name": "Cliff Wyvern",
+  "genotype": "dragonkin",
+  "level": 8,
+  "hp": 134,
+  "def": 40,
+  "armorType": "MA",
+  "cmb": 100,
+  "attacks": [
+   {
+    "name": "Tail Sting",
+    "table": "edged",
+    "max": 165,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 50,
+  "wsr": 40,
+  "biomes": [
+   "mountain",
+   "desert",
+   "tundra"
+  ],
+  "habitat": "air",
+  "color": "#7a3a5a",
+  "tags": [
+   "poison"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "young_drake",
+  "name": "Young Fire Drake",
+  "genotype": "dragonkin",
+  "level": 10,
+  "hp": 175,
+  "def": 45,
+  "armorType": "HA",
+  "cmb": 115,
+  "attacks": [
+   {
+    "name": "Fire Breath",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 60,
+  "wsr": 50,
+  "biomes": [
+   "mountain",
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#c04a2a",
+  "tags": [
+   "fire"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "frost_drake",
+  "name": "Young Frost Drake",
+  "genotype": "dragonkin",
+  "level": 10,
+  "hp": 175,
+  "def": 45,
+  "armorType": "HA",
+  "cmb": 115,
+  "attacks": [
+   {
+    "name": "Frost Breath",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 60,
+  "wsr": 50,
+  "biomes": [
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#4a8ac0",
+  "tags": [
+   "frost"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "elder_dragon",
+  "name": "Elder Wyrm",
+  "genotype": "dragonkin",
+  "level": 16,
+  "hp": 252,
+  "def": 60,
+  "armorType": "HA",
+  "cmb": 160,
+  "attacks": [
+   {
+    "name": "Rend",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 90,
+  "wsr": 80,
+  "biomes": [
+   "mountain",
+   "desert",
+   "tundra"
+  ],
+  "habitat": "land",
+  "color": "#2a2a3a",
+  "tags": [
+   "boss"
+  ],
+  "heroic": true,
+  "epic": true,
+  "treasure": 5,
+  "move": 15
+ },
+ {
+  "id": "golem",
+  "name": "Clockwork Guardian",
+  "genotype": "construct",
+  "level": 6,
+  "hp": 128,
+  "def": 20,
+  "armorType": "HA",
+  "cmb": 85,
+  "attacks": [
+   {
+    "name": "Piston Fist",
+    "table": "blunt",
+    "max": 160,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 30,
+  "wsr": 30,
+  "biomes": [
+   "mountain",
+   "desert",
+   "plains"
+  ],
+  "habitat": "land",
+  "color": "#a88a50",
+  "tags": [],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "sand_wraith",
+  "name": "Sand Wraith",
+  "genotype": "spirit",
+  "level": 5,
+  "hp": 62,
+  "def": 60,
+  "armorType": "NA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Withering Touch",
+    "table": "blunt",
+    "max": 140,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 25,
+  "wsr": 40,
+  "biomes": [
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#d8c898",
+  "tags": [
+   "incorporeal"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "ice_wraith",
+  "name": "Ice Wraith",
+  "genotype": "spirit",
+  "level": 5,
+  "hp": 62,
+  "def": 60,
+  "armorType": "NA",
+  "cmb": 70,
+  "attacks": [
+   {
+    "name": "Freezing Touch",
+    "table": "blunt",
+    "max": 140,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 25,
+  "wsr": 40,
+  "biomes": [
+   "tundra"
+  ],
+  "habitat": "land",
+  "color": "#b8e0f0",
+  "tags": [
+   "incorporeal"
+  ],
+  "heroic": false,
+  "epic": false,
+  "treasure": 2,
+  "move": 15
+ },
+ {
+  "id": "fire_giant",
+  "name": "Fire Giant",
+  "genotype": "giant",
+  "level": 11,
+  "hp": 210,
+  "def": 20,
+  "armorType": "HA",
+  "cmb": 125,
+  "attacks": [
+   {
+    "name": "Flaming Maul",
+    "table": "blunt",
+    "max": 175,
+    "crit": "fire"
+   }
+  ],
+  "tsr": 65,
+  "wsr": 55,
+  "biomes": [
+   "mountain",
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#c2502a",
+  "tags": [
+   "fire"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "basilisk",
+  "name": "Stone Basilisk",
+  "genotype": "beast",
+  "level": 11,
+  "hp": 182,
+  "def": 35,
+  "armorType": "HA",
+  "cmb": 120,
+  "attacks": [
+   {
+    "name": "Petrifying Bite",
+    "table": "edged",
+    "max": 175,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 55,
+  "wsr": 55,
+  "biomes": [
+   "desert",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#7a8a5a",
+  "tags": [
+   "poison"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 3,
+  "move": 15
+ },
+ {
+  "id": "dread_knight",
+  "name": "Dread Knight",
+  "genotype": "undead",
+  "level": 12,
+  "hp": 188,
+  "def": 50,
+  "armorType": "HA",
+  "cmb": 130,
+  "attacks": [
+   {
+    "name": "Cursed Blade",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 70,
+  "wsr": 60,
+  "biomes": [
+   "plains",
+   "tundra",
+   "swamp",
+   "forest"
+  ],
+  "habitat": "land",
+  "color": "#3a3a4a",
+  "tags": [
+   "leader"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "elder_treant",
+  "name": "Elder Treant",
+  "genotype": "plant",
+  "level": 13,
+  "hp": 218,
+  "def": 10,
+  "armorType": "HA",
+  "cmb": 125,
+  "attacks": [
+   {
+    "name": "Crushing Bough",
+    "table": "blunt",
+    "max": 175,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 65,
+  "wsr": 65,
+  "biomes": [
+   "forest",
+   "swamp"
+  ],
+  "habitat": "land",
+  "color": "#2f5a1f",
+  "tags": [],
+  "heroic": true,
+  "epic": false,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "hydra",
+  "name": "Marsh Hydra",
+  "genotype": "aberration",
+  "level": 13,
+  "hp": 211,
+  "def": 25,
+  "armorType": "MA",
+  "cmb": 125,
+  "attacks": [
+   {
+    "name": "Many Heads",
+    "table": "edged",
+    "max": 175,
+    "crit": "cut"
+   }
+  ],
+  "tsr": 65,
+  "wsr": 80,
+  "biomes": [
+   "swamp",
+   "lake"
+  ],
+  "habitat": "water",
+  "color": "#3a6a4a",
+  "tags": [
+   "regenerates"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "storm_drake",
+  "name": "Storm Drake",
+  "genotype": "dragonkin",
+  "level": 13,
+  "hp": 205,
+  "def": 50,
+  "armorType": "HA",
+  "cmb": 130,
+  "attacks": [
+   {
+    "name": "Lightning Breath",
+    "table": "edged",
+    "max": 175,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 75,
+  "wsr": 65,
+  "biomes": [
+   "mountain",
+   "plains"
+  ],
+  "habitat": "land",
+  "color": "#4a6acf",
+  "tags": [
+   "fire"
+  ],
+  "heroic": true,
+  "epic": false,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "vampire_lord",
+  "name": "Vampire Lord",
+  "genotype": "undead",
+  "level": 14,
+  "hp": 183,
+  "def": 55,
+  "armorType": "MA",
+  "cmb": 140,
+  "attacks": [
+   {
+    "name": "Draining Bite",
+    "table": "edged",
+    "max": 175,
+    "crit": "pierce"
+   }
+  ],
+  "tsr": 80,
+  "wsr": 70,
+  "biomes": [
+   "plains",
+   "forest",
+   "tundra",
+   "swamp",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#8a1a2a",
+  "tags": [
+   "leader",
+   "caster"
+  ],
+  "heroic": true,
+  "epic": true,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "sand_titan",
+  "name": "Sand Titan",
+  "genotype": "construct",
+  "level": 14,
+  "hp": 256,
+  "def": 15,
+  "armorType": "HA",
+  "cmb": 130,
+  "attacks": [
+   {
+    "name": "Titan Fist",
+    "table": "blunt",
+    "max": 175,
+    "crit": "impact"
+   }
+  ],
+  "tsr": 70,
+  "wsr": 70,
+  "biomes": [
+   "desert"
+  ],
+  "habitat": "land",
+  "color": "#c9a85a",
+  "tags": [],
+  "heroic": true,
+  "epic": true,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "frost_titan",
+  "name": "Frost Titan",
+  "genotype": "giant",
+  "level": 15,
+  "hp": 264,
+  "def": 20,
+  "armorType": "HA",
+  "cmb": 140,
+  "attacks": [
+   {
+    "name": "Glacier Hammer",
+    "table": "blunt",
+    "max": 175,
+    "crit": "cold"
+   }
+  ],
+  "tsr": 85,
+  "wsr": 75,
+  "biomes": [
+   "tundra",
+   "mountain"
+  ],
+  "habitat": "land",
+  "color": "#7ab0d8",
+  "tags": [
+   "frost"
+  ],
+  "heroic": true,
+  "epic": true,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "kraken",
+  "name": "Abyssal Kraken",
+  "genotype": "aberration",
+  "level": 15,
+  "hp": 288,
+  "def": 25,
+  "armorType": "MA",
+  "cmb": 145,
+  "attacks": [
+   {
+    "name": "Crushing Arm",
+    "table": "blunt",
+    "max": 175,
+    "crit": "grapple"
+   }
+  ],
+  "tsr": 75,
+  "wsr": 90,
+  "biomes": [
+   "ocean",
+   "lake"
+  ],
+  "habitat": "water",
+  "color": "#2a2a6a",
+  "tags": [],
+  "heroic": true,
+  "epic": true,
+  "treasure": 4,
+  "move": 15
+ },
+ {
+  "id": "ancient_wyrm",
+  "name": "Ancient Wyrm",
+  "genotype": "dragonkin",
+  "level": 18,
+  "hp": 360,
+  "def": 65,
+  "armorType": "HA",
+  "cmb": 175,
+  "attacks": [
+   {
+    "name": "Annihilating Breath",
+    "table": "edged",
+    "max": 175,
+    "crit": "fire"
+   }
+  ],
+  "tsr": 100,
+  "wsr": 90,
+  "biomes": [
+   "mountain",
+   "desert",
+   "tundra"
+  ],
+  "habitat": "land",
+  "color": "#6a1a1a",
+  "tags": [
+   "boss",
+   "fire"
+  ],
+  "heroic": true,
+  "epic": true,
+  "treasure": 5,
+  "move": 15
+ }
+]

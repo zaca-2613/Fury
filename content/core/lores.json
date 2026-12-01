@@ -1,0 +1,82 @@
+[
+ {
+  "id": "aspectsofnature",
+  "name": "Aspects of Nature",
+  "stat": "wsd",
+  "category": "vocational",
+  "desc": "Take on the gifts of beasts and growing things. (Spell names from the Open00 SRD; effects authored.)",
+  "origin": "srd"
+ },
+ {
+  "id": "healing",
+  "name": "Healing",
+  "stat": "wsd",
+  "category": "vocational",
+  "desc": "Mend flesh, cleanse blood and call back the dying.",
+  "origin": "authored"
+ },
+ {
+  "id": "masterofanimals",
+  "name": "Master of Animals",
+  "stat": "wsd",
+  "category": "vocational",
+  "desc": "Calm, command and embolden the creatures of the wild.",
+  "origin": "authored"
+ },
+ {
+  "id": "eldritchfire",
+  "name": "Eldritch Fire",
+  "stat": "wit",
+  "category": "vocational",
+  "desc": "Command flame and heat.",
+  "origin": "authored"
+ },
+ {
+  "id": "eldritchfrost",
+  "name": "Eldritch Frost",
+  "stat": "wit",
+  "category": "vocational",
+  "desc": "Bind the world in ice and bitter cold.",
+  "origin": "authored"
+ },
+ {
+  "id": "eldritchwards",
+  "name": "Eldritch Wards",
+  "stat": "wit",
+  "category": "vocational",
+  "desc": "Warding glyphs and protective barriers.",
+  "origin": "authored"
+ },
+ {
+  "id": "detections",
+  "name": "Detections",
+  "stat": "wit",
+  "category": "vocational",
+  "desc": "Perceive what is hidden: magic, life, traps and distant places.",
+  "origin": "authored"
+ },
+ {
+  "id": "heroicdefense",
+  "name": "Heroic Defense",
+  "stat": "wsd",
+  "category": "vocational",
+  "desc": "Martial rites that harden a warrior against harm.",
+  "origin": "authored"
+ },
+ {
+  "id": "weaponmastery",
+  "name": "Weapon Mastery",
+  "stat": "brn",
+  "category": "vocational",
+  "desc": "Rites that sharpen the strike and steady the hand.",
+  "origin": "authored"
+ },
+ {
+  "id": "soundslight",
+  "name": "Sounds & Light",
+  "stat": "wit",
+  "category": "common",
+  "desc": "Illusory glimmers, echoes and dazzle.",
+  "origin": "authored"
+ }
+]

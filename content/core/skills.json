@@ -1,0 +1,134 @@
+[
+ {
+  "id": "armor",
+  "name": "Armor",
+  "category": "armor",
+  "stat": null
+ },
+ {
+  "id": "blunt",
+  "name": "Blunt",
+  "category": "combat",
+  "stat": "brn"
+ },
+ {
+  "id": "blades",
+  "name": "Blades",
+  "category": "combat",
+  "stat": "brn"
+ },
+ {
+  "id": "ranged",
+  "name": "Ranged",
+  "category": "combat",
+  "stat": "swi"
+ },
+ {
+  "id": "polearms",
+  "name": "Polearms",
+  "category": "combat",
+  "stat": "brn"
+ },
+ {
+  "id": "brawl",
+  "name": "Brawl",
+  "category": "combat",
+  "stat": "brn"
+ },
+ {
+  "id": "athletics",
+  "name": "Athletics",
+  "category": "adventuring",
+  "stat": "brn"
+ },
+ {
+  "id": "ride",
+  "name": "Ride",
+  "category": "adventuring",
+  "stat": "swi"
+ },
+ {
+  "id": "hunting",
+  "name": "Hunting",
+  "category": "adventuring",
+  "stat": "wit"
+ },
+ {
+  "id": "nature",
+  "name": "Nature",
+  "category": "adventuring",
+  "stat": "wsd"
+ },
+ {
+  "id": "wandering",
+  "name": "Wandering",
+  "category": "adventuring",
+  "stat": "wsd"
+ },
+ {
+  "id": "acrobatics",
+  "name": "Acrobatics",
+  "category": "roguery",
+  "stat": "swi"
+ },
+ {
+  "id": "stealth",
+  "name": "Stealth",
+  "category": "roguery",
+  "stat": "swi"
+ },
+ {
+  "id": "lockstraps",
+  "name": "Locks & Traps",
+  "category": "roguery",
+  "stat": "wit"
+ },
+ {
+  "id": "perception",
+  "name": "Perception",
+  "category": "roguery",
+  "stat": "wsd"
+ },
+ {
+  "id": "deceive",
+  "name": "Deceive",
+  "category": "roguery",
+  "stat": "wit"
+ },
+ {
+  "id": "arcana",
+  "name": "Arcana",
+  "category": "lore",
+  "stat": "wit"
+ },
+ {
+  "id": "charisma",
+  "name": "Charisma",
+  "category": "lore",
+  "stat": "bea"
+ },
+ {
+  "id": "cultures",
+  "name": "Cultures",
+  "category": "lore",
+  "stat": "wit"
+ },
+ {
+  "id": "healer",
+  "name": "Healer",
+  "category": "lore",
+  "stat": "wsd"
+ },
+ {
+  "id": "songstales",
+  "name": "Songs & Tales",
+  "category": "lore",
+  "stat": "bea"
+ },
+ {
+  "id": "body",
+  "name": "Body",
+  "category": "body",
+  "stat": "for"
+ }
+]

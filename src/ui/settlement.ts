@@ -1,0 +1,101 @@
+import type { Monster } from '../content/types';
+import type { Game } from '../game/game';
+import type { Structure } from '../world/world';
+import type { Quest } from '../quests/quests';
+import { currentStage } from '../quests/quests';
+import { rollTreasure } from '../rules/items';
+import { addToInventory } from '../rules/items';
+import { h, modal, rerender, toast, type ModalHandle } from './dom';
+import { itemLabel, questLine } from './sheets';
+import { charSprite } from '../render/sprites';
+import { derive } from '../rules/character';
+
+export interface Host { game: Game; refresh(): void; fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string }): void }
+
+const BLURB: Record<string, string> = {
+  village: 'Smoke curls from a handful of cottages. Farmers eye your weapons warily, then nod.', town: 'Market stalls crowd a cobbled square beneath a stone watchtower.', city: 'Walls, towers and a thousand voices. The Adventure Guild banner hangs over the main gate.',
+  haven: 'A hidden refuge where weary travelers are welcome and the air feels gentle.', ruin: 'Broken columns and toppled arches; something moves between the stones.', dungeon: 'Stairs descend into darkness. Cold air breathes from below.',
+  lair: 'Bones litter the ground. Claw marks score the rock around a dark den.', oddity: 'An unnatural stillness hangs over this place.', camp: 'A handful of tents, a cookfire and a friendly face or two.',
+};
+
+function hookCard(host: Host, q: Quest, m: ModalHandle, accept = true) {
+  const g = host.game; const stages = q.stages;
+  return h('div', { class: 'card col' }, h('div', { class: 'row' }, questLine(g, q), h('span', { class: 'grow' }), accept ? h('button', { class: 'primary small', onclick: () => { g.accept(q); host.refresh(); toast(`Accepted: ${q.title}`); rerender(m); } }, 'Accept') : null),
+    h('div', { class: 'small' }, q.summary), h('div', { class: 'small dim' }, `Posted by ${q.giver}. ${stages[0].text}`), h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g · ${q.rewards.xp} XP · treasure TV${q.rewards.tv}`),
+    q.tier === 'stretch' ? h('div', { class: 'small purple' }, 'A stretch contract: well beyond your current level. Return when ready or bring friends.') : null);
+}
+
+export function enterStructure(host: Host, s: Structure) {
+  const g = host.game; g.world.state(s).visited = true;
+  const qa = g.questAt(s);
+  if (s.def.kind === 'settlement') {
+    const claimed = g.claimQuests(s); if (claimed.length) { claimed.forEach((c) => g.say(c)); host.refresh(); }
+    return settlementModal(host, s, claimed);
+  }
+  if (s.def.kind === 'haven') return havenModal(host, s);
+  if (s.type === 'camp') return campModal(host, s);
+  if (s.type === 'oddity') return oddityModal(host, s, qa);
+  return siteModal(host, s, qa);
+}
+
+function stageButtons(host: Host, s: Structure, m: ModalHandle | null) {
+  const g = host.game; const out: HTMLElement[] = [];
+  for (const q of g.quests) if (q.state === 'active') {
+    const st = currentStage(q); if (!st || !st.discovered || st.done || st.siteKey !== s.key) continue;
+    out.push(h('div', { class: 'card row' }, h('div', { class: 'grow' }, h('b', { class: 'gold' }, `Quest: ${q.title}`), h('div', { class: 'small' }, st.text)),
+      h('button', { class: 'primary', onclick: () => { m?.close(); runStage(host, q); } }, st.monsterIds.length ? 'Face the danger' : 'Proceed')));
+  }
+  return out;
+}
+export function runStage(host: Host, q: Quest) {
+  const g = host.game; const st = currentStage(q); const foes = st.monsterIds.map((id) => g.content.monsters[id]);
+  if (foes.length) { host.fight(foes, { quest: { q, stage: q.stage }, title: q.title, onWin: () => { const s = g.world.structureByKey(st.siteKey!); if (s && st.siteType !== 'settlement') g.world.state(s).cleared = true; } }); return; }
+  const r = g.resolveSkillStage(q);
+  const finish = () => { const msgs = g.completeStage(q); host.refresh(); modal('Quest update', h('div', { class: 'col' }, msgs.map((x) => h('div', null, x))), [{ label: 'Continue', cls: 'primary' }], { narrow: true }); };
+  if (r.ok) { toast(r.text); finish(); } else { modal('Trouble!', h('div', null, r.text), [{ label: 'Fight', cls: 'danger', onClick: () => host.fight(r.ambush!.length ? r.ambush! : [g.content.monsters.bandit], { title: 'Ambush', onWin: () => finish() }) }], { narrow: true }); }
+}
+
+function settlementModal(host: Host, s: Structure, claimed: string[]) {
+  const g = host.game; const has = (x: string) => s.def.services.includes(x); let tab = 'Overview'; let vtab: 'buy' | 'sell' = 'buy';
+  const tabs = ['Overview', ...(has('tavern') ? ['Tavern'] : []), ...(has('board') ? ['Board'] : []), ...(has('guild') ? ['Guild'] : []), ...(has('vendor') ? ['Shop'] : []), ...(has('trainer') ? ['Trainer'] : []), ...(s.def.tier >= 2 ? ['Temple'] : [])];
+  const m = modal(`${s.name} — ${s.def.name}`, (m) => {
+    const nav = h('div', { class: 'tabs' }, tabs.map((t) => h('button', { class: t === tab ? 'on' : '', onclick: () => { tab = t; rerender(m); } }, t)), h('span', { class: 'grow' }), h('span', { class: 'gold' }, `${g.party.gold} gold`));
+    let body: HTMLElement;
+    const sb = stageButtons(host, s, m);
+    if (tab === 'Overview') body = h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB[s.type]), claimed.length ? h('div', { class: 'card' }, claimed.map((c) => h('div', { class: 'green' }, c))) : null, ...sb, h('div', { class: 'small dim' }, `Services: ${s.def.services.join(', ')}. Region level ~${s.level}.`));
+    else if (tab === 'Tavern') {
+      const rumors = g.offers(s, 'tavern'); const rec = has('recruit') ? g.recruitsAt(s) : [];
+      body = h('div', { class: 'col' }, h('div', { class: 'row card' }, h('div', { class: 'grow' }, h('b', null, g.content.names.tavern[(s.x + s.y * 3 & 0xff) % g.content.names.tavern.length]), h('div', { class: 'small dim' }, `A room and hot meal: ${g.innCost()} gold. Restores HP and MP.`)), h('button', { disabled: g.party.gold < g.innCost(), onclick: () => { toast(g.rest(true)); host.refresh(); rerender(m); } }, 'Stay the night')),
+        h('h3', null, 'Rumors & patrons'), rumors.length ? rumors.map((q) => hookCard(host, q, m)) : h('div', { class: 'dim' }, 'Nobody has a story to tell tonight.'),
+        h('h3', null, `Adventurers for hire (party ${g.party.members.length}/5)`), rec.length ? rec.map((r) => h('div', { class: 'card row' }, spriteElChar(g, r.char), h('div', { class: 'grow' }, h('b', null, r.char.name), h('div', { class: 'small dim' }, `Level ${r.char.level} ${g.content.kins[r.char.kinId].name} ${g.content.vocations[r.char.vocationId].name}`), h('div', { class: 'small' }, `HP ${derive(r.char, g.content).hpMax}  CMB ${derive(r.char, g.content).cmb}  MP ${derive(r.char, g.content).mpMax}`)), h('button', { class: 'primary', disabled: g.party.members.length >= 5 || g.party.gold < r.price, onclick: () => { const e = g.hire(s, r); if (e) toast(e); host.refresh(); rerender(m); } }, `Hire ${r.price}g`))) : h('div', { class: 'dim' }, has('recruit') ? 'No one is looking for work right now.' : 'Only locals here.'));
+    } else if (tab === 'Board') { const hs = g.offers(s, 'board'); body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'Notices pinned to the public quest board.'), ...(hs.length ? hs.map((q) => hookCard(host, q, m)) : [h('div', { class: 'dim' }, 'The board is bare.')])); }
+    else if (tab === 'Guild') { const hs = g.offers(s, 'guild'); body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'The Adventurers\' Guild keeps contracts of all difficulties, including a stretch contract for the ambitious.'), ...(hs.length ? hs.map((q) => hookCard(host, q, m)) : [h('div', { class: 'dim' }, 'No contracts today.')])); }
+    else if (tab === 'Shop') {
+      const stock = g.vendorStock(s);
+      body = h('div', { class: 'col' }, h('div', { class: 'row' }, h('button', { class: vtab === 'buy' ? 'primary' : '', onclick: () => { vtab = 'buy'; rerender(m); } }, 'Buy'), h('button', { class: vtab === 'sell' ? 'primary' : '', onclick: () => { vtab = 'sell'; rerender(m); } }, 'Sell')),
+        vtab === 'buy' ? h('table', null, stock.map((it, i) => h('tr', null, h('td', null, it.name), h('td', { class: 'small green' }, Object.entries(it.mods).filter(([, v]) => v).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`).join(', ')), h('td', null, `${g.price(it, true)}g`), h('td', null, h('button', { class: 'small', disabled: g.party.gold < g.price(it, true), onclick: () => { const e = g.buy(it); if (e) toast(e); host.refresh(); rerender(m); void i; } }, 'Buy')))))
+          : h('table', null, g.party.inventory.filter((i) => i.kind !== 'quest').map((it) => h('tr', null, h('td', null, itemLabel(it)), h('td', null, `${Math.floor(g.price(it, false) * (it.qty ?? 1))}g`), h('td', null, h('button', { class: 'small', onclick: () => { g.sell(it); host.refresh(); rerender(m); } }, 'Sell'))))));
+    } else if (tab === 'Trainer') {
+      body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'A teacher will instruct a spellcaster in a new Spell Lore (1 rank), for a fee.'), ...g.party.members.filter((c) => c.alive).map((c) => { const ls = g.trainerLores(c); return h('div', { class: 'card col' }, h('b', null, c.name), ls.length ? ls.map((l) => h('div', { class: 'row' }, h('span', { class: 'grow' }, l.name), h('button', { class: 'small', disabled: g.party.gold < l.cost, onclick: () => { const e = g.learnLore(c, l.id); toast(e ?? `${c.name} learns ${l.name}`); host.refresh(); rerender(m); } }, `Learn ${l.cost}g`))) : h('div', { class: 'small dim' }, derive(c, g.content).mpMax ? 'Nothing new to teach.' : 'Not a spellcaster.')); }));
+    } else { const dead = g.temple(s); body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'The temple will call back the fallen, for a donation.'), dead.length ? dead.map((x) => h('div', { class: 'card row' }, h('b', { class: 'grow' }, x.who.name), h('button', { disabled: g.party.gold < x.cost, onclick: () => { const e = g.revive(x.who); toast(e ?? `${x.who.name} lives again`); host.refresh(); rerender(m); } }, `Revive ${x.cost}g`))) : h('div', { class: 'dim' }, 'No one needs the temple\'s grace.')); }
+    return h('div', { class: 'col' }, nav, body);
+  }, [{ label: 'Leave', cls: 'primary', onClick: () => host.refresh() }]);
+}
+const spriteElChar = (g: Game, c: any) => { const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.style.cssText = 'width:44px;height:44px;image-rendering:pixelated;background:#0c0c12;border-radius:6px'; cv.getContext('2d')!.drawImage(charSprite(g.content.kins[c.kinId], c.vocationId, c.portrait.accent), 0, 0); return cv; };
+
+function havenModal(host: Host, s: Structure) {
+  const g = host.game; const m = modal(`${s.name}`, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.haven), h('div', null, 'The keepers offer shelter without charge.'), ...stageButtons(host, s, m), h('button', { onclick: () => { toast(g.rest(false)); host.refresh(); } }, 'Rest until healed (free)')), [{ label: 'Leave', cls: 'primary' }]);
+}
+function campModal(host: Host, s: Structure) {
+  const g = host.game; const m = modal(`${s.name}`, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.camp), ...stageButtons(host, s, m), h('h3', null, 'Wares'), h('table', null, g.stockFor(new (g.rng.constructor as any)(s.seed), 1, 2).slice(0, 7).map((it) => h('tr', null, h('td', null, it.name), h('td', null, `${g.price(it, true)}g`), h('td', null, h('button', { class: 'small', disabled: g.party.gold < g.price(it, true), onclick: () => { const e = g.buy(it); if (e) toast(e); host.refresh(); rerender(m); } }, 'Buy')))))), [{ label: 'Leave', cls: 'primary' }]);
+}
+function oddityModal(host: Host, s: Structure, qa: { q: Quest } | null) {
+  const g = host.game; const st = g.world.state(s); const m = modal(s.name, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.oddity), ...stageButtons(host, s, m), qa ? null : st.looted ? h('div', { class: 'dim' }, 'You have already been touched by this place.') : h('button', { class: 'primary', onclick: () => { st.looted = true; const t = g.oddity(s); host.refresh(); m.close(); modal(s.name, h('div', null, t), [{ label: 'OK', cls: 'primary' }], { narrow: true }); } }, 'Investigate')), [{ label: 'Leave' }]);
+}
+function siteModal(host: Host, s: Structure, qa: { q: Quest } | null) {
+  const g = host.game; const st = g.world.state(s); void qa;
+  const foes = st.cleared ? [] : g.siteDefenders(s);
+  const m = modal(s.name, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB[s.type]), ...stageButtons(host, s, m),
+    st.cleared ? h('div', { class: 'green' }, 'This place has been cleared.') : h('div', null, h('div', { class: 'small' }, `Danger: ${foes.length} × ${foes[0]?.name ?? 'unknown'} (level ~${foes[0]?.level ?? '?'}, region ${s.level}).`),
+      h('button', { class: 'danger', onclick: () => { m.close(); host.fight(foes, { title: s.name, onWin: (msgs) => { st.cleared = true; const t = rollTreasure(g.content, g.rng, Math.min(5, 1 + Math.floor(s.level / 3) + (s.type === 'dungeon' ? 1 : 0))); g.party.gold += t.gold; t.items.forEach((i) => addToInventory(g.party, i)); msgs.push(`The site yields ${t.gold} gold${t.items.length ? ' and ' + t.items.map((i) => i.name).join(', ') : ''}.`); } }); } }, 'Enter and fight'))), [{ label: 'Leave' }]);
+}

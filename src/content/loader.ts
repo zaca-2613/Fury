@@ -1,0 +1,39 @@
+import type { Content, PackManifest } from './types';
+
+/** files: map of path -> parsed JSON, where path ends with `<packId>/<file>.json`. Packs are merged by id. */
+export function loadContent(files: Record<string, unknown>): Content {
+  const byPack: Record<string, Record<string, any>> = {};
+  for (const [path, data] of Object.entries(files)) {
+    const m = path.replace(/\\/g, '/').match(/([^/]+)\/([^/]+)\.json$/);
+    if (!m || m[1].startsWith('_')) continue;
+    (byPack[m[1]] ??= {})[m[2]] = data;
+  }
+  const packs: PackManifest[] = Object.entries(byPack)
+    .map(([id, f]) => ({ id, name: id, version: '0', priority: 0, ...(f['pack'] ?? {}) }) as PackManifest)
+    .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
+  const c: Content = {
+    packs, kins: {}, cultures: {}, skills: {}, vocations: {}, weapons: {}, armor: {}, monsters: {}, lores: {}, spells: {}, structures: {}, quests: {},
+    items: { qualities: [], affixes: [], trinkets: [], consumables: [], trade: [], wealthLevelGold: {}, tvByLevel: [] },
+    names: { first: {}, last: [], placeA: [], placeB: [], tavern: [], villain: [] },
+  };
+  const table: [string, keyof Content][] = [['kins', 'kins'], ['cultures', 'cultures'], ['skills', 'skills'], ['vocations', 'vocations'], ['weapons', 'weapons'], ['armor', 'armor'],
+    ['bestiary', 'monsters'], ['lores', 'lores'], ['spells', 'spells'], ['structures', 'structures'], ['quests', 'quests']];
+  for (const p of packs) {
+    const f = byPack[p.id];
+    for (const [file, key] of table) for (const row of (f[file] ?? []) as any[]) (c[key] as Record<string, unknown>)[row.id] = row;
+    const it = f['items'];
+    if (it) {
+      const merge = <T extends { id: string }>(a: T[], b: T[] = []) => { for (const x of b) { const i = a.findIndex((y) => y.id === x.id); if (i >= 0) a[i] = x; else a.push(x); } };
+      merge(c.items.qualities, it.qualities); merge(c.items.affixes, it.affixes); merge(c.items.consumables, it.consumables); merge(c.items.trade, it.trade);
+      c.items.trinkets.push(...(it.trinkets ?? []).filter((t: string) => !c.items.trinkets.includes(t)));
+      Object.assign(c.items.wealthLevelGold, it.wealthLevelGold ?? {});
+      if (it.tvByLevel) c.items.tvByLevel = it.tvByLevel;
+    }
+    const nm = f['names'];
+    if (nm) {
+      for (const [k, v] of Object.entries(nm.first ?? {})) c.names.first[k] = [...(c.names.first[k] ?? []), ...(v as string[])];
+      for (const k of ['last', 'placeA', 'placeB', 'tavern', 'villain'] as const) c.names[k].push(...(nm[k] ?? []));
+    }
+  }
+  return c;
+}

@@ -1,0 +1,349 @@
+[
+ {
+  "id": "dagger",
+  "name": "Dagger",
+  "hands": 1,
+  "skill": "brawl",
+  "clumsy": 1,
+  "length": "hand",
+  "table": "edged",
+  "max": 120,
+  "crit": "pierce",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "backstab"
+  ]
+ },
+ {
+  "id": "shortsword",
+  "name": "Short Sword",
+  "hands": 1,
+  "skill": "blades",
+  "clumsy": 2,
+  "length": "short",
+  "table": "edged",
+  "max": 130,
+  "crit": "cut",
+  "alt": "pierce",
+  "range": 0,
+  "qualities": [
+   "backstab"
+  ]
+ },
+ {
+  "id": "arming",
+  "name": "Arming Sword",
+  "hands": 1,
+  "skill": "blades",
+  "clumsy": 3,
+  "length": "long",
+  "table": "edged",
+  "max": 140,
+  "crit": "cut",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "martial"
+  ]
+ },
+ {
+  "id": "longsword",
+  "name": "Longsword",
+  "hands": 1,
+  "skill": "blades",
+  "clumsy": 4,
+  "length": "long",
+  "table": "edged",
+  "max": 150,
+  "crit": "cut",
+  "alt": "pierce",
+  "range": 0,
+  "qualities": [
+   "handandhalf",
+   "martial"
+  ]
+ },
+ {
+  "id": "rapier",
+  "name": "Rapier",
+  "hands": 1,
+  "skill": "blades",
+  "clumsy": 4,
+  "length": "long",
+  "table": "edged",
+  "max": 130,
+  "crit": "pierce",
+  "alt": "cut",
+  "range": 0,
+  "qualities": [
+   "martial"
+  ]
+ },
+ {
+  "id": "scimitar",
+  "name": "Scimitar",
+  "hands": 1,
+  "skill": "blades",
+  "clumsy": 3,
+  "length": "short",
+  "table": "edged",
+  "max": 140,
+  "crit": "cut",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "martial"
+  ]
+ },
+ {
+  "id": "club",
+  "name": "Club",
+  "hands": 1,
+  "skill": "blunt",
+  "clumsy": 4,
+  "length": "hand",
+  "table": "blunt",
+  "max": 110,
+  "crit": "impact",
+  "alt": "",
+  "range": 0,
+  "qualities": []
+ },
+ {
+  "id": "lightmace",
+  "name": "Light Mace",
+  "hands": 1,
+  "skill": "blunt",
+  "clumsy": 2,
+  "length": "short",
+  "table": "blunt",
+  "max": 120,
+  "crit": "impact",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "martial"
+  ]
+ },
+ {
+  "id": "heavymace",
+  "name": "Heavy Mace",
+  "hands": 1,
+  "skill": "blunt",
+  "clumsy": 3,
+  "length": "short",
+  "table": "blunt",
+  "max": 140,
+  "crit": "impact",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "martial"
+  ]
+ },
+ {
+  "id": "warhammer",
+  "name": "War Hammer",
+  "hands": 1,
+  "skill": "blunt",
+  "clumsy": 4,
+  "length": "short",
+  "table": "blunt",
+  "max": 130,
+  "crit": "impact",
+  "alt": "pierce",
+  "range": 0,
+  "qualities": [
+   "martial"
+  ]
+ },
+ {
+  "id": "handaxe",
+  "name": "Handaxe",
+  "hands": 1,
+  "skill": "blunt",
+  "clumsy": 2,
+  "length": "hand",
+  "table": "blunt",
+  "max": 130,
+  "crit": "cut",
+  "alt": "impact",
+  "range": 0,
+  "qualities": []
+ },
+ {
+  "id": "battleaxe",
+  "name": "Battle Axe",
+  "hands": 1,
+  "skill": "blunt",
+  "clumsy": 5,
+  "length": "long",
+  "table": "edged",
+  "max": 150,
+  "crit": "cut",
+  "alt": "impact",
+  "range": 0,
+  "qualities": [
+   "handandhalf"
+  ]
+ },
+ {
+  "id": "shortspear",
+  "name": "Short Spear",
+  "hands": 1,
+  "skill": "polearms",
+  "clumsy": 5,
+  "length": "long",
+  "table": "edged",
+  "max": 140,
+  "crit": "pierce",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "handandhalf"
+  ]
+ },
+ {
+  "id": "greataxe",
+  "name": "Greataxe",
+  "hands": 2,
+  "skill": "polearms",
+  "clumsy": 6,
+  "length": "long",
+  "table": "edged",
+  "max": 175,
+  "crit": "cut",
+  "alt": "impact",
+  "range": 0,
+  "qualities": [
+   "heavy",
+   "mighty"
+  ]
+ },
+ {
+  "id": "footmansmace",
+  "name": "Footman's Mace",
+  "hands": 2,
+  "skill": "blunt",
+  "clumsy": 5,
+  "length": "long",
+  "table": "blunt",
+  "max": 150,
+  "crit": "impact",
+  "alt": "",
+  "range": 0,
+  "qualities": [
+   "heavy",
+   "mighty",
+   "martial"
+  ]
+ },
+ {
+  "id": "bardiche",
+  "name": "Bardiche",
+  "hands": 2,
+  "skill": "polearms",
+  "clumsy": 7,
+  "length": "longest",
+  "table": "edged",
+  "max": 175,
+  "crit": "cut",
+  "alt": "pierce",
+  "range": 0,
+  "qualities": [
+   "reach",
+   "mighty"
+  ]
+ },
+ {
+  "id": "fist",
+  "name": "Fists",
+  "hands": 1,
+  "skill": "brawl",
+  "clumsy": 1,
+  "length": "hand",
+  "table": "unarmed",
+  "max": 100,
+  "crit": "impact",
+  "alt": "",
+  "range": 0,
+  "qualities": []
+ },
+ {
+  "id": "shortbow",
+  "name": "Short Bow",
+  "hands": 2,
+  "skill": "ranged",
+  "clumsy": 3,
+  "length": "long",
+  "table": "missile",
+  "max": 130,
+  "crit": "pierce",
+  "alt": "",
+  "range": 45,
+  "qualities": [
+   "quickload"
+  ]
+ },
+ {
+  "id": "longbow",
+  "name": "Longbow",
+  "hands": 2,
+  "skill": "ranged",
+  "clumsy": 6,
+  "length": "long",
+  "table": "missile",
+  "max": 150,
+  "crit": "pierce",
+  "alt": "",
+  "range": 90,
+  "qualities": []
+ },
+ {
+  "id": "lightxbow",
+  "name": "Light Crossbow",
+  "hands": 2,
+  "skill": "ranged",
+  "clumsy": 2,
+  "length": "long",
+  "table": "missile",
+  "max": 130,
+  "crit": "pierce",
+  "alt": "",
+  "range": 60,
+  "qualities": [
+   "load1"
+  ]
+ },
+ {
+  "id": "sling",
+  "name": "Sling",
+  "hands": 1,
+  "skill": "ranged",
+  "clumsy": 3,
+  "length": "long",
+  "table": "missile",
+  "max": 110,
+  "crit": "impact",
+  "alt": "",
+  "range": 30,
+  "qualities": [
+   "quickload"
+  ]
+ },
+ {
+  "id": "javelin",
+  "name": "Javelin",
+  "hands": 1,
+  "skill": "ranged",
+  "clumsy": 3,
+  "length": "long",
+  "table": "missile",
+  "max": 130,
+  "crit": "pierce",
+  "alt": "",
+  "range": 20,
+  "qualities": []
+ }
+]

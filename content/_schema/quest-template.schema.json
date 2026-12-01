@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Adventure hook template (content/<pack>/quests.json entry)",
+  "type": "object",
+  "required": ["id", "title", "weight", "minLevel", "tropes", "sources", "rewardMult", "summary", "stages"],
+  "properties": {
+    "id": { "type": "string" },
+    "title": { "type": "string", "description": "May use placeholders such as {monster}, {genotype}, {relic}, {giver}." },
+    "weight": { "type": "number", "description": "Relative selection weight." },
+    "minLevel": { "type": "integer", "minimum": 1, "description": "Lowest quest level this template may appear at (stretch hooks can exceed party level)." },
+    "tropes": { "type": "array", "items": { "type": "string" } },
+    "sources": { "type": "array", "items": { "enum": ["board", "guild", "tavern", "encounter"] } },
+    "rewardMult": { "type": "number" },
+    "summary": { "type": "string" },
+    "stages": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["kind", "site", "monster", "text", "reveal"],
+        "properties": {
+          "kind": { "enum": ["kill", "clear", "fetch", "deliver", "investigate", "talk", "rescue", "confront"] },
+          "site": { "type": "string", "description": "A structure id (lair, ruin, dungeon, oddity, camp, ...), 'settlement' (another town) or 'origin' (the quest-giving town)." },
+          "monster": { "enum": ["boss", "minions", "none"] },
+          "genotype": { "enum": ["beast", "humanoid", "undead", "dragonkin", "vermin", "giant", "aberration", "spirit", "plant", "construct"] },
+          "item": { "type": "string" },
+          "text": { "type": "string", "description": "Objective shown while this stage is active." },
+          "reveal": { "type": "string", "description": "Clue delivered on completion. The next stage's location is revealed on the map." }
+        }
+      }
+    }
+  }
+}

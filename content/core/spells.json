@@ -1,0 +1,1573 @@
+[
+ {
+  "id": "aspectsofnature_1",
+  "lore": "aspectsofnature",
+  "weave": 1,
+  "name": "Changer of Hues",
+  "mp": 1,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "skill:stealth",
+   "amount": 30,
+   "rounds": 10
+  },
+  "desc": "Skin and gear take the colors of surrounding foliage."
+ },
+ {
+  "id": "aspectsofnature_2",
+  "lore": "aspectsofnature",
+  "weave": 2,
+  "name": "Aspect of the Hound",
+  "mp": 2,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "skill:hunting",
+   "amount": 20,
+   "rounds": 10
+  },
+  "desc": "Senses sharpen to a hound's nose for tracks."
+ },
+ {
+  "id": "aspectsofnature_3",
+  "lore": "aspectsofnature",
+  "weave": 3,
+  "name": "Aspect of the Owl",
+  "mp": 3,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "skill:perception",
+   "amount": 25,
+   "rounds": 10
+  },
+  "desc": "Eyes and ears gain a night-bird's acuity."
+ },
+ {
+  "id": "aspectsofnature_4",
+  "lore": "aspectsofnature",
+  "weave": 4,
+  "name": "Tree Form",
+  "mp": 4,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 15,
+   "rounds": 5
+  },
+  "desc": "Bark-like skin turns aside blows."
+ },
+ {
+  "id": "aspectsofnature_5",
+  "lore": "aspectsofnature",
+  "weave": 5,
+  "name": "Aspect of the Fox",
+  "mp": 5,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 20,
+   "rounds": 6
+  },
+  "desc": "Quick, cunning reflexes make the caster hard to pin."
+ },
+ {
+  "id": "aspectsofnature_6",
+  "lore": "aspectsofnature",
+  "weave": 6,
+  "name": "Claws of Fury",
+  "mp": 6,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 25,
+   "rounds": 5
+  },
+  "desc": "Hands twist into claws that rake with savage force."
+ },
+ {
+  "id": "aspectsofnature_7",
+  "lore": "aspectsofnature",
+  "weave": 7,
+  "name": "Skinchanger",
+  "mp": 7,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 20,
+   "rounds": 8
+  },
+  "desc": "The caster partly assumes a beast's shape: stronger, quicker."
+ },
+ {
+  "id": "aspectsofnature_8",
+  "lore": "aspectsofnature",
+  "weave": 8,
+  "name": "Aspect of the Bull",
+  "mp": 8,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "hp",
+   "amount": 30,
+   "rounds": 8
+  },
+  "desc": "A bull's vigor bolsters the body with extra hit points."
+ },
+ {
+  "id": "aspectsofnature_9",
+  "lore": "aspectsofnature",
+  "weave": 9,
+  "name": "Aspect of the Boar",
+  "mp": 9,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 30,
+   "rounds": 8
+  },
+  "desc": "Boar-fury drives every blow harder."
+ },
+ {
+  "id": "aspectsofnature_10",
+  "lore": "aspectsofnature",
+  "weave": 10,
+  "name": "Master of Shapes",
+  "mp": 10,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 30,
+   "rounds": 10
+  },
+  "desc": "The caster flows between forms, nearly impossible to strike."
+ },
+ {
+  "id": "healing_1",
+  "lore": "healing",
+  "weave": 1,
+  "name": "Soothe",
+  "mp": 1,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "heal",
+   "dice": [
+    1,
+    10
+   ],
+   "cure": []
+  },
+  "desc": "A touch that eases small hurts."
+ },
+ {
+  "id": "healing_2",
+  "lore": "healing",
+  "weave": 2,
+  "name": "Mend Wounds",
+  "mp": 2,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "heal",
+   "dice": [
+    2,
+    10
+   ],
+   "cure": []
+  },
+  "desc": "Knits cuts and bruises together."
+ },
+ {
+  "id": "healing_3",
+  "lore": "healing",
+  "weave": 3,
+  "name": "Stanch Bleeding",
+  "mp": 3,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "cure",
+   "cure": [
+    "bleeding"
+   ]
+  },
+  "desc": "Closes open wounds that are draining life."
+ },
+ {
+  "id": "healing_4",
+  "lore": "healing",
+  "weave": 4,
+  "name": "Purge Venom",
+  "mp": 4,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "cure",
+   "cure": [
+    "poison"
+   ]
+  },
+  "desc": "Drives poison from the blood."
+ },
+ {
+  "id": "healing_5",
+  "lore": "healing",
+  "weave": 5,
+  "name": "Greater Mending",
+  "mp": 5,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "heal",
+   "dice": [
+    4,
+    10
+   ],
+   "cure": []
+  },
+  "desc": "Deep restoration of torn flesh."
+ },
+ {
+  "id": "healing_6",
+  "lore": "healing",
+  "weave": 6,
+  "name": "Healing Circle",
+  "mp": 6,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "heal",
+   "dice": [
+    2,
+    10
+   ],
+   "cure": []
+  },
+  "desc": "A circle of warmth that mends all allies."
+ },
+ {
+  "id": "healing_7",
+  "lore": "healing",
+  "weave": 7,
+  "name": "Vital Surge",
+  "mp": 7,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "hp",
+   "amount": 40,
+   "rounds": 10
+  },
+  "desc": "Surges life force into an ally, temporarily raising maximum health."
+ },
+ {
+  "id": "healing_8",
+  "lore": "healing",
+  "weave": 8,
+  "name": "Restorative Touch",
+  "mp": 8,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "heal",
+   "dice": [
+    8,
+    10
+   ],
+   "cure": []
+  },
+  "desc": "Powerful mending that closes grave wounds."
+ },
+ {
+  "id": "healing_9",
+  "lore": "healing",
+  "weave": 9,
+  "name": "Mass Restoration",
+  "mp": 9,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "heal",
+   "dice": [
+    5,
+    10
+   ],
+   "cure": []
+  },
+  "desc": "A wave of restoration washes across the party."
+ },
+ {
+  "id": "healing_10",
+  "lore": "healing",
+  "weave": 10,
+  "name": "Call Back the Spirit",
+  "mp": 10,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "revive",
+   "hpPct": 50
+  },
+  "desc": "Pulls a fallen ally back from the brink of death."
+ },
+ {
+  "id": "masterofanimals_1",
+  "lore": "masterofanimals",
+  "weave": 1,
+  "name": "Calm Beast",
+  "mp": 1,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "frightened",
+   "rounds": 3
+  },
+  "desc": "Soothes an animal so it loses its will to fight."
+ },
+ {
+  "id": "masterofanimals_2",
+  "lore": "masterofanimals",
+  "weave": 2,
+  "name": "Beast Whisper",
+  "mp": 2,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "forage",
+   "value": 20
+  },
+  "desc": "Speaks to wild animals; improves foraging for the day."
+ },
+ {
+  "id": "masterofanimals_3",
+  "lore": "masterofanimals",
+  "weave": 3,
+  "name": "Command Beast",
+  "mp": 3,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "held",
+   "rounds": 2
+  },
+  "desc": "Wild will bends; the creature stands frozen."
+ },
+ {
+  "id": "masterofanimals_4",
+  "lore": "masterofanimals",
+  "weave": 4,
+  "name": "Beast Fury",
+  "mp": 4,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 20,
+   "rounds": 5
+  },
+  "desc": "Primal rage fills an ally."
+ },
+ {
+  "id": "masterofanimals_5",
+  "lore": "masterofanimals",
+  "weave": 5,
+  "name": "Sap Strength",
+  "mp": 5,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "debuff",
+   "stat": "cmb",
+   "amount": -25,
+   "rounds": 4
+  },
+  "desc": "The creature's will to fight flags."
+ },
+ {
+  "id": "masterofanimals_6",
+  "lore": "masterofanimals",
+  "weave": 6,
+  "name": "Terrify Creature",
+  "mp": 6,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "frightened",
+   "rounds": 3
+  },
+  "desc": "A predator's presence fills the target with dread."
+ },
+ {
+  "id": "masterofanimals_7",
+  "lore": "masterofanimals",
+  "weave": 7,
+  "name": "Pack Bond",
+  "mp": 7,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 15,
+   "rounds": 6
+  },
+  "desc": "The party moves as one pack."
+ },
+ {
+  "id": "masterofanimals_8",
+  "lore": "masterofanimals",
+  "weave": 8,
+  "name": "Enslave Beast",
+  "mp": 8,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "held",
+   "rounds": 4
+  },
+  "desc": "Dominates a beast for a few rounds."
+ },
+ {
+  "id": "masterofanimals_9",
+  "lore": "masterofanimals",
+  "weave": 9,
+  "name": "Call of the Wild",
+  "mp": 9,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 20,
+   "rounds": 6
+  },
+  "desc": "A howl that spurs every ally into a frenzy."
+ },
+ {
+  "id": "masterofanimals_10",
+  "lore": "masterofanimals",
+  "weave": 10,
+  "name": "Alpha's Dominion",
+  "mp": 10,
+  "target": "enemies",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "held",
+   "rounds": 5
+  },
+  "desc": "Every beast in earshot freezes in submission."
+ },
+ {
+  "id": "eldritchfire_1",
+  "lore": "eldritchfire",
+  "weave": 1,
+  "name": "Spark",
+  "mp": 1,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "fire",
+   "max": 100
+  },
+  "desc": "A flick of flame."
+ },
+ {
+  "id": "eldritchfire_2",
+  "lore": "eldritchfire",
+  "weave": 2,
+  "name": "Fire Bolt",
+  "mp": 2,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "fire",
+   "max": 110
+  },
+  "desc": "A hurled bolt of fire."
+ },
+ {
+  "id": "eldritchfire_3",
+  "lore": "eldritchfire",
+  "weave": 3,
+  "name": "Flame Burst",
+  "mp": 3,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "fire",
+   "max": 110
+  },
+  "desc": "A burst of flame that engulfs a cluster of foes."
+ },
+ {
+  "id": "eldritchfire_4",
+  "lore": "eldritchfire",
+  "weave": 4,
+  "name": "Fire Lance",
+  "mp": 4,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "fire",
+   "max": 130
+  },
+  "desc": "A narrow, searing lance."
+ },
+ {
+  "id": "eldritchfire_5",
+  "lore": "eldritchfire",
+  "weave": 5,
+  "name": "Searing Blade",
+  "mp": 5,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 25,
+   "rounds": 5
+  },
+  "desc": "Wreathes the caster's weapon in flame."
+ },
+ {
+  "id": "eldritchfire_6",
+  "lore": "eldritchfire",
+  "weave": 6,
+  "name": "Firestorm",
+  "mp": 6,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "fire",
+   "max": 140
+  },
+  "desc": "A rain of fire scours the field."
+ },
+ {
+  "id": "eldritchfire_7",
+  "lore": "eldritchfire",
+  "weave": 7,
+  "name": "Inferno Bolt",
+  "mp": 7,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "fire",
+   "max": 160
+  },
+  "desc": "A roaring bolt that melts armor."
+ },
+ {
+  "id": "eldritchfire_8",
+  "lore": "eldritchfire",
+  "weave": 8,
+  "name": "Pillar of Flame",
+  "mp": 8,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "fire",
+   "max": 160
+  },
+  "desc": "A column of fire erupts among the foes."
+ },
+ {
+  "id": "eldritchfire_9",
+  "lore": "eldritchfire",
+  "weave": 9,
+  "name": "Dragon's Breath",
+  "mp": 9,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "fire",
+   "max": 180
+  },
+  "desc": "A cone of dragonfire."
+ },
+ {
+  "id": "eldritchfire_10",
+  "lore": "eldritchfire",
+  "weave": 10,
+  "name": "Conflagration",
+  "mp": 10,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "fire",
+   "max": 180
+  },
+  "desc": "The battlefield becomes an inferno."
+ },
+ {
+  "id": "eldritchfrost_1",
+  "lore": "eldritchfrost",
+  "weave": 1,
+  "name": "Chill Touch",
+  "mp": 1,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "cold",
+   "max": 100
+  },
+  "desc": "A numbing burst of cold."
+ },
+ {
+  "id": "eldritchfrost_2",
+  "lore": "eldritchfrost",
+  "weave": 2,
+  "name": "Frost Bolt",
+  "mp": 2,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "cold",
+   "max": 110
+  },
+  "desc": "A hurled shard of ice."
+ },
+ {
+  "id": "eldritchfrost_3",
+  "lore": "eldritchfrost",
+  "weave": 3,
+  "name": "Rime Grip",
+  "mp": 3,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "held",
+   "rounds": 2
+  },
+  "desc": "Ice locks the target's limbs."
+ },
+ {
+  "id": "eldritchfrost_4",
+  "lore": "eldritchfrost",
+  "weave": 4,
+  "name": "Hail Burst",
+  "mp": 4,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "cold",
+   "max": 120
+  },
+  "desc": "A burst of hail pelts the enemy."
+ },
+ {
+  "id": "eldritchfrost_5",
+  "lore": "eldritchfrost",
+  "weave": 5,
+  "name": "Numbing Cold",
+  "mp": 5,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "debuff",
+   "stat": "cmb",
+   "amount": -25,
+   "rounds": 4
+  },
+  "desc": "Cold drains the target's striking power."
+ },
+ {
+  "id": "eldritchfrost_6",
+  "lore": "eldritchfrost",
+  "weave": 6,
+  "name": "Ice Lance",
+  "mp": 6,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "cold",
+   "max": 150
+  },
+  "desc": "A long spear of ice."
+ },
+ {
+  "id": "eldritchfrost_7",
+  "lore": "eldritchfrost",
+  "weave": 7,
+  "name": "Blizzard",
+  "mp": 7,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "cold",
+   "max": 150
+  },
+  "desc": "A howling blizzard across the field."
+ },
+ {
+  "id": "eldritchfrost_8",
+  "lore": "eldritchfrost",
+  "weave": 8,
+  "name": "Glacial Prison",
+  "mp": 8,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "held",
+   "rounds": 3
+  },
+  "desc": "Entombs a foe in ice."
+ },
+ {
+  "id": "eldritchfrost_9",
+  "lore": "eldritchfrost",
+  "weave": 9,
+  "name": "Absolute Zero",
+  "mp": 9,
+  "target": "enemy",
+  "save": false,
+  "effect": {
+   "kind": "bolt",
+   "dmgType": "cold",
+   "max": 180
+  },
+  "desc": "A bolt of deathly cold."
+ },
+ {
+  "id": "eldritchfrost_10",
+  "lore": "eldritchfrost",
+  "weave": 10,
+  "name": "Winter's Reign",
+  "mp": 10,
+  "target": "enemies",
+  "save": false,
+  "effect": {
+   "kind": "area",
+   "dmgType": "cold",
+   "max": 180
+  },
+  "desc": "Winter itself descends."
+ },
+ {
+  "id": "eldritchwards_1",
+  "lore": "eldritchwards",
+  "weave": 1,
+  "name": "Ward of Sparks",
+  "mp": 1,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 10,
+   "rounds": 5
+  },
+  "desc": "A small ward turns minor blows."
+ },
+ {
+  "id": "eldritchwards_2",
+  "lore": "eldritchwards",
+  "weave": 2,
+  "name": "Spirit Ward",
+  "mp": 2,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "wsr",
+   "amount": 20,
+   "rounds": 10
+  },
+  "desc": "A ward against mind-affecting magic."
+ },
+ {
+  "id": "eldritchwards_3",
+  "lore": "eldritchwards",
+  "weave": 3,
+  "name": "Stone Skin",
+  "mp": 3,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 15,
+   "rounds": 6
+  },
+  "desc": "Skin takes on a stony hue."
+ },
+ {
+  "id": "eldritchwards_4",
+  "lore": "eldritchwards",
+  "weave": 4,
+  "name": "Warding Circle",
+  "mp": 4,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 10,
+   "rounds": 6
+  },
+  "desc": "A circle of glyphs shields all allies."
+ },
+ {
+  "id": "eldritchwards_5",
+  "lore": "eldritchwards",
+  "weave": 5,
+  "name": "Ward of Vigor",
+  "mp": 5,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "tsr",
+   "amount": 25,
+   "rounds": 10
+  },
+  "desc": "A ward against poison and disease."
+ },
+ {
+  "id": "eldritchwards_6",
+  "lore": "eldritchwards",
+  "weave": 6,
+  "name": "Mage Armor",
+  "mp": 6,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 25,
+   "rounds": 8
+  },
+  "desc": "Force surrounds the caster like armor."
+ },
+ {
+  "id": "eldritchwards_7",
+  "lore": "eldritchwards",
+  "weave": 7,
+  "name": "Greater Warding Circle",
+  "mp": 7,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 20,
+   "rounds": 6
+  },
+  "desc": "A stronger circle of protection."
+ },
+ {
+  "id": "eldritchwards_8",
+  "lore": "eldritchwards",
+  "weave": 8,
+  "name": "Spell Turning",
+  "mp": 8,
+  "target": "ally",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "wsr",
+   "amount": 35,
+   "rounds": 8
+  },
+  "desc": "Magic glances off the target."
+ },
+ {
+  "id": "eldritchwards_9",
+  "lore": "eldritchwards",
+  "weave": 9,
+  "name": "Aegis",
+  "mp": 9,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 30,
+   "rounds": 8
+  },
+  "desc": "An aegis of force over every ally."
+ },
+ {
+  "id": "eldritchwards_10",
+  "lore": "eldritchwards",
+  "weave": 10,
+  "name": "Impregnable Ward",
+  "mp": 10,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 40,
+   "rounds": 8
+  },
+  "desc": "Nearly impenetrable protection."
+ },
+ {
+  "id": "detections_1",
+  "lore": "detections",
+  "weave": 1,
+  "name": "Detect Magic",
+  "mp": 1,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "detect_magic",
+   "value": 1
+  },
+  "desc": "Senses magical auras nearby."
+ },
+ {
+  "id": "detections_2",
+  "lore": "detections",
+  "weave": 2,
+  "name": "Detect Life",
+  "mp": 2,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "detect_life",
+   "value": 1
+  },
+  "desc": "Reveals nearby living creatures on the map."
+ },
+ {
+  "id": "detections_3",
+  "lore": "detections",
+  "weave": 3,
+  "name": "Find Traps",
+  "mp": 3,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "find_traps",
+   "value": 1
+  },
+  "desc": "Reveals traps and hidden mechanisms."
+ },
+ {
+  "id": "detections_4",
+  "lore": "detections",
+  "weave": 4,
+  "name": "Farsight",
+  "mp": 4,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "reveal",
+   "value": 6
+  },
+  "desc": "Reveals a ring of the map around the party (radius 6)."
+ },
+ {
+  "id": "detections_5",
+  "lore": "detections",
+  "weave": 5,
+  "name": "Truesight",
+  "mp": 5,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "skill:perception",
+   "amount": 30,
+   "rounds": 10
+  },
+  "desc": "Pierces illusions and darkness."
+ },
+ {
+  "id": "detections_6",
+  "lore": "detections",
+  "weave": 6,
+  "name": "Seek Lair",
+  "mp": 6,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "reveal_structures",
+   "value": 14
+  },
+  "desc": "Marks structures within 14 tiles."
+ },
+ {
+  "id": "detections_7",
+  "lore": "detections",
+  "weave": 7,
+  "name": "Clairvoyance",
+  "mp": 7,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "reveal",
+   "value": 12
+  },
+  "desc": "A wide vision that lifts fog in radius 12."
+ },
+ {
+  "id": "detections_8",
+  "lore": "detections",
+  "weave": 8,
+  "name": "Read Thoughts",
+  "mp": 8,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "detect_hooks",
+   "value": 1
+  },
+  "desc": "Gleans rumors and plot hooks from nearby minds."
+ },
+ {
+  "id": "detections_9",
+  "lore": "detections",
+  "weave": 9,
+  "name": "Eye of the Hawk",
+  "mp": 9,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "reveal",
+   "value": 20
+  },
+  "desc": "Soars above the land: reveals radius 20."
+ },
+ {
+  "id": "detections_10",
+  "lore": "detections",
+  "weave": 10,
+  "name": "Omniscience",
+  "mp": 10,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "reveal",
+   "value": 32
+  },
+  "desc": "The land lies open: reveals radius 32."
+ },
+ {
+  "id": "heroicdefense_1",
+  "lore": "heroicdefense",
+  "weave": 1,
+  "name": "Steel Resolve",
+  "mp": 1,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "wsr",
+   "amount": 15,
+   "rounds": 8
+  },
+  "desc": "Shores up the will to fight on."
+ },
+ {
+  "id": "heroicdefense_2",
+  "lore": "heroicdefense",
+  "weave": 2,
+  "name": "Shield Rite",
+  "mp": 2,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 15,
+   "rounds": 5
+  },
+  "desc": "A rite that sharpens the shield arm."
+ },
+ {
+  "id": "heroicdefense_3",
+  "lore": "heroicdefense",
+  "weave": 3,
+  "name": "Taunting Roar",
+  "mp": 3,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 10,
+   "rounds": 3
+  },
+  "desc": "A roar that draws foes onto the caster."
+ },
+ {
+  "id": "heroicdefense_4",
+  "lore": "heroicdefense",
+  "weave": 4,
+  "name": "Iron Skin",
+  "mp": 4,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 20,
+   "rounds": 6
+  },
+  "desc": "Skin hardens like iron."
+ },
+ {
+  "id": "heroicdefense_5",
+  "lore": "heroicdefense",
+  "weave": 5,
+  "name": "Defiant Stand",
+  "mp": 5,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "hp",
+   "amount": 40,
+   "rounds": 8
+  },
+  "desc": "A final stand: bonus hit points."
+ },
+ {
+  "id": "heroicdefense_6",
+  "lore": "heroicdefense",
+  "weave": 6,
+  "name": "Bulwark",
+  "mp": 6,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 25,
+   "rounds": 6
+  },
+  "desc": "Holds the line like a wall."
+ },
+ {
+  "id": "heroicdefense_7",
+  "lore": "heroicdefense",
+  "weave": 7,
+  "name": "Guardian's Aura",
+  "mp": 7,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 15,
+   "rounds": 6
+  },
+  "desc": "An aura spreads protection to allies."
+ },
+ {
+  "id": "heroicdefense_8",
+  "lore": "heroicdefense",
+  "weave": 8,
+  "name": "Unbreakable",
+  "mp": 8,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "tsr",
+   "amount": 40,
+   "rounds": 8
+  },
+  "desc": "Nothing can break the caster's body."
+ },
+ {
+  "id": "heroicdefense_9",
+  "lore": "heroicdefense",
+  "weave": 9,
+  "name": "Hero's Wall",
+  "mp": 9,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 25,
+   "rounds": 6
+  },
+  "desc": "All allies fight with a wall at their back."
+ },
+ {
+  "id": "heroicdefense_10",
+  "lore": "heroicdefense",
+  "weave": 10,
+  "name": "Immortal Guard",
+  "mp": 10,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 45,
+   "rounds": 6
+  },
+  "desc": "A legend's defense."
+ },
+ {
+  "id": "weaponmastery_1",
+  "lore": "weaponmastery",
+  "weave": 1,
+  "name": "True Strike",
+  "mp": 1,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 15,
+   "rounds": 4
+  },
+  "desc": "A blessing on the next few attacks."
+ },
+ {
+  "id": "weaponmastery_2",
+  "lore": "weaponmastery",
+  "weave": 2,
+  "name": "Keen Edge",
+  "mp": 2,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 20,
+   "rounds": 5
+  },
+  "desc": "Weapon edges gain a keen bite."
+ },
+ {
+  "id": "weaponmastery_3",
+  "lore": "weaponmastery",
+  "weave": 3,
+  "name": "Steady Hand",
+  "mp": 3,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 15,
+   "rounds": 6
+  },
+  "desc": "Calms the hand for ranged work."
+ },
+ {
+  "id": "weaponmastery_4",
+  "lore": "weaponmastery",
+  "weave": 4,
+  "name": "Blade Dance",
+  "mp": 4,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 25,
+   "rounds": 5
+  },
+  "desc": "Weapons flow in perfect rhythm."
+ },
+ {
+  "id": "weaponmastery_5",
+  "lore": "weaponmastery",
+  "weave": 5,
+  "name": "Battle Trance",
+  "mp": 5,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 30,
+   "rounds": 5
+  },
+  "desc": "A trance of perfect focus."
+ },
+ {
+  "id": "weaponmastery_6",
+  "lore": "weaponmastery",
+  "weave": 6,
+  "name": "Lord of the Weapon",
+  "mp": 6,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 35,
+   "rounds": 5
+  },
+  "desc": "The weapon feels like an extension of the body."
+ },
+ {
+  "id": "weaponmastery_7",
+  "lore": "weaponmastery",
+  "weave": 7,
+  "name": "Inspiring Strike",
+  "mp": 7,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 20,
+   "rounds": 5
+  },
+  "desc": "A battlecry that raises everyone's striking power."
+ },
+ {
+  "id": "weaponmastery_8",
+  "lore": "weaponmastery",
+  "weave": 8,
+  "name": "Master's Edge",
+  "mp": 8,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 40,
+   "rounds": 5
+  },
+  "desc": "A master's strike."
+ },
+ {
+  "id": "weaponmastery_9",
+  "lore": "weaponmastery",
+  "weave": 9,
+  "name": "Crushing Blow",
+  "mp": 9,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 45,
+   "rounds": 4
+  },
+  "desc": "Every blow lands with great force."
+ },
+ {
+  "id": "weaponmastery_10",
+  "lore": "weaponmastery",
+  "weave": 10,
+  "name": "Legend of the Blade",
+  "mp": 10,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "cmb",
+   "amount": 55,
+   "rounds": 5
+  },
+  "desc": "The caster fights as a living legend."
+ },
+ {
+  "id": "soundslight_1",
+  "lore": "soundslight",
+  "weave": 1,
+  "name": "Gleam",
+  "mp": 1,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "light",
+   "value": 1
+  },
+  "desc": "A small floating light; helps in dark places."
+ },
+ {
+  "id": "soundslight_2",
+  "lore": "soundslight",
+  "weave": 2,
+  "name": "Dazzle",
+  "mp": 2,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "stunned",
+   "rounds": 1
+  },
+  "desc": "A burst of light blinds the target for a moment."
+ },
+ {
+  "id": "soundslight_3",
+  "lore": "soundslight",
+  "weave": 3,
+  "name": "Echo Step",
+  "mp": 3,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "skill:stealth",
+   "amount": 20,
+   "rounds": 8
+  },
+  "desc": "Footsteps are masked by soft echoes."
+ },
+ {
+  "id": "soundslight_4",
+  "lore": "soundslight",
+  "weave": 4,
+  "name": "Deafening Peal",
+  "mp": 4,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "stunned",
+   "rounds": 2
+  },
+  "desc": "A thunderous peal dazes the target."
+ },
+ {
+  "id": "soundslight_5",
+  "lore": "soundslight",
+  "weave": 5,
+  "name": "Glare",
+  "mp": 5,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "debuff",
+   "stat": "def",
+   "amount": -20,
+   "rounds": 4
+  },
+  "desc": "Swirling lights confuse the target's defenses."
+ },
+ {
+  "id": "soundslight_6",
+  "lore": "soundslight",
+  "weave": 6,
+  "name": "Dancing Lights",
+  "mp": 6,
+  "target": "allies",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 15,
+   "rounds": 5
+  },
+  "desc": "Dancing lights draw blows away."
+ },
+ {
+  "id": "soundslight_7",
+  "lore": "soundslight",
+  "weave": 7,
+  "name": "Silence",
+  "mp": 7,
+  "target": "enemy",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "held",
+   "rounds": 3
+  },
+  "desc": "Stills sound around the target; spellcasters falter."
+ },
+ {
+  "id": "soundslight_8",
+  "lore": "soundslight",
+  "weave": 8,
+  "name": "Lantern of the Mind",
+  "mp": 8,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "utility",
+   "tag": "reveal",
+   "value": 5
+  },
+  "desc": "A bright, wide-ranging light reveals the land nearby."
+ },
+ {
+  "id": "soundslight_9",
+  "lore": "soundslight",
+  "weave": 9,
+  "name": "Radiant Burst",
+  "mp": 9,
+  "target": "enemies",
+  "save": true,
+  "effect": {
+   "kind": "condition",
+   "cond": "stunned",
+   "rounds": 2
+  },
+  "desc": "A radiant burst stuns many foes."
+ },
+ {
+  "id": "soundslight_10",
+  "lore": "soundslight",
+  "weave": 10,
+  "name": "Veil of Wonder",
+  "mp": 10,
+  "target": "self",
+  "save": false,
+  "effect": {
+   "kind": "buff",
+   "stat": "def",
+   "amount": 30,
+   "rounds": 6
+  },
+  "desc": "A phantasmal glamour hides the caster."
+ }
+]

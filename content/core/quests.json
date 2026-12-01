@@ -1,0 +1,303 @@
+[
+ {
+  "id": "bounty",
+  "title": "Bounty: {monster}",
+  "weight": 10,
+  "minLevel": 1,
+  "tropes": [
+   "bounty"
+  ],
+  "sources": [
+   "board",
+   "guild",
+   "tavern",
+   "encounter"
+  ],
+  "rewardMult": 1.0,
+  "summary": "{giver} wants the {monster} near {site0} dead. The locals will pay.",
+  "stages": [
+   {
+    "kind": "kill",
+    "site": "lair",
+    "monster": "boss",
+    "text": "Hunt the {monster} that haunts {site0}.",
+    "reveal": "The beast is dead. The locals can rest easy."
+   }
+  ]
+ },
+ {
+  "id": "clear_lair",
+  "title": "Clear the {genotype} Lair",
+  "weight": 8,
+  "minLevel": 1,
+  "tropes": [
+   "clear"
+  ],
+  "sources": [
+   "board",
+   "guild",
+   "tavern"
+  ],
+  "rewardMult": 1.1,
+  "summary": "Raids from {site0} are getting worse. {giver} asks the party to put an end to it.",
+  "stages": [
+   {
+    "kind": "clear",
+    "site": "lair",
+    "monster": "minions",
+    "text": "Drive out or destroy the creatures at {site0}.",
+    "reveal": "The lair is cleared."
+   }
+  ]
+ },
+ {
+  "id": "fetch_relic",
+  "title": "Lost Heirloom of {giver}",
+  "weight": 6,
+  "minLevel": 1,
+  "tropes": [
+   "fetch"
+  ],
+  "sources": [
+   "board",
+   "guild",
+   "tavern",
+   "encounter"
+  ],
+  "rewardMult": 1.0,
+  "summary": "{giver} lost a family heirloom in {site0} generations ago and wants it recovered.",
+  "stages": [
+   {
+    "kind": "fetch",
+    "site": "ruin",
+    "monster": "minions",
+    "item": "heirloom",
+    "text": "Recover {item} from {site0}.",
+    "reveal": "You have {item}."
+   },
+   {
+    "kind": "deliver",
+    "site": "origin",
+    "monster": "none",
+    "text": "Return {item} to {giver} in {town}.",
+    "reveal": "{giver} weeps with relief."
+   }
+  ]
+ },
+ {
+  "id": "courier",
+  "title": "Urgent Letter to {town1}",
+  "weight": 6,
+  "minLevel": 1,
+  "tropes": [
+   "delivery"
+  ],
+  "sources": [
+   "board",
+   "guild",
+   "tavern"
+  ],
+  "rewardMult": 0.8,
+  "summary": "{giver} needs a sealed letter delivered to {town1}. Roads are not safe.",
+  "stages": [
+   {
+    "kind": "deliver",
+    "site": "settlement",
+    "monster": "none",
+    "item": "sealed letter",
+    "text": "Deliver the sealed letter to {site0}.",
+    "reveal": "The letter is delivered."
+   }
+  ]
+ },
+ {
+  "id": "missing",
+  "title": "The Missing {role}",
+  "weight": 6,
+  "minLevel": 1,
+  "tropes": [
+   "rescue",
+   "investigation"
+  ],
+  "sources": [
+   "board",
+   "guild",
+   "tavern",
+   "encounter"
+  ],
+  "rewardMult": 1.2,
+  "summary": "{giver}'s {role} vanished on the road. Rumor points to a camp, then deeper.",
+  "stages": [
+   {
+    "kind": "talk",
+    "site": "camp",
+    "monster": "none",
+    "text": "Ask around at {site0} for news of the {role}.",
+    "reveal": "A drover swears the {role} was taken to {site1}."
+   },
+   {
+    "kind": "rescue",
+    "site": "lair",
+    "monster": "boss",
+    "text": "Rescue the {role} from {site1}.",
+    "reveal": "The {role} is safe and grateful."
+   }
+  ]
+ },
+ {
+  "id": "relic_chain",
+  "title": "The Shattered {relic}",
+  "weight": 5,
+  "minLevel": 3,
+  "tropes": [
+   "relic",
+   "map",
+   "cave"
+  ],
+  "sources": [
+   "guild",
+   "tavern",
+   "board"
+  ],
+  "rewardMult": 1.6,
+  "summary": "A fragment of the {relic} lies in {site0}. It is said to point the way to something far greater.",
+  "stages": [
+   {
+    "kind": "fetch",
+    "site": "ruin",
+    "monster": "minions",
+    "item": "relic fragment",
+    "text": "Recover the {relic} fragment from {site0}.",
+    "reveal": "The fragment bears a map etched in silver lines, leading to {site1}."
+   },
+   {
+    "kind": "investigate",
+    "site": "oddity",
+    "monster": "none",
+    "text": "Follow the map to {site1} and read the markings.",
+    "reveal": "The markings point to a hidden cave: {site2}."
+   },
+   {
+    "kind": "clear",
+    "site": "dungeon",
+    "monster": "boss",
+    "text": "Enter {site2} and claim the heart of the {relic}.",
+    "reveal": "The {relic} is made whole."
+   }
+  ]
+ },
+ {
+  "id": "lair_trail",
+  "title": "The Hive Queen",
+  "weight": 5,
+  "minLevel": 3,
+  "tropes": [
+   "tracking",
+   "conspiracy"
+  ],
+  "sources": [
+   "guild",
+   "tavern",
+   "board"
+  ],
+  "rewardMult": 1.9,
+  "summary": "Attacks on {town} grow. {giver} fears there is a hand behind them. Track the lairs back to the source.",
+  "stages": [
+   {
+    "kind": "clear",
+    "site": "lair",
+    "monster": "minions",
+    "text": "Raze the lair at {site0} and search for tracks.",
+    "reveal": "Tracks and a crude map lead to {site1}."
+   },
+   {
+    "kind": "clear",
+    "site": "lair",
+    "monster": "minions",
+    "text": "Follow the trail to {site1}.",
+    "reveal": "Fresh scars show the way to the queen at {site2}."
+   },
+   {
+    "kind": "kill",
+    "site": "lair",
+    "monster": "boss",
+    "text": "Slay the queen of the brood at {site2}.",
+    "reveal": "In her nest, a coded ledger signed by {villain} shows he paid for the raids to drive down {town}'s land prices."
+   },
+   {
+    "kind": "confront",
+    "site": "origin",
+    "monster": "none",
+    "text": "Expose {villain} in {town}.",
+    "reveal": "{villain} is unmasked and the town is safe."
+   }
+  ]
+ },
+ {
+  "id": "haunting",
+  "title": "The Haunting of {site0}",
+  "weight": 5,
+  "minLevel": 2,
+  "tropes": [
+   "haunting",
+   "undead"
+  ],
+  "sources": [
+   "board",
+   "tavern",
+   "guild"
+  ],
+  "rewardMult": 1.4,
+  "summary": "Locals report lights and wailing at {site0}. {giver} asks you to look into it.",
+  "stages": [
+   {
+    "kind": "investigate",
+    "site": "oddity",
+    "monster": "none",
+    "text": "Investigate the strange happenings at {site0}.",
+    "reveal": "You find bones leading toward {site1}."
+   },
+   {
+    "kind": "clear",
+    "site": "ruin",
+    "monster": "boss",
+    "genotype": "undead",
+    "text": "Lay the restless dead to rest at {site1}.",
+    "reveal": "The haunting ends."
+   }
+  ]
+ },
+ {
+  "id": "warlord",
+  "title": "The {site0} Warlord",
+  "weight": 3,
+  "minLevel": 5,
+  "tropes": [
+   "warband",
+   "boss"
+  ],
+  "sources": [
+   "guild",
+   "board"
+  ],
+  "rewardMult": 2.2,
+  "summary": "A warlord gathers a host at {site0}. The guild wants his head before he marches.",
+  "stages": [
+   {
+    "kind": "talk",
+    "site": "camp",
+    "monster": "none",
+    "text": "Gather intelligence from {site0} on the warlord's numbers.",
+    "reveal": "Scouts report his stronghold at {site1}."
+   },
+   {
+    "kind": "kill",
+    "site": "lair",
+    "monster": "boss",
+    "genotype": "humanoid",
+    "text": "Strike at the warlord in {site1}.",
+    "reveal": "The host scatters."
+   }
+  ]
+ }
+]

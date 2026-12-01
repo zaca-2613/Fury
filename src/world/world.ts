@@ -1,0 +1,192 @@
+import type { BiomeId, Content, Monster, StructureDef } from '../content/types';
+import { Rng, hash3, rngAt } from '../core/rng';
+
+export const CHUNK = 32;
+export const CELL = 14; // structure placement grid
+export const BIOMES: BiomeId[] = ['plains', 'forest', 'swamp', 'mountain', 'desert', 'tundra', 'river', 'lake', 'ocean'];
+export const BIOME_INDEX: Record<BiomeId, number> = Object.fromEntries(BIOMES.map((b, i) => [b, i])) as Record<BiomeId, number>;
+export const WATER: BiomeId[] = ['lake', 'ocean'];
+/** SRD movement classes mapped from biomes. km/day (foot, lightly encumbered): Normal 50, Rough 30, Arduous 15. One tile = 10 km. */
+export const MOVE_CLASS: Record<BiomeId, 'normal' | 'rough' | 'arduous' | 'none'> = { plains: 'normal', forest: 'rough', swamp: 'arduous', mountain: 'arduous', desert: 'rough', tundra: 'rough', river: 'rough', lake: 'none', ocean: 'none' };
+export const KM_PER_DAY = { normal: 50, rough: 30, arduous: 15, none: 0 } as const;
+export const TILE_KM = 10;
+export const daysPerTile = (b: BiomeId) => { const k = KM_PER_DAY[MOVE_CLASS[b]]; return k ? TILE_KM / k : Infinity; };
+
+// ---- value noise ----
+const fade = (t: number) => t * t * (3 - 2 * t);
+function vnoise(seed: number, x: number, y: number): number {
+  const x0 = Math.floor(x), y0 = Math.floor(y); const fx = fade(x - x0), fy = fade(y - y0);
+  const h = (i: number, j: number) => hash3(seed, x0 + i, y0 + j) / 4294967295;
+  return (h(0, 0) * (1 - fx) + h(1, 0) * fx) * (1 - fy) + (h(0, 1) * (1 - fx) + h(1, 1) * fx) * fy;
+}
+function fbm(seed: number, x: number, y: number, oct = 4): number {
+  let a = 0.5, f = 1, s = 0, n = 0;
+  for (let i = 0; i < oct; i++) { s += a * vnoise(seed + i * 101, x * f, y * f); n += a; a *= 0.5; f *= 2; }
+  return s / n;
+}
+
+export interface Structure { key: string; def: StructureDef; type: string; x: number; y: number; name: string; level: number; seed: number }
+export interface SiteState { cleared?: boolean; looted?: boolean; visited?: boolean; stage?: number }
+export interface Tile { biome: BiomeId; elev: number; structure?: Structure }
+
+export class World {
+  chunks = new Map<string, { biome: Uint8Array; elev: Uint8Array }>();
+  explored = new Map<string, Uint8Array>();
+  siteState: Record<string, SiteState> = {};
+  start = { x: 0, y: 0 };
+  private cellCache = new Map<string, Structure | null>();
+  private forced = new Map<string, Structure>();
+  constructor(public seed: number, public content: Content) { this.findStart(); }
+
+  // ----- terrain -----
+  private raw(x: number, y: number): { biome: BiomeId; elev: number } {
+    const s = this.seed;
+    const cont = fbm(s + 1, x / 150, y / 150, 3);
+    const det = fbm(s + 2, x / 40, y / 40, 4);
+    const e = cont * 0.62 + det * 0.38;
+    // temperature: latitude bands repeat forever, plus noise
+    const u = y / 300 + 0.5; const lat = Math.abs(((u % 2) + 2) % 2 - 1); // 0..1 triangle wave, ~0.5 at the start latitude
+    const temp = Math.min(1, Math.max(0, 0.05 + lat * 0.9 + (fbm(s + 3, x / 90, y / 90, 3) - 0.5) * 0.5));
+    const moist = fbm(s + 4, x / 70, y / 70, 4);
+    if (e < 0.34) return { biome: 'ocean', elev: e };
+    if (e < 0.4 && fbm(s + 9, x / 14, y / 14, 2) > 0.55 && temp > 0.15) return { biome: 'lake', elev: e };
+    const lakeN = fbm(s + 5, x / 26, y / 26, 3);
+    const desert = temp > 0.7 && moist < 0.5;
+    if (lakeN > 0.7 && e < 0.62 && !desert && e > 0.38) return { biome: 'lake', elev: e };
+    if (e > 0.665) return { biome: 'mountain', elev: e };
+    const rv = Math.abs(fbm(s + 6, x / 55, y / 55, 3) - 0.5);
+    if (rv < 0.012 && !desert && moist > 0.4 && e > 0.38) return { biome: 'river', elev: e };
+    if (temp < 0.24) return { biome: 'tundra', elev: e };
+    if (desert) return { biome: 'desert', elev: e };
+    if (moist > 0.57 && e < 0.55) return { biome: 'swamp', elev: e };
+    if (moist > 0.5) return { biome: 'forest', elev: e };
+    return { biome: 'plains', elev: e };
+  }
+  chunk(cx: number, cy: number) {
+    const k = `${cx},${cy}`; let c = this.chunks.get(k);
+    if (!c) {
+      c = { biome: new Uint8Array(CHUNK * CHUNK), elev: new Uint8Array(CHUNK * CHUNK) };
+      for (let j = 0; j < CHUNK; j++) for (let i = 0; i < CHUNK; i++) { const r = this.raw(cx * CHUNK + i, cy * CHUNK + j); c.biome[j * CHUNK + i] = BIOME_INDEX[r.biome]; c.elev[j * CHUNK + i] = Math.floor(Math.min(1, Math.max(0, r.elev)) * 255); }
+      this.chunks.set(k, c);
+    }
+    return c;
+  }
+  biomeAt(x: number, y: number): BiomeId {
+    const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK); const c = this.chunk(cx, cy);
+    return BIOMES[c.biome[(y - cy * CHUNK) * CHUNK + (x - cx * CHUNK)]];
+  }
+  elevAt(x: number, y: number): number { const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK); return this.chunk(cx, cy).elev[(y - cy * CHUNK) * CHUNK + (x - cx * CHUNK)] / 255; }
+  passable(x: number, y: number) { return !WATER.includes(this.biomeAt(x, y)); }
+  /** Nearest adjacent water biome (4-neighbour), if any. */
+  adjacentWater(x: number, y: number): BiomeId | null {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const b = this.biomeAt(x + dx, y + dy); if (b === 'ocean' || b === 'lake' || b === 'river') return b; }
+    return null;
+  }
+  regionLevel(x: number, y: number): number {
+    const dist = Math.hypot(x - this.start.x, y - this.start.y);
+    const n = (fbm(this.seed + 77, x / 60, y / 60, 2) - 0.5) * 3;
+    return Math.max(1, Math.min(20, Math.round(1 + dist / 45 + n)));
+  }
+
+  // ----- structures -----
+  structureAtCell(gx: number, gy: number): Structure | null {
+    const k = `${gx},${gy}`; if (this.cellCache.has(k)) return this.cellCache.get(k)!;
+    const f = this.forced.get(k); if (f) { this.cellCache.set(k, f); return f; }
+    const rng = rngAt(this.seed + 31337, gx, gy); let out: Structure | null = null;
+    if (rng.chance(0.55)) {
+      for (let tries = 0; tries < 6 && !out; tries++) {
+        const x = gx * CELL + rng.int(1, CELL - 2), y = gy * CELL + rng.int(1, CELL - 2); const b = this.biomeAt(x, y);
+        if (WATER.includes(b)) continue;
+        const defs = Object.values(this.content.structures).filter((s) => s.biomes.includes(b));
+        if (!defs.length) continue;
+        const def = rng.weighted(defs, (s) => s.weight);
+        out = this.makeStructure(def, x, y, rng);
+      }
+    }
+    this.cellCache.set(k, out); return out;
+  }
+  private makeStructure(def: StructureDef, x: number, y: number, rng: Rng): Structure {
+    const A = this.content.names.placeA, B = this.content.names.placeB;
+    let name = `${rng.pick(A)}${rng.pick(B)}`;
+    if (def.kind === 'site') name = { ruin: `Ruins of ${name}`, dungeon: `${name} Deeps`, lair: `${rng.pick(A)} ${rng.pick(['Den', 'Nest', 'Burrow', 'Hollow', 'Warren'])}`, oddity: `The ${rng.pick(['Whispering', 'Weeping', 'Standing', 'Hollow', 'Glass', 'Sleeping'])} ${rng.pick(['Stones', 'Tree', 'Pool', 'Obelisk', 'Statue', 'Well'])}`, camp: `${name} Camp` }[def.id] ?? name;
+    if (def.kind === 'haven') name = `${name} Haven`;
+    const lvl = this.regionLevel(x, y);
+    return { key: `${x},${y}`, def, type: def.id, x, y, name, level: Math.max(1, lvl + (def.id === 'dungeon' ? 2 : def.id === 'lair' ? 1 : 0)), seed: hash3(this.seed, x, y, 99) };
+  }
+  structureAt(x: number, y: number): Structure | null {
+    const s = this.structureAtCell(Math.floor(x / CELL), Math.floor(y / CELL));
+    return s && s.x === x && s.y === y ? s : null;
+  }
+  structuresNear(x: number, y: number, r: number): Structure[] {
+    const out: Structure[] = [];
+    for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gy = Math.floor((y - r) / CELL); gy <= Math.floor((y + r) / CELL); gy++) {
+      const s = this.structureAtCell(gx, gy); if (s && Math.hypot(s.x - x, s.y - y) <= r) out.push(s);
+    }
+    return out;
+  }
+  state(s: Structure): SiteState { return (this.siteState[s.key] ??= {}); }
+  structureByKey(key: string): Structure | null { const [x, y] = key.split(',').map(Number); return this.structureAt(x, y); }
+  tile(x: number, y: number): Tile { return { biome: this.biomeAt(x, y), elev: this.elevAt(x, y), structure: this.structureAt(x, y) ?? undefined }; }
+
+  // ----- start location -----
+  private findStart() {
+    const village = this.content.structures['village'];
+    for (let r = 0; r < 120; r += 2) {
+      for (let a = 0; a < Math.max(1, r * 2); a++) {
+        const th = (a / Math.max(1, r * 2)) * Math.PI * 2; const x = Math.round(Math.cos(th) * r), y = Math.round(Math.sin(th) * r);
+        const b = this.biomeAt(x, y); if (b !== 'plains' && b !== 'forest') continue;
+        if (this.landmassSize(x, y, 1800) < 1800) continue;
+        const rng = rngAt(this.seed, x, y, 5); const st = this.makeStructure(village, x, y, rng); st.name = `${rng.pick(this.content.names.placeA)}${rng.pick(this.content.names.placeB)}`; st.level = 1;
+        this.forced.set(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`, st); this.cellCache.delete(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`);
+        this.start = { x, y }; return;
+      }
+    }
+  }
+  landmassSize(x: number, y: number, cap: number): number {
+    const seen = new Set<string>([`${x},${y}`]); const q: [number, number][] = [[x, y]];
+    while (q.length && seen.size < cap) {
+      const [cx, cy] = q.shift()!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy, k = `${nx},${ny}`; if (!seen.has(k) && this.passable(nx, ny) && Math.abs(nx - x) < 90 && Math.abs(ny - y) < 90) { seen.add(k); q.push([nx, ny]); } }
+    }
+    return seen.size;
+  }
+
+  // ----- fog of war -----
+  private expChunk(cx: number, cy: number) { const k = `${cx},${cy}`; let e = this.explored.get(k); if (!e) { e = new Uint8Array(CHUNK * CHUNK); this.explored.set(k, e); } return e; }
+  isExplored(x: number, y: number) { const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK); const e = this.explored.get(`${cx},${cy}`); return !!e && e[(y - cy * CHUNK) * CHUNK + (x - cx * CHUNK)] === 1; }
+  reveal(x: number, y: number, r: number): number {
+    let n = 0;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (i * i + j * j > r * r + r) continue;
+      const tx = x + i, ty = y + j, cx = Math.floor(tx / CHUNK), cy = Math.floor(ty / CHUNK); const e = this.expChunk(cx, cy); const idx = (ty - cy * CHUNK) * CHUNK + (tx - cx * CHUNK);
+      if (!e[idx]) { e[idx] = 1; n++; }
+    }
+    return n;
+  }
+  exploredCount() { let n = 0; for (const e of this.explored.values()) for (let i = 0; i < e.length; i++) n += e[i]; return n; }
+  serializeFog(): Record<string, string> { const out: Record<string, string> = {}; for (const [k, v] of this.explored) { let s = ''; for (let i = 0; i < v.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b |= v[i + j] << j; s += String.fromCharCode(b); } out[k] = btoa(s); } return out; }
+  loadFog(o: Record<string, string>) { this.explored.clear(); for (const [k, s] of Object.entries(o)) { const raw = atob(s); const v = new Uint8Array(CHUNK * CHUNK); for (let i = 0; i < raw.length; i++) for (let j = 0; j < 8; j++) v[i * 8 + j] = (raw.charCodeAt(i) >> j) & 1; this.explored.set(k, v); } }
+
+  // ----- encounters -----
+  monsterPool(x: number, y: number, level: number): Monster[] {
+    const b = this.biomeAt(x, y); const aw = this.adjacentWater(x, y);
+    const all = Object.values(this.content.monsters).filter((m) => {
+      if (m.habitat === 'water') return b !== 'desert' && (m.biomes.includes(b) || (aw !== null && m.biomes.includes(aw)));
+      return m.biomes.includes(b);
+    });
+    let pool = all.filter((m) => m.level >= level - 2 && m.level <= level + 1);
+    if (!pool.length) pool = all.filter((m) => Math.abs(m.level - level) <= 4);
+    return pool.length ? pool : all;
+  }
+}
+export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, stretch = 0): Monster[] {
+  const lvl = Math.max(1, Math.round((world.regionLevel(x, y) + partyLevel) / 2) + stretch);
+  const pool = world.monsterPool(x, y, lvl); if (!pool.length) return [];
+  const m = rng.weighted(pool, (q) => 1 / (1 + Math.abs(q.level - lvl)));
+  let n = m.tags.includes('pack') || m.tags.includes('swarm') ? rng.int(2, 2 + partySize) : m.level >= lvl + 1 ? 1 : rng.int(1, Math.max(1, Math.ceil(partySize / 2)));
+  if (m.tags.includes('boss')) n = 1;
+  // scale up weak creatures for larger parties; limit total
+  const foes: Monster[] = []; for (let i = 0; i < Math.min(n, 8); i++) foes.push(m);
+  if (m.tags.includes('pack') && rng.chance(0.4)) { const leaders = pool.filter((q) => q.tags.includes('leader') && q.genotype === m.genotype); if (leaders.length && partyLevel >= 3) foes[0] = rng.pick(leaders); }
+  return foes;
+}

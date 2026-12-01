@@ -1,0 +1,169 @@
+[
+ {
+  "id": "village",
+  "name": "Village",
+  "kind": "settlement",
+  "tier": 1,
+  "services": [
+   "tavern",
+   "vendor",
+   "board"
+  ],
+  "biomes": [
+   "plains",
+   "forest",
+   "tundra",
+   "mountain",
+   "swamp"
+  ],
+  "weight": 10,
+  "color": "#c89b5a"
+ },
+ {
+  "id": "town",
+  "name": "Town",
+  "kind": "settlement",
+  "tier": 2,
+  "services": [
+   "tavern",
+   "vendor",
+   "board",
+   "trainer",
+   "recruit",
+   "guild"
+  ],
+  "biomes": [
+   "plains",
+   "forest",
+   "river",
+   "tundra"
+  ],
+  "weight": 4,
+  "color": "#d8b070"
+ },
+ {
+  "id": "city",
+  "name": "City",
+  "kind": "settlement",
+  "tier": 3,
+  "services": [
+   "tavern",
+   "vendor",
+   "board",
+   "trainer",
+   "recruit",
+   "guild",
+   "smith"
+  ],
+  "biomes": [
+   "plains",
+   "river"
+  ],
+  "weight": 1.2,
+  "color": "#e0c890"
+ },
+ {
+  "id": "haven",
+  "name": "Safe Haven",
+  "kind": "haven",
+  "tier": 1,
+  "services": [
+   "rest",
+   "trainer"
+  ],
+  "biomes": [
+   "forest",
+   "mountain",
+   "swamp",
+   "plains",
+   "tundra"
+  ],
+  "weight": 2,
+  "color": "#8fd09a"
+ },
+ {
+  "id": "ruin",
+  "name": "Ancient Ruin",
+  "kind": "site",
+  "tier": 2,
+  "services": [],
+  "biomes": [
+   "plains",
+   "forest",
+   "desert",
+   "tundra",
+   "mountain",
+   "swamp"
+  ],
+  "weight": 5,
+  "color": "#9a948a"
+ },
+ {
+  "id": "dungeon",
+  "name": "Dungeon",
+  "kind": "site",
+  "tier": 3,
+  "services": [],
+  "biomes": [
+   "mountain",
+   "plains",
+   "forest",
+   "desert",
+   "tundra"
+  ],
+  "weight": 3,
+  "color": "#5a4a6a"
+ },
+ {
+  "id": "lair",
+  "name": "Monster Lair",
+  "kind": "site",
+  "tier": 2,
+  "services": [],
+  "biomes": [
+   "forest",
+   "mountain",
+   "swamp",
+   "desert",
+   "tundra",
+   "plains"
+  ],
+  "weight": 6,
+  "color": "#a04a3a"
+ },
+ {
+  "id": "oddity",
+  "name": "Oddity",
+  "kind": "site",
+  "tier": 1,
+  "services": [],
+  "biomes": [
+   "plains",
+   "forest",
+   "desert",
+   "tundra",
+   "mountain",
+   "swamp"
+  ],
+  "weight": 3,
+  "color": "#c070d0"
+ },
+ {
+  "id": "camp",
+  "name": "Wayfarer Camp",
+  "kind": "site",
+  "tier": 1,
+  "services": [
+   "vendor",
+   "rumor"
+  ],
+  "biomes": [
+   "plains",
+   "forest",
+   "desert",
+   "tundra"
+  ],
+  "weight": 3,
+  "color": "#b88a4a"
+ }
+]

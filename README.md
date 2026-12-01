@@ -1,0 +1,31 @@
+# Darkmaster Tiles
+
+Tile-based exploration RPG on the Open00 System (the rules engine behind Against the Darkmaster). Procedural, endless, seed-based world with fog of war.
+
+## Run the playtest launcher (web)
+```
+npm install
+npm run dev            # serves http://localhost:5173
+npm run typecheck
+npm run validate-content
+npm run smoke          # headless engine playthrough: chargen, battles, exploration, quest chain, save/load
+```
+On the title screen tick **Playtest tools** for quick-start parties at any level, a dev panel (backtick in the world view: teleport, reveal, spawn fights,
+balance simulator, hook report, JSON dumps) and save import/export.
+
+## Standalone app (Windows / macOS)
+Electron wraps the same build: `npm run electron` (run locally), `npm run dist:win`, `npm run dist:mac` (electron-builder).
+Build each installer on its own OS (or CI runner); macOS DMGs need macOS. These installers have NOT been built or tested yet.
+
+## Layout
+- `content/` data packs (see `content/README.md`): kins, cultures, vocations, bestiary, spells, items, structures, quest templates.
+- `src/rules/` dice, characters, items, combat, spells. `src/world/` terrain, structures, fog, encounters. `src/quests/` hooks. `src/game/` orchestration, save/load.
+- `src/render/` procedural tiles and sprites. `src/ui/` screens. `tools/` validators, SRD importer, simulators.
+- `docs/ADVENTURE_HOOKS.md` hook schema and generation.
+
+## Known simplifications
+- Attack/critical tables, the skill-rank curve and a flat +4 HP per level are authored, since the SRD does not publish numeric tables for them.
+- Combat is one action per turn on a grid, not the SRD's nine-phase round. 10 of 38 spell lores exist. Encumbrance, mounts and ships are not modeled.
+- Ocean and lakes are impassable (no boats yet); rivers can be forded.
+
+Darkmaster Tiles is an independent production and is not affiliated with Open Ended Games, Inc. It is published under the Powered by Open00 Third Party License. Powered by Open00 is a Open Ended Games, Inc copyright.
