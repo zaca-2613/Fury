@@ -7,6 +7,8 @@ import { h, modal, rerender, bar, sign, toast, type ModalHandle } from './dom';
 import { charSprite } from '../render/sprites';
 import { questDifficultyLabel, type Quest } from '../quests/quests';
 import { STAT_IDS } from '../content/types';
+import { itemLines, itemSummary, equipDelta } from '../rules/describe';
+import { spellUse } from '../rules/spellinfo';
 
 export const spriteEl = (game: Game, id: string, px = 44) => {
   const c = game.party.members.find((m) => m.id === id)!; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.style.cssText = `width:${px}px;height:${px}px;image-rendering:pixelated;background:#0c0c12;border-radius:6px`;
@@ -32,8 +34,8 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
         const opts = game.party.inventory.filter((i) => slotsFor(game.content, i).includes(slot));
         return h('div', { class: 'card', style: { padding: '4px 8px' } }, h('div', { class: 'row' }, h('span', { class: 'dim small', style: { width: '66px' } }, SLOT_LABEL[slot]), h('b', { class: 'grow small' }, blocked ? '(two-handed weapon)' : cur ? cur.name : '—'),
           cur ? h('button', { class: 'small', onclick: () => { unequipSlot(c, game.party, slot); done(); } }, '✕') : null,
-          !blocked && opts.length ? h('select', { style: { width: '104px' }, onchange: (e: Event) => { const it = opts.find((o) => o.uid === (e.target as HTMLSelectElement).value); if (it) { const err = equipItem(game.content, c, game.party, it, slot); if (err) toast(err); done(); } } }, h('option', { value: '' }, 'Equip…'), opts.map((o) => h('option', { value: o.uid }, `${o.name}${modText(o) ? ' (' + modText(o) + ')' : ''}`))) : null),
-          cur && modText(cur) ? h('div', { class: 'small green' }, modText(cur)) : null);
+          !blocked && opts.length ? h('select', { style: { width: '104px' }, onchange: (e: Event) => { const it = opts.find((o) => o.uid === (e.target as HTMLSelectElement).value); if (it) { const err = equipItem(game.content, c, game.party, it, slot); if (err) toast(err); done(); } } }, h('option', { value: '' }, 'Equip…'), opts.map((o) => h('option', { value: o.uid }, `${o.name} (${itemSummary(game.content, o)})`))) : null),
+          cur ? h('div', { class: 'small green', title: itemLines(game.content, cur).join('\n') }, itemSummary(game.content, cur) || 'plain') : null);
       };
       const per = skillBonus(c, 'perception', game.content) - dv.percPenalty, ste = skillBonus(c, 'stealth', game.content) - dv.movePenalty, nat = skillBonus(c, 'nature', game.content);
       body = h('div', { class: 'grid g2' },
@@ -49,8 +51,8 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
     } else {
       const sp = knownSpells(c, game.content).map((id) => game.content.spells[id]);
       body = h('div', { class: 'col' }, voc.magic ? null : h('div', { class: 'dim' }, `${voc.name}s do not cast spells.`), ...sp.map((s) => {
-        const usable = ['heal', 'cure', 'revive', 'utility'].includes(s.effect.kind) && s.weave <= c.level;
-        return h('div', { class: 'card row' }, h('b', null, s.name), h('span', { class: 'dim small' }, `${game.content.lores[s.lore].name} W${s.weave} • ${s.mp} MP${s.weave > c.level ? ' • needs level ' + s.weave : ''}`), h('span', { class: 'grow small dim' }, s.desc),
+        const use = spellUse(s); const usable = use.map && s.weave <= c.level;
+        return h('div', { class: 'card row' }, h('b', null, s.name), h('span', { class: 'dim small' }, `${game.content.lores[s.lore].name} W${s.weave} • ${s.mp} MP • ${use.combat ? '⚔ battle ' : ''}${use.map ? '🗺 map' : ''}${s.weave > c.level ? ' • needs level ' + s.weave : ''}`), h('span', { class: 'grow small dim' }, s.desc),
           usable ? h('button', { class: 'small', onclick: () => { const tgt = s.target === 'ally' ? game.party.members.find((p) => p.id === sel) : undefined; toast(game.castOnMap(c, s.id, tgt)); done(); } }, 'Cast on map') : null);
       }));
     }
@@ -60,19 +62,26 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
 }
 
 export function packSheet(game: Game, onChange: () => void): ModalHandle {
-  const m = modal('Pack', () => h('div', { class: 'col' }, h('div', { class: 'row' }, h('b', { class: 'gold' }, `${game.party.gold} gold`), h('span', null, `${game.party.rations} rations`), h('span', { class: 'dim' }, `Wealth level ${game.party.wl}`)),
-    h('table', null, h('tr', null, h('th', null, 'Item'), h('th', null, 'Slot'), h('th', null, 'Mods'), h('th', null, 'Value')), game.party.inventory.map((it) => h('tr', null, h('td', null, itemLabel(it)), h('td', { class: 'dim' }, it.slot ?? it.kind), h('td', { class: 'small green' }, modText(it)), h('td', null, `${it.value}g`)))),
-    game.party.inventory.length ? null : h('div', { class: 'dim' }, 'Your pack is empty.')), [{ label: 'Close', onClick: onChange }]); return m;
+  let who = game.party.members[0].id;
+  const m = modal('Pack', () => {
+    const c = game.party.members.find((x) => x.id === who) ?? game.party.members[0];
+    return h('div', { class: 'col' }, h('div', { class: 'row' }, h('b', { class: 'gold' }, `${game.party.gold} gold`), h('span', null, `${game.party.rations} rations`), h('span', { class: 'dim' }, `Wealth level ${game.party.wl}`), h('span', { class: 'grow' }),
+      h('label', { class: 'row small' }, 'Show effect if worn by ', h('select', { onchange: (e: Event) => { who = (e.target as HTMLSelectElement).value; rerender(m); } }, game.party.members.map((p) => h('option', { value: p.id, selected: p.id === c.id }, p.name))))),
+      h('table', null, h('tr', null, h('th', null, 'Item'), h('th', null, 'What it does'), h('th', null, `If ${c.name} wears it`), h('th', null, 'Value')),
+        game.party.inventory.map((it) => { const d = equipDelta(game.content, c, it); return h('tr', null, h('td', null, h('b', null, itemLabel(it)), h('div', { class: 'small dim' }, it.slot ?? it.kind)), h('td', { class: 'small' }, itemLines(game.content, it).map((l) => h('div', null, l))),
+          h('td', { class: 'small' }, d ? (d.lines.length ? d.lines.map((l) => h('span', { class: l.good ? 'green' : 'red', style: { display: 'block' } }, l.text)) : h('span', { class: 'dim' }, 'no change')) : h('span', { class: 'dim' }, it.kind === 'consumable' ? 'use from the Party sheet or in battle' : '')), h('td', null, `${it.value}g`)); })),
+      game.party.inventory.length ? null : h('div', { class: 'dim' }, 'Your pack is empty.'));
+  }, [{ label: 'Close', onClick: onChange }]); return m;
 }
 
 export function questLine(game: Game, q: Quest) { return h('span', null, h('b', null, q.title), ' ', h('span', { class: 'tag ' + questDifficultyLabel(q, game.partyLevel).toLowerCase() }, `${questDifficultyLabel(q, game.partyLevel)} L${q.level}`), q.stages.length > 1 ? h('span', { class: 'tag' }, `${q.stages.length}-part`) : null); }
 
 export function journal(game: Game, onChange: () => void): ModalHandle {
   const m = modal('Quest journal', () => {
-    const act = game.quests.filter((q) => q.state === 'active' || q.state === 'ready'); const done = game.quests.filter((q) => q.state === 'done');
+    const act = game.questsByDistance(); const done = game.quests.filter((q) => q.state === 'done');
     return h('div', { class: 'col' }, act.length ? null : h('div', { class: 'dim' }, 'No active quests. Visit a quest board, the Adventure Guild, or a tavern. Wanderers on the road also have work.'),
-      ...act.map((q) => h('div', { class: 'card col' }, h('div', { class: 'row' }, questLine(game, q), h('span', { class: 'grow' }), q.state === 'ready' ? h('span', { class: 'green' }, `Ready: return to ${q.originName}`) : null, h('button', { class: 'small danger', onclick: () => { game.abandon(q); onChange(); rerender(m); } }, 'Abandon')),
-        h('div', { class: 'small dim' }, `From ${q.giver} of ${q.originName}. ${q.summary}`), h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g, ${q.rewards.xp} XP, treasure TV${q.rewards.tv}`),
+      ...act.map((q) => h('div', { class: 'card col' }, h('div', { class: 'row' }, questLine(game, q), h('span', { class: 'grow' }), q.state === 'ready' ? h('span', { class: 'green' }, `Ready to turn in. ${game.questDistance(q).text}`) : h('span', { class: 'small dim' }, `${game.questDistance(q).dist} tiles away`), h('button', { class: 'small danger', onclick: () => { game.abandon(q); onChange(); rerender(m); } }, 'Abandon')),
+        h('div', { class: 'small dim' }, `From ${q.giver} of ${q.originName}. ${q.summary}`), q.state === 'active' ? h('div', { class: 'small blue' }, `📍 ${game.questDistance(q).text}`) : null, h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g, ${q.rewards.xp} XP, treasure TV${q.rewards.tv}`),
         ...q.stages.map((s, i) => { const dx = s.x - game.pos.x, dy = s.y - game.pos.y; const dist = Math.round(Math.hypot(dx, dy)); const dir = `${dy < -dist / 3 ? 'N' : dy > dist / 3 ? 'S' : ''}${dx < -dist / 3 ? 'W' : dx > dist / 3 ? 'E' : ''}`;
           return h('div', { class: 'small', style: { opacity: s.done ? '.5' : '1' } }, `${s.done ? '✔' : i === q.stage ? '▶' : '·'} ${s.discovered || s.done ? s.text : '??? (find the next clue)'}${i === q.stage && s.discovered && !s.done ? `  — ${s.siteName} (${dist} tiles ${dir || 'here'}${game.world.walkable(game.pos, s) === false ? ', across water: ferry or port' : ''})` : ''}`); }))),
       done.length ? h('h3', null, 'Completed') : null, ...done.map((q) => h('div', { class: 'small dim' }, `✔ ${q.title}`)));

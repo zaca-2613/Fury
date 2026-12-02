@@ -15,7 +15,9 @@
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
     "encounters": "tsx tools/encounter-report.ts",
-    "balance": "tsx tools/balance.ts"
+    "balance": "tsx tools/balance.ts",
+    "progression": "tsx tools/progression.ts",
+    "spells": "tsx tools/spell-report.ts"
   },
   "build": {
     "appId": "dev.darkmaster.tiles",

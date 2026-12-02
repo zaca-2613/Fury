@@ -3,8 +3,11 @@ import { Rng, hash3, hashString, live } from '../core/rng';
 import type { Character, Item, Party } from '../rules/types';
 import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure, type DockRoute } from '../world/world';
 import { offset, walkDays, fmtDays } from './geo';
+import { spellUse } from '../rules/spellinfo';
 import { createCharacter, finalizeCharacter, autoDevelop, grantXp, derive, skillBonus, assignByPriority, rollStatArray, knownSpells, forbiddenVocations } from '../rules/character';
-import { addToInventory, applyTreasureToWL, equipItem, makeConsumable, makeGear, migrateEquip, randomItem, rollTreasure, startingKit, tvForLevel } from '../rules/items';
+import { addToInventory, applyTreasureToWL, equipItem, lootPlan, makeConsumable, makeGear, migrateEquip, randomItem, rollTreasure, startingKit, tvForLevel, gearTier } from '../rules/items';
+import { challenge } from '../rules/challenge';
+import { itemLine } from '../rules/describe';
 import { detectDistance, describeThreat, evadeChance, partyPerception, partyStealth, type Threat } from './detect';
 import { Battle } from '../rules/combat';
 import { d, openEnded, resolution } from '../rules/dice';
@@ -33,7 +36,7 @@ export class Game {
   world: World; party: Party = { members: [], gold: 0, inventory: [], rations: 0, wl: 0 };
   pos = { x: 0, y: 0 }; day = 0; steps = 0; quests: Quest[] = []; log: string[] = []; recruited = new Set<string>(); flags: Record<string, boolean> = {};
   hookCache: Record<string, { week: number; level: number; size: number; hooks: Quest[] }> = {};
-  rumors: Quest[] = []; idc = 1; rng: Rng; vision = 4; forageBoost = { day: -1, value: 0 };
+  rumors: Quest[] = []; lightUntil = -1; idc = 1; rng: Rng; vision = 4; forageBoost = { day: -1, value: 0 };
   constructor(public content: Content, public seedText: string) {
     this.rng = new Rng(hashString(seedText) ^ 0xabcdef);
     this.world = new World(hashString(seedText), content);
@@ -85,7 +88,7 @@ export class Game {
     const nx = this.pos.x + dx, ny = this.pos.y + dy;
     if (!this.world.passable(nx, ny)) return { moved: false, blocked: `${this.world.biomeAt(nx, ny) === 'ocean' ? 'The sea' : 'The lake'} blocks the way.` };
     const b = this.world.biomeAt(nx, ny); this.pos = { x: nx, y: ny }; this.steps++;
-    const before = Math.floor(this.day); this.day += daysPerTile(b) * (dx && dy ? 1.41 : 1);
+    const before = Math.floor(this.day); this.day += daysPerTile(b) * (dx && dy ? 1.41 : 1); this.purgeBuffs();
     const vis = this.vision + (b === 'mountain' ? 2 : 0) + (this.world.elevAt(nx, ny) > 0.62 ? 1 : 0);
     this.world.reveal(nx, ny, vis);
     let starving = false;
@@ -99,9 +102,11 @@ export class Game {
   }
   /** Advance the clock; each midnight crossed costs a day's food. Returns true if the party went hungry. */
   advanceTime(days: number): boolean {
-    const before = Math.floor(this.day); this.day += days; let hungry = false;
+    const before = Math.floor(this.day); this.day += days; let hungry = false; this.purgeBuffs();
     for (let d = before; d < Math.floor(this.day); d++) hungry = this.dailyUpkeep() || hungry; return hungry;
   }
+  /** Remove expired map-spell buffs. */
+  purgeBuffs() { for (const m of this.party.members) if (m.buffs) { m.buffs = m.buffs.filter((b) => b.until > this.day); if (!m.buffs.length) delete m.buffs; } }
   /** One day passes: every living member eats one ration. Shortfalls trigger an automatic (rushed) forage, then hunger. */
   dailyUpkeep(): boolean {
     const alive = this.party.members.filter((m) => m.alive); if (!alive.length) return false;
@@ -152,7 +157,7 @@ export class Game {
         const q = origin && generateHook(this.world, this.content, this.rng, origin, this.partyLevel, this.partySize, 'encounter', { stretch: this.rng.chance(0.25), idSalt: 'e' + this.steps });
         if (q) { const npc = `${this.rng.pick(this.content.names.first.default)} the ${this.rng.pick(['Wanderer', 'Peddler', 'Pilgrim', 'Scout', 'Hedge-knight', 'Drover'])}`; return { kind: 'npc', quest: q, npc, text: `${npc} flags you down on the road, looking worried.` }; }
       } else if (r < 0.95) return { kind: 'merchant', text: 'A traveling peddler offers wares.', stock: this.stockFor(this.rng, 1, 5) };
-      else { const tv = tvForLevel(this.content, this.partyLevel, this.rng); const t = rollTreasure(this.content, this.rng, Math.max(1, tv - 1)); return { kind: 'cache', text: 'You stumble on a forgotten cache.', gold: t.gold, items: t.items }; }
+      else { const tv = tvForLevel(this.content, this.partyLevel, this.rng); const t = rollTreasure(this.content, this.rng, Math.max(1, tv - 1), { party: this.party, plan: { tier: gearTier(this.partyLevel), rolls: 2, chance: 0.6, guaranteed: 0, genotypes: [] } }); return { kind: 'cache', text: 'You stumble on a forgotten cache.', gold: t.gold, items: t.items }; }
     }
     const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
     return this.monsterEncounter(pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels }), this.world.biomeAt(x, y), night);
@@ -161,7 +166,7 @@ export class Game {
   monsterEncounter(foes: Monster[], biome: import('../content/types').BiomeId, night = false): Extract<Encounter, { kind: 'monster' }> {
     const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
     const per = partyPerception(this.party, this.content), ste = partyStealth(this.party, this.content);
-    const dist = detectDistance(biome, per, foes, this.rng, night); const threat = describeThreat(foes, levels, per);
+    const dist = detectDistance(biome, per, foes, this.rng, night && !(this.flags.light && this.lightUntil > this.day)); const threat = describeThreat(foes, levels, per);
     return { kind: 'monster', foes, dist, perception: per, stealth: ste, evade: evadeChance(dist, ste, foes), threat, spotted: true,
       text: foes.length ? `${night ? 'In the dark, you' : 'You'} notice something ${dist} m away.` : 'The road is quiet.' };
   }
@@ -183,12 +188,19 @@ export class Game {
     }
     return { ok: true, text: `You arrive at ${r.dock.name} after ${fmtDays(q.days)}.${encounter ? ' Something stirs in the water as you land…' : ''}`, encounter };
   }
-  /** How far away a quest's current objective is, in plain words, and whether water lies in the way. */
+  /** Where a quest wants you to go next: the current objective, or the quest-giver once it is ready to turn in. */
+  questTarget(q: Quest): { x: number; y: number; name: string; returning: boolean } {
+    if (q.state === 'ready') return { x: q.originX, y: q.originY, name: q.originName, returning: true };
+    const st = q.stages[Math.min(q.stage, q.stages.length - 1)]; return { x: st.x, y: st.y, name: st.siteName ?? 'objective', returning: false };
+  }
+  /** How far away a quest's next destination is, in plain words, and whether water lies in the way. */
   questDistance(q: Quest, from: { x: number; y: number } = this.pos): { text: string; dist: number; byWater: boolean } {
-    const st = q.stages[Math.min(q.stage, q.stages.length - 1)]; const o = offset(from, st); const walk = this.world.walkable(from, st);
-    const text = `${st.siteName}: ${o.dist} tiles ${o.dir}, ${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; across water: take a ferry or port' : ''}`;
+    const t = this.questTarget(q); const o = offset(from, t); const walk = this.world.walkable(from, t);
+    const text = `${t.returning ? 'Return to ' : ''}${t.name}: ${o.dist} tiles ${o.dir}, ${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; across water: take a ferry or port' : ''}`;
     return { text, dist: o.dist, byWater: walk === false };
   }
+  /** Active and ready quests, nearest destination first. */
+  questsByDistance(): Quest[] { return this.activeQuests.map((q) => ({ q, d: this.questDistance(q).dist })).sort((a, b) => a.d - b.d).map((x) => x.q); }
   nearestSettlement(): Structure | null {
     const s = this.world.structuresNear(this.pos.x, this.pos.y, 60).filter((x) => ['village', 'town', 'city'].includes(x.type)).sort((a, b) => Math.hypot(a.x - this.pos.x, a.y - this.pos.y) - Math.hypot(b.x - this.pos.x, b.y - this.pos.y));
     return s[0] ?? null;
@@ -207,9 +219,10 @@ export class Game {
       const rw = b.rewards(); const alive = this.party.members.filter((m) => m.alive); const each = Math.max(1, Math.round(rw.xp / Math.max(1, this.party.members.length)));
       const lvlups: string[] = []; for (const m of alive) if (grantXp(m, each, this.content)) lvlups.push(`${m.name} reaches level ${m.level}!`);
       msgs.push(`Victory! ${each} XP each.`, ...lvlups);
-      const t = rollTreasure(this.content, this.rng, Math.max(1, Math.min(5, rw.tv)), { genotypes: [...new Set(rw.foes.map((f) => f.genotype))] });
+      const ratio = challenge(rw.foes, this.party.members.map((m) => m.level)).ratio; const plan = lootPlan(this.content, rw.foes, ratio);
+      const t = rollTreasure(this.content, this.rng, Math.max(1, Math.min(5, rw.tv)), { party: this.party, plan });
       this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it);
-      if (t.gold || t.items.length) msgs.push(`Loot: ${t.gold ? t.gold + ' gold' : ''}${t.items.length ? (t.gold ? ', ' : '') + t.items.map((i) => i.name).join(', ') : ''}.`);
+      if (t.gold || t.items.length) msgs.push(`Loot: ${t.gold ? t.gold + ' gold' : ''}${t.items.length ? (t.gold ? ', ' : '') + t.items.map((i) => itemLine(this.content, i)).join('; ') : ''}.`);
       applyTreasureToWL(this.party, Math.min(t.tv || 1, 5));
       if (quest) msgs.push(...this.completeStage(quest.q));
     }
@@ -245,8 +258,8 @@ export class Game {
     q.state = 'done'; this.party.gold += q.rewards.gold; const alive = this.party.members.filter((m) => m.alive); const each = Math.max(1, Math.round(q.rewards.xp / Math.max(1, this.party.members.length)));
     const out = [`Quest complete: ${q.title}! +${q.rewards.gold} gold, ${each} XP each.`];
     for (const m of alive) if (grantXp(m, each, this.content)) out.push(`${m.name} reaches level ${m.level}!`);
-    const t = rollTreasure(this.content, this.rng, q.rewards.tv); this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it);
-    if (t.items.length) out.push(`Bonus: ${t.items.map((i) => i.name).join(', ')}.`); applyTreasureToWL(this.party, q.rewards.tv);
+    const t = rollTreasure(this.content, this.rng, q.rewards.tv, { party: this.party, plan: { tier: Math.min(5, gearTier(q.level) + (q.tier === 'stretch' ? 1 : 0)), rolls: 1 + q.stages.length, chance: 0.7, guaranteed: 1, genotypes: [] } }); this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it);
+    if (t.items.length) out.push(`Bonus: ${t.items.map((i) => itemLine(this.content, i)).join('; ')}.`); applyTreasureToWL(this.party, q.rewards.tv);
     this.party.inventory = this.party.inventory.filter((i) => !(i.kind === 'quest')); return out;
   }
   claimQuests(s: Structure): string[] { const out: string[] = []; for (const q of this.quests) if (q.state === 'ready' && q.originKey === s.key) out.push(...this.payQuest(q)); return out; }
@@ -282,7 +295,7 @@ export class Game {
     const out: Item[] = []; const lvl = this.partyLevel;
     for (const id of ['ration', 'healing_herb', 'healing_draught', 'antidote', 'torch']) out.push(makeConsumable(this.content, rng, id, 99));
     if (tier >= 2) out.push(makeConsumable(this.content, rng, 'greater_draught', 9), makeConsumable(this.content, rng, 'mana_tonic', 9));
-    for (let i = 0; i < n; i++) out.push(randomItem(this.content, rng, Math.min(5, Math.max(1, tier + Math.floor(lvl / 4) + (rng.chance(0.2) ? 1 : 0)))));
+    for (let i = 0; i < n; i++) out.push(randomItem(this.content, rng, Math.min(5, Math.max(1, gearTier(lvl) + tier - 2 + (rng.chance(0.2) ? 1 : 0))), undefined, [], { party: this.party }));
     return out;
   }
   vendorStock(s: Structure): Item[] { return this.stockFor(new Rng(hash3(this.world.seed, s.x, s.y, 777 + this.week)), s.def.tier, 4 + s.def.tier * 2); }
@@ -319,23 +332,37 @@ export class Game {
   }
 
   // ---------- map spells ----------
+  /** Cast a spell outside battle. Healing works as in battle; skill buffs last half a day; detections reveal the map or mark places. */
+  static MAP_BUFF_DAYS = 0.5;
   castOnMap(caster: Character, spellId: string, target?: Character): string {
-    const sp = this.content.spells[spellId]; const dv = derive(caster, this.content);
+    const sp = this.content.spells[spellId];
     if (!sp || caster.mp < sp.mp) return 'Not enough magic points.'; if (!knownSpells(caster, this.content).includes(spellId) || sp.weave > caster.level) return 'You do not know that spell.';
-    const e = sp.effect; const t = target ?? caster;
-    if (e.kind === 'heal') { caster.mp -= sp.mp; const n = Math.round(e.dice[0] * (e.dice[1] / 2 + 0.5)) + caster.level; const tg = sp.target === 'allies' ? this.party.members.filter((m) => m.alive) : [t]; for (const m of tg) m.hp = Math.min(derive(m, this.content).hpMax, m.hp + n); return `${sp.name} heals ${n}.`; }
+    if (!spellUse(sp).map) return 'That spell is only useful in battle.';
+    const e = sp.effect; const t = target ?? caster; const alive = this.party.members.filter((m) => m.alive);
+    if (e.kind === 'heal') { caster.mp -= sp.mp; const n = Math.round(e.dice[0] * (e.dice[1] / 2 + 0.5)) + caster.level; const tg = sp.target === 'allies' ? alive : [t]; for (const m of tg) m.hp = Math.min(derive(m, this.content).hpMax, m.hp + n); return `${sp.name} heals ${n}${tg.length > 1 ? ' each' : ''}.`; }
     if (e.kind === 'cure') { caster.mp -= sp.mp; return `${sp.name} cleanses ailments.`; }
     if (e.kind === 'revive') { if (t.alive) return 'Target is not dead.'; caster.mp -= sp.mp; t.alive = true; t.hp = Math.ceil(derive(t, this.content).hpMax * e.hpPct / 100); return `${t.name} returns to life.`; }
-    if (e.kind === 'utility') {
-      caster.mp -= sp.mp;
-      if (e.tag === 'reveal') { const n = this.world.reveal(this.pos.x, this.pos.y, e.value); return `${sp.name} reveals ${n} tiles.`; }
-      if (e.tag === 'reveal_structures') { const ss = this.world.structuresNear(this.pos.x, this.pos.y, e.value); for (const s of ss) this.world.reveal(s.x, s.y, 2); return `${sp.name} marks ${ss.length} places nearby.`; }
-      if (e.tag === 'detect_hooks') { const o = this.nearestSettlement(); const q = o && generateHook(this.world, this.content, this.rng, o, this.partyLevel, this.partySize, 'tavern', { idSalt: 'd' + this.steps }); if (q) { this.rumors.push(q); return `You glean a rumor: ${q.title}.`; } return 'Nothing stirs.'; }
-      if (e.tag === 'forage') { this.forageBoost = { day: Math.floor(this.day), value: e.value }; return `${sp.name}: foraging is easier today (+${e.value}).`; }
-      if (e.tag === 'detect_life' || e.tag === 'detect_magic' || e.tag === 'find_traps') return `${sp.name}: you sense nothing dangerous within ${e.value * 5} steps.`;
-      return `${sp.name} shines.`;
+    if (e.kind === 'buff') { // skill buffs
+      caster.mp -= sp.mp; const tg = sp.target === 'allies' ? alive : sp.target === 'self' ? [caster] : [t];
+      for (const m of tg) { m.buffs = (m.buffs ?? []).filter((b) => b.source !== sp.name); m.buffs.push({ stat: e.stat, amount: e.amount, until: this.day + Game.MAP_BUFF_DAYS, source: sp.name }); }
+      return `${sp.name}: ${e.amount > 0 ? '+' : ''}${e.amount} ${e.stat.replace('skill:', '')} for ${tg.length > 1 ? 'the party' : tg[0].name} until midday.`;
     }
-    void dv; return 'That spell is only useful in battle.';
+    if (e.kind === 'utility') {
+      caster.mp -= sp.mp; const p = this.pos;
+      const mark = (types: string[], r: number, what: string) => { const ss = this.world.structuresNear(p.x, p.y, r).filter((x) => types.includes(x.type)); for (const x of ss) this.world.reveal(x.x, x.y, 2); return ss.length ? `${sp.name} reveals ${ss.length} ${what} within ${r} tiles: ${ss.slice(0, 4).map((x) => x.name).join(', ')}${ss.length > 4 ? '…' : ''}.` : `${sp.name}: no ${what} within ${r} tiles.`; };
+      switch (e.tag) {
+        case 'reveal': { const n = this.world.reveal(p.x, p.y, e.value); return `${sp.name} reveals ${n} tiles.`; }
+        case 'reveal_structures': { const ss = this.world.structuresNear(p.x, p.y, e.value); for (const x of ss) this.world.reveal(x.x, x.y, 2); return `${sp.name} marks ${ss.length} places within ${e.value} tiles.`; }
+        case 'detect_magic': return mark(['oddity', 'ruin', 'dungeon', 'haven'], 16 * e.value, 'places of power');
+        case 'detect_life': return mark(['lair', 'camp', 'village', 'town', 'city', 'port', 'ferry'], 14 * e.value, 'dwellings and lairs');
+        case 'find_traps': for (const m of alive) { m.buffs = (m.buffs ?? []).filter((b) => b.source !== sp.name); m.buffs.push({ stat: 'skill:lockstraps', amount: 30, until: this.day + Game.MAP_BUFF_DAYS, source: sp.name }); } return `${sp.name}: the party spots mechanisms more easily until midday (+30 Locks & Traps).`;
+        case 'light': this.flags.light = true; this.lightUntil = this.day + Game.MAP_BUFF_DAYS; return `${sp.name}: the party sees well in the dark until midday (night encounters are spotted from as far as by day).`;
+        case 'detect_hooks': { const o = this.nearestSettlement(); const q = o && generateHook(this.world, this.content, this.rng, o, this.partyLevel, this.partySize, 'tavern', { idSalt: 'd' + this.steps }); if (q) { this.rumors.push(q); return `You glean a rumor: ${q.title} (${this.questDistance(q).text}).`; } return 'Nothing stirs.'; }
+        case 'forage': this.forageBoost = { day: Math.floor(this.day), value: e.value }; return `${sp.name}: foraging is easier today (+${e.value}).`;
+        default: return `${sp.name} shimmers.`;
+      }
+    }
+    return 'That spell is only useful in battle.';
   }
 
   // ---------- persistence ----------

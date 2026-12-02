@@ -58,7 +58,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 15,
+   "amount": 34,
    "rounds": 5
   },
   "desc": "Bark-like skin turns aside blows."
@@ -74,7 +74,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 20,
+   "amount": 40,
    "rounds": 6
   },
   "desc": "Quick, cunning reflexes make the caster hard to pin."
@@ -122,7 +122,7 @@
   "effect": {
    "kind": "buff",
    "stat": "hp",
-   "amount": 30,
+   "amount": 40,
    "rounds": 8
   },
   "desc": "A bull's vigor bolsters the body with extra hit points."
@@ -138,7 +138,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 30,
+   "amount": 45,
    "rounds": 8
   },
   "desc": "Boar-fury drives every blow harder."
@@ -154,7 +154,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 30,
+   "amount": 40,
    "rounds": 10
   },
   "desc": "The caster flows between forms, nearly impossible to strike."
@@ -170,7 +170,7 @@
   "effect": {
    "kind": "heal",
    "dice": [
-    1,
+    2,
     10
    ],
    "cure": []
@@ -308,7 +308,7 @@
   "effect": {
    "kind": "heal",
    "dice": [
-    5,
+    2,
     10
    ],
    "cure": []
@@ -340,7 +340,7 @@
   "effect": {
    "kind": "condition",
    "cond": "frightened",
-   "rounds": 3
+   "rounds": 5
   },
   "desc": "Soothes an animal so it loses its will to fight."
  },
@@ -370,7 +370,7 @@
   "effect": {
    "kind": "condition",
    "cond": "held",
-   "rounds": 2
+   "rounds": 4
   },
   "desc": "Wild will bends; the creature stands frozen."
  },
@@ -385,7 +385,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 20,
+   "amount": 15,
    "rounds": 5
   },
   "desc": "Primal rage fills an ally."
@@ -401,8 +401,8 @@
   "effect": {
    "kind": "debuff",
    "stat": "cmb",
-   "amount": -25,
-   "rounds": 4
+   "amount": -35,
+   "rounds": 7
   },
   "desc": "The creature's will to fight flags."
  },
@@ -412,14 +412,14 @@
   "weave": 6,
   "name": "Terrify Creature",
   "mp": 6,
-  "target": "enemy",
+  "target": "enemies",
   "save": true,
   "effect": {
    "kind": "condition",
    "cond": "frightened",
-   "rounds": 3
+   "rounds": 5
   },
-  "desc": "A predator's presence fills the target with dread."
+  "desc": "A predator's presence fills nearby foes with dread."
  },
  {
   "id": "masterofanimals_7",
@@ -448,7 +448,7 @@
   "effect": {
    "kind": "condition",
    "cond": "held",
-   "rounds": 4
+   "rounds": 5
   },
   "desc": "Dominates a beast for a few rounds."
  },
@@ -479,7 +479,7 @@
   "effect": {
    "kind": "condition",
    "cond": "held",
-   "rounds": 5
+   "rounds": 3
   },
   "desc": "Every beast in earshot freezes in submission."
  },
@@ -524,7 +524,8 @@
   "effect": {
    "kind": "area",
    "dmgType": "fire",
-   "max": 110
+   "max": 110,
+   "mult": 0.26
   },
   "desc": "A burst of flame that engulfs a cluster of foes."
  },
@@ -570,7 +571,8 @@
   "effect": {
    "kind": "area",
    "dmgType": "fire",
-   "max": 140
+   "max": 140,
+   "mult": 0.51
   },
   "desc": "A rain of fire scours the field."
  },
@@ -600,7 +602,8 @@
   "effect": {
    "kind": "area",
    "dmgType": "fire",
-   "max": 160
+   "max": 160,
+   "mult": 0.53
   },
   "desc": "A column of fire erupts among the foes."
  },
@@ -675,7 +678,7 @@
   "effect": {
    "kind": "condition",
    "cond": "held",
-   "rounds": 2
+   "rounds": 4
   },
   "desc": "Ice locks the target's limbs."
  },
@@ -690,7 +693,8 @@
   "effect": {
    "kind": "area",
    "dmgType": "cold",
-   "max": 120
+   "max": 120,
+   "mult": 0.28
   },
   "desc": "A burst of hail pelts the enemy."
  },
@@ -705,8 +709,8 @@
   "effect": {
    "kind": "debuff",
    "stat": "cmb",
-   "amount": -25,
-   "rounds": 4
+   "amount": -35,
+   "rounds": 7
   },
   "desc": "Cold drains the target's striking power."
  },
@@ -736,7 +740,8 @@
   "effect": {
    "kind": "area",
    "dmgType": "cold",
-   "max": 150
+   "max": 150,
+   "mult": 0.6
   },
   "desc": "A howling blizzard across the field."
  },
@@ -751,7 +756,7 @@
   "effect": {
    "kind": "condition",
    "cond": "held",
-   "rounds": 3
+   "rounds": 5
   },
   "desc": "Entombs a foe in ice."
  },
@@ -796,8 +801,8 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 10,
-   "rounds": 5
+   "amount": 16,
+   "rounds": 6
   },
   "desc": "A small ward turns minor blows."
  },
@@ -828,7 +833,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 15,
+   "amount": 25,
    "rounds": 6
   },
   "desc": "Skin takes on a stony hue."
@@ -876,7 +881,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 25,
+   "amount": 35,
    "rounds": 8
   },
   "desc": "Force surrounds the caster like armor."
@@ -924,7 +929,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 30,
+   "amount": 10,
    "rounds": 8
   },
   "desc": "An aegis of force over every ally."
@@ -940,7 +945,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 40,
+   "amount": 15,
    "rounds": 8
   },
   "desc": "Nearly impenetrable protection."
@@ -1123,7 +1128,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 15,
+   "amount": 22,
    "rounds": 5
   },
   "desc": "A rite that sharpens the shield arm."
@@ -1139,8 +1144,8 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 10,
-   "rounds": 3
+   "amount": 28,
+   "rounds": 5
   },
   "desc": "A roar that draws foes onto the caster."
  },
@@ -1155,7 +1160,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 20,
+   "amount": 30,
    "rounds": 6
   },
   "desc": "Skin hardens like iron."
@@ -1187,7 +1192,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 25,
+   "amount": 45,
    "rounds": 6
   },
   "desc": "Holds the line like a wall."
@@ -1235,7 +1240,7 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 25,
+   "amount": 15,
    "rounds": 6
   },
   "desc": "All allies fight with a wall at their back."
@@ -1251,8 +1256,8 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 45,
-   "rounds": 6
+   "amount": 50,
+   "rounds": 7
   },
   "desc": "A legend's defense."
  },
@@ -1267,7 +1272,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 15,
+   "amount": 10,
    "rounds": 4
   },
   "desc": "A blessing on the next few attacks."
@@ -1283,7 +1288,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 20,
+   "amount": 10,
    "rounds": 5
   },
   "desc": "Weapon edges gain a keen bite."
@@ -1299,7 +1304,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 15,
+   "amount": 10,
    "rounds": 6
   },
   "desc": "Calms the hand for ranged work."
@@ -1315,7 +1320,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 25,
+   "amount": 15,
    "rounds": 5
   },
   "desc": "Weapons flow in perfect rhythm."
@@ -1331,7 +1336,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 30,
+   "amount": 20,
    "rounds": 5
   },
   "desc": "A trance of perfect focus."
@@ -1363,7 +1368,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 20,
+   "amount": 15,
    "rounds": 5
   },
   "desc": "A battlecry that raises everyone's striking power."
@@ -1379,7 +1384,7 @@
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 40,
+   "amount": 50,
    "rounds": 5
   },
   "desc": "A master's strike."
@@ -1390,15 +1395,15 @@
   "weave": 9,
   "name": "Crushing Blow",
   "mp": 9,
-  "target": "self",
+  "target": "allies",
   "save": false,
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 45,
-   "rounds": 4
+   "amount": 30,
+   "rounds": 5
   },
-  "desc": "Every blow lands with great force."
+  "desc": "A rite that drives every ally's blows home."
  },
  {
   "id": "weaponmastery_10",
@@ -1406,15 +1411,15 @@
   "weave": 10,
   "name": "Legend of the Blade",
   "mp": 10,
-  "target": "self",
+  "target": "allies",
   "save": false,
   "effect": {
    "kind": "buff",
    "stat": "cmb",
-   "amount": 55,
-   "rounds": 5
+   "amount": 40,
+   "rounds": 6
   },
-  "desc": "The caster fights as a living legend."
+  "desc": "The whole party fights as living legends."
  },
  {
   "id": "soundslight_1",
@@ -1442,7 +1447,7 @@
   "effect": {
    "kind": "condition",
    "cond": "stunned",
-   "rounds": 1
+   "rounds": 3
   },
   "desc": "A burst of light blinds the target for a moment."
  },
@@ -1473,7 +1478,7 @@
   "effect": {
    "kind": "condition",
    "cond": "stunned",
-   "rounds": 2
+   "rounds": 4
   },
   "desc": "A thunderous peal dazes the target."
  },
@@ -1488,7 +1493,7 @@
   "effect": {
    "kind": "debuff",
    "stat": "def",
-   "amount": -20,
+   "amount": -40,
    "rounds": 4
   },
   "desc": "Swirling lights confuse the target's defenses."
@@ -1520,7 +1525,7 @@
   "effect": {
    "kind": "condition",
    "cond": "held",
-   "rounds": 3
+   "rounds": 5
   },
   "desc": "Stills sound around the target; spellcasters falter."
  },
@@ -1565,8 +1570,8 @@
   "effect": {
    "kind": "buff",
    "stat": "def",
-   "amount": 30,
-   "rounds": 6
+   "amount": 50,
+   "rounds": 7
   },
   "desc": "A phantasmal glamour hides the caster."
  }

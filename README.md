@@ -10,6 +10,8 @@ npm run typecheck
 npm run validate-content
 npm run encounters     # encounter difficulty report
 npm run balance        # gear vs level combat matrix (slow)
+npm run progression    # a party fights up the levels, equipping only drops (add -- --shop to buy gear too)
+npm run spells         # spell power audit
 npm run smoke          # headless engine playthrough: chargen, battles, exploration, quest chain, save/load
 ```
 On the title screen tick **Playtest tools** for quick-start parties at any level, a dev panel (backtick in the world view: teleport, reveal, spawn fights,
@@ -30,6 +32,9 @@ Build each installer on its own OS (or CI runner); macOS DMGs need macOS. These 
 - **Encounters:** difficulty mix of 60 even / 10 easier / 5 much easier / 10 harder / 5 much harder (weights normalized, since they sum to 90). "Much harder" fights are built around a ranked creature: 75% alpha, 10% boss, 10% area boss, 5% region boss (weaker parties get a lower rank). Perception sets how far away you spot them and how much you learn; stealth and distance set your odds to slip away. `npm run encounters` prints the mix.
 - **Water:** lakes and oceans are impassable on foot. Ferry landings (lakes) and ports (oceans) sit on shorelines; each lists other docks on the same water with a price and travel time (ferries 8 tiles/day, ocean ships 15 tiles/day, authored). Crossings eat rations and can meet sea creatures. Quest generation prefers sites you can walk to, and every quest shows the distance, direction and travel time to its first objective, flagging objectives across water.
 - **Gear and balance:** `npm run balance` prints win rate and HP lost for a geared vs starter-kit party of five against five foes at +0/+1/+2 levels. Creature stats were tuned with `tools/tune-bestiary.ts` (authored baseline kept in `content/_reference/bestiary.authored-baseline.json`) so a reasonably geared party wins +1 fights almost always and +2 fights about three times in four.
+- **Items explain themselves:** every item lists its real stats (damage cap, armor type and Defense, penalties, enchantments in plain words). The Pack, shops and equipment slots also show what changes if a chosen hero wears it, using the same numbers as the character sheet.
+- **Loot:** gear tier follows the toughest foe's level (L1-3 tier 1, up to tier 5 at L13+). Bigger and harder fights roll more drops with a higher chance, and ranked leaders guarantee drops. 80% of rolls are aimed at slots the party is behind in (and weapons the hero is trained in). Enchantment odds and quality rise with tier. Tune it in `content/core/items.json` (`loot`).
+- **Spells:** battle-only spells (damage, conditions, debuffs, combat buffs), map-only spells (skill buffs, detections, scouting), and both (healing). Map buffs last half a day. `npm run spells` audits every spell's power per cast against a same-level creature.
 - **Weapons:** characters start with a weapon for each combat skill they invested in (a bow for Ranged, a sword for Blades, and so on). Drawing a weapon from the pack in battle costs your action if an enemy is adjacent, otherwise one step of movement.
 - **Food:** each living member eats a ration a day. Press F to forage (Nature + half Hunting, helped by terrain and party members; a quarter day; 1d4-1 rations plus skill bonuses).
 

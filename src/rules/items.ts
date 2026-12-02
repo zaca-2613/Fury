@@ -54,40 +54,69 @@ function pickAffixes(content: Content, rng: Rng, cat: Category, tv: number, coun
   }
   return out;
 }
-/** Create one item of a category at a Treasure Value. Weapons/armor are mundane or magical by TV; trinkets are always magical. */
-export function randomItem(content: Content, rng: Rng, tv: number, cat?: Category, genotypes: string[] = []): Item {
-  const L = content.items.loot;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** Gear tier 1-5 from a creature or quest level: L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10-12 tier 4, L13+ tier 5. */
+export const gearTier = (level: number) => clamp(Math.ceil(level / 3), 1, 5);
+export interface LootCtx { party?: Party; member?: Character }
+const SLOT_OF: Record<Category, EquipSlot[]> = { weapon: ['main'], shield: ['off'], helm: ['helm'], torso: ['torso'], gloves: ['gloves'], legs: ['legs'], boots: ['boots'], belt: ['belt'], neck: ['neck'], ring: ['ring1', 'ring2'], cloak: ['cloak'] };
+const CASTERS = ['wizard', 'animist', 'sage'];
+/** 0 = this slot is up to date for the tier, 1 = empty or far behind. */
+function slotNeed(c: Character, cat: Category, tier: number): number {
+  if (cat === 'shield' && (c.equip.off?.kind === 'weapon')) return 0.1;
+  const worst = Math.min(...SLOT_OF[cat].map((s) => (c.equip[s] ? (c.equip[s]!.ilvl ?? 0) : -1)));
+  return worst < 0 ? 1 : clamp((tier - worst) / tier, 0, 1);
+}
+/** Pick a hero and a category the hero is behind in. */
+function smartCategory(content: Content, rng: Rng, party: Party, tier: number, genotypes: string[]): { cat: Category; member: Character } | null {
+  const alive = party.members.filter((m) => m.alive); if (!alive.length) return null; const member = rng.pick(alive); const L = content.items.loot;
+  const bias = (c: Category) => (genotypes.length ? genotypes.reduce((t, g) => t + (L.genotypeBias[g]?.[c] ?? 1), 0) / genotypes.length : 1);
+  const caster = CASTERS.includes(member.vocationId); const fighter = ['warrior', 'champion'].includes(member.vocationId);
+  const cat = rng.weighted(CATEGORIES, (c) => (L.categoryWeights[c] ?? 0) * bias(c) * (1 + L.smart.needWeight * slotNeed(member, c, tier)) * (c === 'shield' ? (fighter ? 1 : L.smart.casterShield) : c === 'weapon' ? (caster ? L.smart.casterWeapon : 1) : 1));
+  return { cat, member };
+}
+/** Pick from a price-sorted pool with a bell curve around the tier's price band, so higher tiers drop heavier pieces. */
+function pickByTier<T extends { price: number }>(rng: Rng, pool: T[], tier: number, extra: (t: T) => number = () => 1): T {
+  const sorted = [...pool].sort((a, b) => a.price - b.price); const n = sorted.length; const center = ((tier - 0.6) / 4.4) * (n - 1); const width = Math.max(1.2, n * 0.28);
+  return rng.weighted(sorted, (t) => (0.04 + Math.exp(-(((sorted.indexOf(t) - center) / width) ** 2))) * extra(t));
+}
+/** Create one item of a category at a gear tier (1-5). Armor and weapon weight rises with tier; quality and enchantment odds rise with tier; trinkets are always enchanted. */
+export function randomItem(content: Content, rng: Rng, tier: number, cat?: Category, genotypes: string[] = [], ctx: LootCtx = {}): Item {
+  const L = content.items.loot; tier = clamp(Math.round(tier), 1, 5); let member = ctx.member;
+  if (!cat && ctx.party && rng.chance(L.smart.chance)) { const sm = smartCategory(content, rng, ctx.party, tier, genotypes); if (sm) { cat = sm.cat; member = sm.member; } }
   if (!cat) {
     const w = (c: Category) => { const base = L.categoryWeights[c] ?? 0; if (!genotypes.length) return base; return base * (genotypes.reduce((s, g) => s + (L.genotypeBias[g]?.[c] ?? 1), 0) / genotypes.length); };
     cat = rng.weighted(CATEGORIES, w);
   }
-  const tvi = Math.max(0, Math.min(5, tv));
-  const q = rng.weighted(content.items.qualities.filter((x) => x.tv <= tv), (x) => x.weight);
-  const magic = rng.chance(L.magicChanceByTV[tvi] ?? 0);
-  const nAff = (cat === 'belt' || cat === 'neck' || cat === 'ring' || cat === 'cloak') && L.trinketAlwaysMagic ? Math.max(1, rng.int(1, L.maxAffixesByTV[tvi] ?? 1)) : magic ? rng.int(1, Math.max(1, L.maxAffixesByTV[tvi] ?? 1)) : 0;
+  const q = rng.weighted(content.items.qualities.filter((x) => x.tv <= tier), (x) => x.weight * (x.id === 'poor' ? 1 / (tier * tier) : x.id === 'high' ? 1 + 0.6 * (tier - 1) : x.id === 'superb' ? 0.8 * tier : 1));
+  const magic = rng.chance(L.magicChanceByTV[tier] ?? 0); const trinket = cat === 'belt' || cat === 'neck' || cat === 'ring' || cat === 'cloak';
+  const nAff = trinket && L.trinketAlwaysMagic ? Math.max(1, rng.int(1, L.maxAffixesByTV[tier] ?? 1)) : magic ? rng.int(1, Math.max(1, L.maxAffixesByTV[tier] ?? 1)) : 0;
   let it: Item;
-  if (cat === 'weapon') it = makeGear(content, rng, 'weapon', rng.pick(Object.values(content.weapons).filter((w) => w.id !== 'fist')).id, q.id);
-  else if (cat === 'shield') it = makeGear(content, rng, 'shield', rng.pick(Object.values(content.armor).filter((a) => a.slot === 'shield')).id, q.id);
-  else if (cat === 'belt' || cat === 'neck' || cat === 'ring' || cat === 'cloak') it = makeTrinket(content, rng, rng.pick(content.items.trinkets.filter((t) => t.slot === cat)).id);
-  else {
-    const pool = Object.values(content.armor).filter((a) => a.slot === cat);
-    // heavier pieces need higher treasure: weight by price vs. TV budget
-    const budget = 30 * tv * tv + 20; const p = rng.weighted(pool, (a) => (a.price <= budget ? 1 + a.price / 40 : 0.1));
-    it = makeGear(content, rng, 'armor', p.id, q.id);
-  }
-  const ids = pickAffixes(content, rng, cat, tv, nAff); applyAffixes(it, content, ids);
+  if (cat === 'weapon') {
+    const ws = Object.values(content.weapons).filter((w) => w.id !== 'fist').map((w) => ({ w, price: weaponPrice(w) })); const top = member ? Math.max(1, ...['blades', 'blunt', 'polearms', 'ranged', 'brawl'].map((k) => member!.ranks[k] ?? 0)) : 1;
+    const pick = pickByTier(rng, ws, tier, (x) => (member ? 0.25 + (L.smart.skillWeight * (member.ranks[x.w.skill] ?? 0)) / top : 1)); it = makeGear(content, rng, 'weapon', pick.w.id, q.id);
+  } else if (cat === 'shield') it = makeGear(content, rng, 'shield', pickByTier(rng, Object.values(content.armor).filter((a) => a.slot === 'shield'), tier).id, q.id);
+  else if (trinket) it = makeTrinket(content, rng, rng.pick(content.items.trinkets.filter((t) => t.slot === cat)).id);
+  else it = makeGear(content, rng, 'armor', pickByTier(rng, Object.values(content.armor).filter((a) => a.slot === cat), tier).id, q.id);
+  const ids = pickAffixes(content, rng, cat, tier, nAff); applyAffixes(it, content, ids); it.ilvl = tier;
   return it;
 }
-/** @deprecated kept for callers that want "some gear"; uses the loot table's category weights. */
+/** @deprecated kept for callers that want "some gear". */
 export const randomGear = (content: Content, rng: Rng, tv: number, genotypes: string[] = []) => randomItem(content, rng, tv, undefined, genotypes);
 
-/** Loot for a Treasure Value (SRD TV 1-5). Trade goods are converted to gold; gear comes from the data-driven loot table. */
-export function rollTreasure(content: Content, rng: Rng, tv: number, opts: { genotypes?: string[] } = {}): { gold: number; items: Item[]; tv: number } {
-  const L = content.items.loot; const items: Item[] = []; let gold = 0;
+export interface LootPlan { tier: number; rolls: number; chance: number; guaranteed: number; genotypes: string[] }
+/** How much gear a fight yields: tier from the toughest foe's level; more rolls for bigger and harder fights; ranked leaders guarantee drops. */
+export function lootPlan(content: Content, foes: { level: number; genotype: string; rank?: string }[], ratio: number): LootPlan {
+  const R = content.items.loot.rolls; const tier = gearTier(Math.max(1, ...foes.map((f) => f.level))); const ranks = foes.map((f) => R.rankRolls[f.rank ?? ''] ?? 0); const top = Math.max(0, ...ranks);
+  return { tier, rolls: 1 + Math.floor((foes.length - 1) / R.perFoes) + (ratio >= 1.2 ? 1 : 0) + (ratio >= 2 ? 1 : 0), chance: clamp(R.chanceBase + R.chancePerTier * tier + R.chancePerRatio * (ratio - 1), R.minChance, R.maxChance), guaranteed: R.rankGuaranteed ? top : 0, genotypes: [...new Set(foes.map((f) => f.genotype))] };
+}
+/** Loot for a Treasure Value (SRD TV 1-5, for gold). Gear is rolled from the loot plan (or from the TV as a tier) and aimed at slots the party is behind in. */
+export function rollTreasure(content: Content, rng: Rng, tv: number, opts: { genotypes?: string[]; party?: Party; plan?: LootPlan } = {}): { gold: number; items: Item[]; tv: number } {
+  const L = content.items.loot; const items: Item[] = []; let gold = 0; const ctx: LootCtx = { party: opts.party };
   const trade = content.items.trade.filter((t) => t.tv === tv || (t.tv === tv - 1 && rng.chance(L.tradeLowerTVChance)));
   if (trade.length) { const t = rng.pick(trade); gold += rng.int(t.gold[0], t.gold[1]); }
-  const rolls = 1 + (tv >= L.extraRollTV ? 1 : 0);
-  for (let i = 0; i < rolls; i++) if (rng.chance(L.gearChanceBase + L.gearChancePerTV * tv)) items.push(randomItem(content, rng, tv, undefined, opts.genotypes ?? []));
+  const plan = opts.plan ?? { tier: tv, rolls: 1 + (tv >= L.extraRollTV ? 1 : 0), chance: L.gearChanceBase + L.gearChancePerTV * tv, guaranteed: 0, genotypes: opts.genotypes ?? [] };
+  for (let i = 0; i < plan.guaranteed; i++) items.push(randomItem(content, rng, Math.min(5, plan.tier + (i === 0 ? 0 : 0)), undefined, plan.genotypes, ctx));
+  for (let i = 0; i < plan.rolls; i++) if (rng.chance(plan.chance)) items.push(randomItem(content, rng, plan.tier, undefined, plan.genotypes, ctx));
   const cons = content.items.consumables.filter((c) => c.tv <= tv && c.tv > 0);
   if (cons.length && rng.chance(L.consumableChance)) items.push(makeConsumable(content, rng, rng.pick(cons).id, rng.int(1, 2)));
   return { gold, items, tv };
@@ -134,7 +163,6 @@ export function migrateEquip(c: Character) {
 }
 
 const COMBAT_SKILLS = ['blades', 'blunt', 'polearms', 'brawl', 'ranged'] as const; // tie-break order: melee first
-const CASTERS = ['wizard', 'sage', 'animist'];
 function weaponForSkill(skill: string, voc: string): string {
   switch (skill) {
     case 'blades': return ({ warrior: 'longsword', champion: 'arming', rogue: 'shortsword', dabbler: 'rapier' } as Record<string, string>)[voc] ?? 'dagger';

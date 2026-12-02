@@ -4,10 +4,10 @@
   "name": "Grey Wolf",
   "genotype": "beast",
   "level": 1,
-  "hp": 38,
+  "hp": 44,
   "def": 25,
   "armorType": "NA",
-  "cmb": 45,
+  "cmb": 50,
   "attacks": [
    {
     "name": "Bite",
@@ -39,10 +39,10 @@
   "name": "Dire Wolf",
   "genotype": "beast",
   "level": 4,
-  "hp": 77,
+  "hp": 95,
   "def": 30,
   "armorType": "NA",
-  "cmb": 74,
+  "cmb": 78,
   "attacks": [
    {
     "name": "Rending Bite",
@@ -73,10 +73,10 @@
   "name": "Tusked Boar",
   "genotype": "beast",
   "level": 2,
-  "hp": 55,
+  "hp": 67,
   "def": 15,
   "armorType": "NA",
-  "cmb": 58,
+  "cmb": 61,
   "attacks": [
    {
     "name": "Gore",
@@ -105,10 +105,10 @@
   "name": "Brown Bear",
   "genotype": "beast",
   "level": 4,
-  "hp": 96,
+  "hp": 115,
   "def": 15,
   "armorType": "NA",
-  "cmb": 72,
+  "cmb": 77,
   "attacks": [
    {
     "name": "Claw",
@@ -136,10 +136,10 @@
   "name": "Pale Bear",
   "genotype": "beast",
   "level": 5,
-  "hp": 128,
+  "hp": 151,
   "def": 15,
   "armorType": "NA",
-  "cmb": 83,
+  "cmb": 87,
   "attacks": [
    {
     "name": "Claw",
@@ -167,10 +167,10 @@
   "name": "Veld Lion",
   "genotype": "beast",
   "level": 3,
-  "hp": 50,
+  "hp": 58,
   "def": 35,
   "armorType": "NA",
-  "cmb": 63,
+  "cmb": 66,
   "attacks": [
    {
     "name": "Pounce",
@@ -200,10 +200,10 @@
   "name": "Giant Spider",
   "genotype": "vermin",
   "level": 3,
-  "hp": 50,
+  "hp": 59,
   "def": 30,
   "armorType": "NA",
-  "cmb": 61,
+  "cmb": 64,
   "attacks": [
    {
     "name": "Venom Bite",
@@ -234,10 +234,10 @@
   "name": "Giant Rat",
   "genotype": "vermin",
   "level": 1,
-  "hp": 34,
+  "hp": 45,
   "def": 30,
   "armorType": "NA",
-  "cmb": 47,
+  "cmb": 49,
   "attacks": [
    {
     "name": "Gnaw",
@@ -268,10 +268,10 @@
   "name": "Sand Scorpion",
   "genotype": "vermin",
   "level": 3,
-  "hp": 37,
+  "hp": 43,
   "def": 25,
   "armorType": "MA",
-  "cmb": 56,
+  "cmb": 58,
   "attacks": [
    {
     "name": "Sting",
@@ -300,10 +300,10 @@
   "name": "Sand Viper",
   "genotype": "beast",
   "level": 2,
-  "hp": 33,
+  "hp": 38,
   "def": 40,
   "armorType": "NA",
-  "cmb": 57,
+  "cmb": 61,
   "attacks": [
    {
     "name": "Strike",
@@ -332,10 +332,10 @@
   "name": "Bog Leech",
   "genotype": "vermin",
   "level": 2,
-  "hp": 67,
+  "hp": 77,
   "def": 10,
   "armorType": "NA",
-  "cmb": 57,
+  "cmb": 59,
   "attacks": [
    {
     "name": "Drain",
@@ -362,10 +362,10 @@
   "name": "Bog Hag",
   "genotype": "aberration",
   "level": 6,
-  "hp": 210,
+  "hp": 201,
   "def": 30,
   "armorType": "NA",
-  "cmb": 102,
+  "cmb": 100,
   "attacks": [
    {
     "name": "Claws",
@@ -394,10 +394,10 @@
   "name": "Marsh Wisp",
   "genotype": "spirit",
   "level": 4,
-  "hp": 27,
+  "hp": 35,
   "def": 60,
   "armorType": "NA",
-  "cmb": 62,
+  "cmb": 65,
   "attacks": [
    {
     "name": "Shock",
@@ -426,10 +426,10 @@
   "name": "Great Crocodile",
   "genotype": "beast",
   "level": 5,
-  "hp": 92,
+  "hp": 102,
   "def": 20,
   "armorType": "MA",
-  "cmb": 69,
+  "cmb": 71,
   "attacks": [
    {
     "name": "Jaw",
@@ -459,10 +459,10 @@
   "name": "Giant Frog",
   "genotype": "beast",
   "level": 1,
-  "hp": 34,
+  "hp": 48,
   "def": 25,
   "armorType": "NA",
-  "cmb": 42,
+  "cmb": 47,
   "attacks": [
    {
     "name": "Tongue",
@@ -490,10 +490,10 @@
   "name": "River Serpent",
   "genotype": "beast",
   "level": 4,
-  "hp": 100,
+  "hp": 117,
   "def": 25,
   "armorType": "NA",
-  "cmb": 71,
+  "cmb": 74,
   "attacks": [
    {
     "name": "Coil",
@@ -521,10 +521,10 @@
   "name": "Weir Troll",
   "genotype": "giant",
   "level": 6,
-  "hp": 209,
+  "hp": 181,
   "def": 10,
   "armorType": "LA",
-  "cmb": 94,
+  "cmb": 90,
   "attacks": [
    {
     "name": "Club",
@@ -554,10 +554,10 @@
   "name": "Giant Pike",
   "genotype": "beast",
   "level": 3,
-  "hp": 56,
+  "hp": 67,
   "def": 35,
   "armorType": "NA",
-  "cmb": 61,
+  "cmb": 64,
   "attacks": [
    {
     "name": "Snap",
@@ -585,10 +585,10 @@
   "name": "Lake Horror",
   "genotype": "aberration",
   "level": 8,
-  "hp": 160,
+  "hp": 192,
   "def": 20,
   "armorType": "MA",
-  "cmb": 92,
+  "cmb": 98,
   "attacks": [
    {
     "name": "Tentacle",
@@ -615,10 +615,10 @@
   "name": "Sea Serpent",
   "genotype": "beast",
   "level": 9,
-  "hp": 147,
+  "hp": 166,
   "def": 25,
   "armorType": "MA",
-  "cmb": 93,
+  "cmb": 97,
   "attacks": [
    {
     "name": "Crush",
@@ -645,10 +645,10 @@
   "name": "Drowned Dead",
   "genotype": "undead",
   "level": 4,
-  "hp": 117,
+  "hp": 143,
   "def": 10,
   "armorType": "NA",
-  "cmb": 72,
+  "cmb": 75,
   "attacks": [
    {
     "name": "Grasp",
@@ -678,10 +678,10 @@
   "name": "Reef Siren",
   "genotype": "aberration",
   "level": 6,
-  "hp": 191,
+  "hp": 187,
   "def": 45,
   "armorType": "NA",
-  "cmb": 96,
+  "cmb": 94,
   "attacks": [
    {
     "name": "Raking Claws",
@@ -711,10 +711,10 @@
   "name": "Goblin Raider",
   "genotype": "humanoid",
   "level": 1,
-  "hp": 30,
+  "hp": 37,
   "def": 25,
   "armorType": "LA",
-  "cmb": 45,
+  "cmb": 48,
   "attacks": [
    {
     "name": "Rusty Blade",
@@ -746,10 +746,10 @@
   "name": "Goblin Hexer",
   "genotype": "humanoid",
   "level": 2,
-  "hp": 50,
+  "hp": 55,
   "def": 30,
   "armorType": "NA",
-  "cmb": 52,
+  "cmb": 55,
   "attacks": [
    {
     "name": "Hex Bolt",
@@ -781,10 +781,10 @@
   "name": "Roadside Bandit",
   "genotype": "humanoid",
   "level": 1,
-  "hp": 24,
+  "hp": 30,
   "def": 30,
   "armorType": "LA",
-  "cmb": 45,
+  "cmb": 48,
   "attacks": [
    {
     "name": "Shortsword",
@@ -817,10 +817,10 @@
   "name": "Bandit Captain",
   "genotype": "humanoid",
   "level": 4,
-  "hp": 38,
+  "hp": 51,
   "def": 40,
   "armorType": "MA",
-  "cmb": 67,
+  "cmb": 73,
   "attacks": [
    {
     "name": "Longsword",
@@ -853,10 +853,10 @@
   "name": "Orc Warrior",
   "genotype": "humanoid",
   "level": 3,
-  "hp": 34,
+  "hp": 42,
   "def": 25,
   "armorType": "MA",
-  "cmb": 62,
+  "cmb": 64,
   "attacks": [
    {
     "name": "Cleaver",
@@ -888,10 +888,10 @@
   "name": "Orc Warlord",
   "genotype": "humanoid",
   "level": 7,
-  "hp": 102,
+  "hp": 121,
   "def": 30,
   "armorType": "HA",
-  "cmb": 96,
+  "cmb": 100,
   "attacks": [
    {
     "name": "Greataxe",
@@ -922,10 +922,10 @@
   "name": "Hyena-Man",
   "genotype": "humanoid",
   "level": 2,
-  "hp": 40,
+  "hp": 44,
   "def": 30,
   "armorType": "LA",
-  "cmb": 49,
+  "cmb": 51,
   "attacks": [
    {
     "name": "Spear",
@@ -955,10 +955,10 @@
   "name": "Dune Raider",
   "genotype": "humanoid",
   "level": 2,
-  "hp": 32,
+  "hp": 37,
   "def": 35,
   "armorType": "LA",
-  "cmb": 52,
+  "cmb": 53,
   "attacks": [
    {
     "name": "Scimitar",
@@ -987,10 +987,10 @@
   "name": "Frost Reaver",
   "genotype": "humanoid",
   "level": 3,
-  "hp": 43,
+  "hp": 52,
   "def": 30,
   "armorType": "LA",
-  "cmb": 61,
+  "cmb": 63,
   "attacks": [
    {
     "name": "Axe",
@@ -1019,10 +1019,10 @@
   "name": "Restless Skeleton",
   "genotype": "undead",
   "level": 2,
-  "hp": 59,
+  "hp": 70,
   "def": 20,
   "armorType": "NA",
-  "cmb": 56,
+  "cmb": 58,
   "attacks": [
    {
     "name": "Rusted Sword",
@@ -1054,10 +1054,10 @@
   "name": "Shambling Dead",
   "genotype": "undead",
   "level": 2,
-  "hp": 78,
+  "hp": 81,
   "def": 5,
   "armorType": "NA",
-  "cmb": 52,
+  "cmb": 53,
   "attacks": [
    {
     "name": "Slam",
@@ -1086,10 +1086,10 @@
   "name": "Barrow Wight",
   "genotype": "undead",
   "level": 7,
-  "hp": 119,
+  "hp": 142,
   "def": 40,
   "armorType": "MA",
-  "cmb": 98,
+  "cmb": 102,
   "attacks": [
    {
     "name": "Chill Touch",
@@ -1121,10 +1121,10 @@
   "name": "Tomb Ghoul",
   "genotype": "undead",
   "level": 4,
-  "hp": 77,
+  "hp": 95,
   "def": 30,
   "armorType": "NA",
-  "cmb": 68,
+  "cmb": 72,
   "attacks": [
    {
     "name": "Rending",
@@ -1155,10 +1155,10 @@
   "name": "Barrow Lich",
   "genotype": "undead",
   "level": 12,
-  "hp": 171,
+  "hp": 175,
   "def": 50,
   "armorType": "MA",
-  "cmb": 134,
+  "cmb": 137,
   "attacks": [
    {
     "name": "Death Bolt",
@@ -1190,10 +1190,10 @@
   "name": "Crag Harpy",
   "genotype": "aberration",
   "level": 3,
-  "hp": 48,
+  "hp": 62,
   "def": 40,
   "armorType": "NA",
-  "cmb": 60,
+  "cmb": 64,
   "attacks": [
    {
     "name": "Talons",
@@ -1221,10 +1221,10 @@
   "name": "Stone Gargoyle",
   "genotype": "construct",
   "level": 5,
-  "hp": 56,
+  "hp": 65,
   "def": 25,
   "armorType": "HA",
-  "cmb": 71,
+  "cmb": 74,
   "attacks": [
    {
     "name": "Stone Fist",
@@ -1251,10 +1251,10 @@
   "name": "Hill Giant",
   "genotype": "giant",
   "level": 7,
-  "hp": 178,
+  "hp": 217,
   "def": 10,
   "armorType": "LA",
-  "cmb": 104,
+  "cmb": 109,
   "attacks": [
    {
     "name": "Boulder Swing",
@@ -1282,10 +1282,10 @@
   "name": "Frost Giant",
   "genotype": "giant",
   "level": 9,
-  "hp": 136,
+  "hp": 155,
   "def": 15,
   "armorType": "MA",
-  "cmb": 102,
+  "cmb": 108,
   "attacks": [
    {
     "name": "Ice Axe",
@@ -1313,10 +1313,10 @@
   "name": "Ogre",
   "genotype": "giant",
   "level": 5,
-  "hp": 119,
+  "hp": 127,
   "def": 10,
   "armorType": "LA",
-  "cmb": 75,
+  "cmb": 77,
   "attacks": [
    {
     "name": "Club",
@@ -1346,10 +1346,10 @@
   "name": "Twisted Treant",
   "genotype": "plant",
   "level": 8,
-  "hp": 110,
+  "hp": 129,
   "def": 10,
   "armorType": "HA",
-  "cmb": 88,
+  "cmb": 91,
   "attacks": [
    {
     "name": "Branch",
@@ -1376,10 +1376,10 @@
   "name": "Thornling",
   "genotype": "plant",
   "level": 2,
-  "hp": 51,
+  "hp": 56,
   "def": 20,
   "armorType": "LA",
-  "cmb": 52,
+  "cmb": 56,
   "attacks": [
    {
     "name": "Lash",
@@ -1410,10 +1410,10 @@
   "name": "Spore Walker",
   "genotype": "plant",
   "level": 3,
-  "hp": 70,
+  "hp": 84,
   "def": 10,
   "armorType": "NA",
-  "cmb": 59,
+  "cmb": 61,
   "attacks": [
    {
     "name": "Spore Cloud",
@@ -1443,10 +1443,10 @@
   "name": "Cliff Wyvern",
   "genotype": "dragonkin",
   "level": 8,
-  "hp": 101,
+  "hp": 109,
   "def": 40,
   "armorType": "MA",
-  "cmb": 95,
+  "cmb": 94,
   "attacks": [
    {
     "name": "Tail Sting",
@@ -1477,10 +1477,10 @@
   "name": "Young Fire Drake",
   "genotype": "dragonkin",
   "level": 10,
-  "hp": 158,
+  "hp": 207,
   "def": 45,
   "armorType": "HA",
-  "cmb": 113,
+  "cmb": 121,
   "attacks": [
    {
     "name": "Fire Breath",
@@ -1510,10 +1510,10 @@
   "name": "Young Frost Drake",
   "genotype": "dragonkin",
   "level": 10,
-  "hp": 158,
+  "hp": 207,
   "def": 45,
   "armorType": "HA",
-  "cmb": 113,
+  "cmb": 121,
   "attacks": [
    {
     "name": "Frost Breath",
@@ -1577,10 +1577,10 @@
   "name": "Clockwork Guardian",
   "genotype": "construct",
   "level": 6,
-  "hp": 124,
+  "hp": 106,
   "def": 20,
   "armorType": "HA",
-  "cmb": 85,
+  "cmb": 83,
   "attacks": [
    {
     "name": "Piston Fist",
@@ -1609,10 +1609,10 @@
   "name": "Sand Wraith",
   "genotype": "spirit",
   "level": 5,
-  "hp": 49,
+  "hp": 54,
   "def": 60,
   "armorType": "NA",
-  "cmb": 66,
+  "cmb": 68,
   "attacks": [
    {
     "name": "Withering Touch",
@@ -1641,10 +1641,10 @@
   "name": "Ice Wraith",
   "genotype": "spirit",
   "level": 5,
-  "hp": 49,
+  "hp": 54,
   "def": 60,
   "armorType": "NA",
-  "cmb": 66,
+  "cmb": 68,
   "attacks": [
    {
     "name": "Freezing Touch",
@@ -1673,7 +1673,7 @@
   "name": "Fire Giant",
   "genotype": "giant",
   "level": 11,
-  "hp": 216,
+  "hp": 218,
   "def": 20,
   "armorType": "HA",
   "cmb": 127,
@@ -1706,10 +1706,10 @@
   "name": "Stone Basilisk",
   "genotype": "beast",
   "level": 11,
-  "hp": 143,
+  "hp": 146,
   "def": 35,
   "armorType": "HA",
-  "cmb": 114,
+  "cmb": 115,
   "attacks": [
    {
     "name": "Petrifying Bite",
@@ -1742,7 +1742,7 @@
   "hp": 156,
   "def": 50,
   "armorType": "HA",
-  "cmb": 125,
+  "cmb": 127,
   "attacks": [
    {
     "name": "Cursed Blade",
@@ -1774,10 +1774,10 @@
   "name": "Elder Treant",
   "genotype": "plant",
   "level": 13,
-  "hp": 221,
+  "hp": 303,
   "def": 10,
   "armorType": "HA",
-  "cmb": 127,
+  "cmb": 138,
   "attacks": [
    {
     "name": "Crushing Bough",
@@ -1805,10 +1805,10 @@
   "name": "Marsh Hydra",
   "genotype": "aberration",
   "level": 13,
-  "hp": 232,
+  "hp": 344,
   "def": 25,
   "armorType": "MA",
-  "cmb": 128,
+  "cmb": 145,
   "attacks": [
    {
     "name": "Many Heads",
@@ -1838,10 +1838,10 @@
   "name": "Storm Drake",
   "genotype": "dragonkin",
   "level": 13,
-  "hp": 215,
+  "hp": 258,
   "def": 50,
   "armorType": "HA",
-  "cmb": 131,
+  "cmb": 140,
   "attacks": [
    {
     "name": "Lightning Breath",
@@ -1871,10 +1871,10 @@
   "name": "Vampire Lord",
   "genotype": "undead",
   "level": 14,
-  "hp": 165,
+  "hp": 232,
   "def": 55,
   "armorType": "MA",
-  "cmb": 135,
+  "cmb": 150,
   "attacks": [
    {
     "name": "Draining Bite",
@@ -1908,10 +1908,10 @@
   "name": "Sand Titan",
   "genotype": "construct",
   "level": 14,
-  "hp": 198,
+  "hp": 264,
   "def": 15,
   "armorType": "HA",
-  "cmb": 123,
+  "cmb": 132,
   "attacks": [
    {
     "name": "Titan Fist",
@@ -1938,10 +1938,10 @@
   "name": "Frost Titan",
   "genotype": "giant",
   "level": 15,
-  "hp": 239,
+  "hp": 306,
   "def": 20,
   "armorType": "HA",
-  "cmb": 136,
+  "cmb": 147,
   "attacks": [
    {
     "name": "Glacier Hammer",
@@ -1971,10 +1971,10 @@
   "name": "Abyssal Kraken",
   "genotype": "aberration",
   "level": 15,
-  "hp": 254,
+  "hp": 371,
   "def": 25,
   "armorType": "MA",
-  "cmb": 140,
+  "cmb": 157,
   "attacks": [
    {
     "name": "Crushing Arm",

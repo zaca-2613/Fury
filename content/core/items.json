@@ -721,11 +721,11 @@
   "extraRollTV": 4,
   "magicChanceByTV": [
    0,
-   0.05,
-   0.15,
-   0.3,
+   0.2,
+   0.35,
    0.5,
-   0.75
+   0.7,
+   0.9
   ],
   "trinketAlwaysMagic": true,
   "maxAffixesByTV": [
@@ -791,6 +791,28 @@
     "helm": 1.5,
     "torso": 1.5
    }
+  },
+  "smart": {
+   "chance": 0.8,
+   "needWeight": 2.5,
+   "casterShield": 0.15,
+   "casterWeapon": 0.5,
+   "skillWeight": 2
+  },
+  "rolls": {
+   "chanceBase": 0.35,
+   "chancePerTier": 0.06,
+   "chancePerRatio": 0.15,
+   "minChance": 0.25,
+   "maxChance": 0.95,
+   "perFoes": 2,
+   "rankRolls": {
+    "alpha": 1,
+    "boss": 2,
+    "area": 3,
+    "region": 4
+   },
+   "rankGuaranteed": true
   }
  }
 }

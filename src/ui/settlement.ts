@@ -3,12 +3,13 @@ import type { Game } from '../game/game';
 import type { Structure } from '../world/world';
 import type { Quest } from '../quests/quests';
 import { currentStage } from '../quests/quests';
-import { rollTreasure } from '../rules/items';
+import { rollTreasure, gearTier } from '../rules/items';
 import { addToInventory } from '../rules/items';
 import { h, modal, rerender, toast, type ModalHandle } from './dom';
 import { itemLabel, questLine } from './sheets';
 import { charSprite } from '../render/sprites';
 import { derive } from '../rules/character';
+import { itemLines, itemSummary, equipDelta, itemLine } from '../rules/describe';
 import { offset, fmtDays } from '../game/geo';
 
 export interface Host { game: Game; refresh(): void; fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; spotted?: boolean; auto?: boolean }): void }
@@ -57,7 +58,7 @@ export function runStage(host: Host, q: Quest) {
 }
 
 function settlementModal(host: Host, s: Structure, claimed: string[]) {
-  const g = host.game; const has = (x: string) => s.def.services.includes(x); let tab = 'Overview'; let vtab: 'buy' | 'sell' = 'buy';
+  const g = host.game; const has = (x: string) => s.def.services.includes(x); let tab = 'Overview'; let vtab: 'buy' | 'sell' = 'buy'; let cmpId = g.party.members[0].id;
   const tabs = ['Overview', ...(has('passage') ? ['Passage'] : []), ...(has('tavern') ? ['Tavern'] : []), ...(has('board') ? ['Board'] : []), ...(has('guild') ? ['Guild'] : []), ...(has('vendor') ? ['Shop'] : []), ...(has('trainer') ? ['Trainer'] : []), ...(s.def.kind === 'settlement' && s.def.tier >= 2 ? ['Temple'] : [])];
   const m = modal(`${s.name} — ${s.def.name}`, (m) => {
     const nav = h('div', { class: 'tabs' }, tabs.map((t) => h('button', { class: t === tab ? 'on' : '', onclick: () => { tab = t; rerender(m); } }, t)), h('span', { class: 'grow' }), h('span', { class: 'gold' }, `${g.party.gold} gold`));
@@ -79,10 +80,13 @@ function settlementModal(host: Host, s: Structure, claimed: string[]) {
     } else if (tab === 'Board') { const hs = g.offers(s, 'board'); body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'Notices pinned to the public quest board.'), ...(hs.length ? hs.map((q) => hookCard(host, q, m)) : [h('div', { class: 'dim' }, 'The board is bare.')])); }
     else if (tab === 'Guild') { const hs = g.offers(s, 'guild'); body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'The Adventurers\' Guild keeps contracts of all difficulties, including a stretch contract for the ambitious.'), ...(hs.length ? hs.map((q) => hookCard(host, q, m)) : [h('div', { class: 'dim' }, 'No contracts today.')])); }
     else if (tab === 'Shop') {
-      const stock = g.vendorStock(s);
-      body = h('div', { class: 'col' }, h('div', { class: 'row' }, h('button', { class: vtab === 'buy' ? 'primary' : '', onclick: () => { vtab = 'buy'; rerender(m); } }, 'Buy'), h('button', { class: vtab === 'sell' ? 'primary' : '', onclick: () => { vtab = 'sell'; rerender(m); } }, 'Sell')),
-        vtab === 'buy' ? h('table', null, stock.map((it, i) => h('tr', null, h('td', null, it.name), h('td', { class: 'small green' }, Object.entries(it.mods).filter(([, v]) => v).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`).join(', ')), h('td', null, `${g.price(it, true)}g`), h('td', null, h('button', { class: 'small', disabled: g.party.gold < g.price(it, true), onclick: () => { const e = g.buy(it); if (e) toast(e); host.refresh(); rerender(m); void i; } }, 'Buy'), it.baseId === 'ration' ? h('button', { class: 'small', disabled: g.party.gold < g.price(it, true) * 10, onclick: () => { for (let k = 0; k < 10; k++) g.buy(it); host.refresh(); rerender(m); } }, '×10') : null))))
-          : h('table', null, g.party.inventory.filter((i) => i.kind !== 'quest').map((it) => h('tr', null, h('td', null, itemLabel(it)), h('td', null, `${Math.floor(g.price(it, false) * (it.qty ?? 1))}g`), h('td', null, h('button', { class: 'small', onclick: () => { g.sell(it); host.refresh(); rerender(m); } }, 'Sell'))))));
+      const stock = g.vendorStock(s); const cmp = g.party.members.find((x) => x.id === cmpId) ?? g.party.members[0];
+      body = h('div', { class: 'col' }, h('div', { class: 'row' }, h('button', { class: vtab === 'buy' ? 'primary' : '', onclick: () => { vtab = 'buy'; rerender(m); } }, 'Buy'), h('button', { class: vtab === 'sell' ? 'primary' : '', onclick: () => { vtab = 'sell'; rerender(m); } }, 'Sell'), h('span', { class: 'grow' }),
+        vtab === 'buy' ? h('label', { class: 'row small' }, 'Compare for ', h('select', { onchange: (e: Event) => { cmpId = (e.target as HTMLSelectElement).value; rerender(m); } }, g.party.members.map((p) => h('option', { value: p.id, selected: p.id === cmp.id }, p.name)))) : null),
+        vtab === 'buy' ? h('table', null, stock.map((it) => { const d = equipDelta(g.content, cmp, it); return h('tr', null, h('td', null, h('b', null, it.name), h('div', { class: 'small dim' }, it.slot ?? it.kind)), h('td', { class: 'small', title: itemLines(g.content, it).join('\n') }, itemSummary(g.content, it)),
+          h('td', { class: 'small' }, d ? (d.lines.length ? d.lines.map((l) => h('span', { class: l.good ? 'green' : 'red', style: { display: 'block' } }, l.text)) : h('span', { class: 'dim' }, 'no change')) : ''), h('td', null, `${g.price(it, true)}g`),
+          h('td', null, h('button', { class: 'small', disabled: g.party.gold < g.price(it, true), onclick: () => { const e = g.buy(it); if (e) toast(e); host.refresh(); rerender(m); } }, 'Buy'), it.baseId === 'ration' ? h('button', { class: 'small', disabled: g.party.gold < g.price(it, true) * 10, onclick: () => { for (let k = 0; k < 10; k++) g.buy(it); host.refresh(); rerender(m); } }, '×10') : null)); }))
+          : h('table', null, g.party.inventory.filter((i) => i.kind !== 'quest').map((it) => h('tr', null, h('td', null, itemLabel(it)), h('td', { class: 'small dim' }, itemSummary(g.content, it)), h('td', null, `${Math.floor(g.price(it, false) * (it.qty ?? 1))}g`), h('td', null, h('button', { class: 'small', onclick: () => { g.sell(it); host.refresh(); rerender(m); } }, 'Sell'))))));
     } else if (tab === 'Trainer') {
       body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'A teacher will instruct a spellcaster in a new Spell Lore (1 rank), for a fee.'), ...g.party.members.filter((c) => c.alive).map((c) => { const ls = g.trainerLores(c); return h('div', { class: 'card col' }, h('b', null, c.name), ls.length ? ls.map((l) => h('div', { class: 'row' }, h('span', { class: 'grow' }, l.name), h('button', { class: 'small', disabled: g.party.gold < l.cost, onclick: () => { const e = g.learnLore(c, l.id); toast(e ?? `${c.name} learns ${l.name}`); host.refresh(); rerender(m); } }, `Learn ${l.cost}g`))) : h('div', { class: 'small dim' }, derive(c, g.content).mpMax ? 'Nothing new to teach.' : 'Not a spellcaster.')); }));
     } else { const dead = g.temple(s); body = h('div', { class: 'col' }, h('div', { class: 'dim' }, 'The temple will call back the fallen, for a donation.'), dead.length ? dead.map((x) => h('div', { class: 'card row' }, h('b', { class: 'grow' }, x.who.name), h('button', { disabled: g.party.gold < x.cost, onclick: () => { const e = g.revive(x.who); toast(e ?? `${x.who.name} lives again`); host.refresh(); rerender(m); } }, `Revive ${x.cost}g`))) : h('div', { class: 'dim' }, 'No one needs the temple\'s grace.')); }
@@ -95,7 +99,7 @@ function havenModal(host: Host, s: Structure) {
   const g = host.game; const m = modal(`${s.name}`, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.haven), h('div', null, 'The keepers offer shelter without charge.'), ...stageButtons(host, s, m), h('button', { onclick: () => { toast(g.rest(false)); host.refresh(); } }, 'Rest until healed (free)')), [{ label: 'Leave', cls: 'primary' }]);
 }
 function campModal(host: Host, s: Structure) {
-  const g = host.game; const m = modal(`${s.name}`, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.camp), ...stageButtons(host, s, m), h('h3', null, 'Wares'), h('table', null, g.stockFor(new (g.rng.constructor as any)(s.seed), 1, 2).slice(0, 7).map((it) => h('tr', null, h('td', null, it.name), h('td', null, `${g.price(it, true)}g`), h('td', null, h('button', { class: 'small', disabled: g.party.gold < g.price(it, true), onclick: () => { const e = g.buy(it); if (e) toast(e); host.refresh(); rerender(m); } }, 'Buy')))))), [{ label: 'Leave', cls: 'primary' }]);
+  const g = host.game; const m = modal(`${s.name}`, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.camp), ...stageButtons(host, s, m), h('h3', null, 'Wares'), h('table', null, g.stockFor(new (g.rng.constructor as any)(s.seed), 1, 2).slice(0, 7).map((it) => h('tr', null, h('td', null, it.name), h('td', { class: 'small dim' }, itemSummary(g.content, it)), h('td', null, `${g.price(it, true)}g`), h('td', null, h('button', { class: 'small', disabled: g.party.gold < g.price(it, true), onclick: () => { const e = g.buy(it); if (e) toast(e); host.refresh(); rerender(m); } }, 'Buy')))))), [{ label: 'Leave', cls: 'primary' }]);
 }
 function oddityModal(host: Host, s: Structure, qa: { q: Quest } | null) {
   const g = host.game; const st = g.world.state(s); const m = modal(s.name, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB.oddity), ...stageButtons(host, s, m), qa ? null : st.looted ? h('div', { class: 'dim' }, 'You have already been touched by this place.') : h('button', { class: 'primary', onclick: () => { st.looted = true; const t = g.oddity(s); host.refresh(); m.close(); modal(s.name, h('div', null, t), [{ label: 'OK', cls: 'primary' }], { narrow: true }); } }, 'Investigate')), [{ label: 'Leave' }]);
@@ -105,5 +109,5 @@ function siteModal(host: Host, s: Structure, qa: { q: Quest } | null) {
   const foes = st.cleared ? [] : g.siteDefenders(s);
   const m = modal(s.name, (m) => h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB[s.type]), ...stageButtons(host, s, m),
     st.cleared ? h('div', { class: 'green' }, 'This place has been cleared.') : h('div', null, h('div', { class: 'small' }, `Danger: ${foes.length} × ${foes[0]?.name ?? 'unknown'} (level ~${foes[0]?.level ?? '?'}, region ${s.level}).`),
-      h('button', { class: 'danger', onclick: () => { m.close(); host.fight(foes, { title: s.name, onWin: (msgs) => { st.cleared = true; const t = rollTreasure(g.content, g.rng, Math.min(5, 1 + Math.floor(s.level / 3) + (s.type === 'dungeon' ? 1 : 0))); g.party.gold += t.gold; t.items.forEach((i) => addToInventory(g.party, i)); msgs.push(`The site yields ${t.gold} gold${t.items.length ? ' and ' + t.items.map((i) => i.name).join(', ') : ''}.`); } }); } }, 'Enter and fight'))), [{ label: 'Leave' }]);
+      h('button', { class: 'danger', onclick: () => { m.close(); host.fight(foes, { title: s.name, onWin: (msgs) => { st.cleared = true; const t = rollTreasure(g.content, g.rng, Math.min(5, 1 + Math.floor(s.level / 3) + (s.type === 'dungeon' ? 1 : 0)), { party: g.party, plan: { tier: gearTier(Math.max(s.level, g.partyLevel)), rolls: s.type === 'dungeon' ? 3 : 2, chance: 0.6, guaranteed: s.type === 'dungeon' ? 1 : 0, genotypes: [] } }); g.party.gold += t.gold; t.items.forEach((i) => addToInventory(g.party, i)); msgs.push(`The site yields ${t.gold} gold${t.items.length ? ' and ' + t.items.map((i) => itemLine(g.content, i)).join('; ') : ''}.`); } }); } }, 'Enter and fight'))), [{ label: 'Leave' }]);
 }

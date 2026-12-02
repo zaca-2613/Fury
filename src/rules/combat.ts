@@ -7,14 +7,16 @@ import { equipItem } from './items';
 
 // ============ Attack resolution (attack/critical tables are AUTHORED; SRD does not publish numeric tables) ============
 const TABLE_K: Record<AttackTable, number> = { edged: 0.135, blunt: 0.13, missile: 0.125, unarmed: 0.09, bolt: 0.15, area: 0.12 };
-const ARMOR_MULT: Record<ArmorType, number> = { NA: 1, LA: 0.82, MA: 0.64, HA: 0.48 };
+export const ARMOR_MULT: Record<ArmorType, number> = { NA: 1, LA: 0.82, MA: 0.64, HA: 0.48 };
 const CRIT_SHIFT: Record<ArmorType, number> = { NA: 0, LA: 10, MA: 20, HA: 30 };
 const SEVERITIES = ['sup', 'lig', 'mod', 'gri', 'let'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 const SEV_MOD: Record<Severity, number> = { sup: 0, lig: 10, mod: 20, gri: 30, let: 50 };
 const SEV_THRESH = [55, 80, 105, 130, 155]; // modified roll needed for each severity on NA; shifted up by armor
 
-export interface AttackProfile { cmb: number; table: AttackTable; max: number; crit: DamageType; clumsy: number }
+export interface AttackProfile { cmb: number; table: AttackTable; max: number; crit: DamageType; clumsy: number; /** damage multiplier (spells scale with weave) */ mult?: number }
+/** Bolt and area spell damage grows with weave so high-weave spells keep pace with creature HP. */
+export const spellDamageMult = (weave: number) => 1 + 0.16 * (weave - 1);
 export interface DefenseProfile { def: number; armorType: ArmorType; heroic?: boolean; epic?: boolean; surprised?: boolean; guard?: number }
 export interface CritResult { severity: Severity; extra: number; bleed: number; stun: number; kill: boolean; text: string }
 export interface AttackResult { unmodified: number; total: number; hit: boolean; fumble: boolean; damage: number; crit?: CritResult; text: string }
@@ -43,7 +45,7 @@ export function resolveAttack(a: AttackProfile, df: DefenseProfile, rng: Rng, mo
   let total = oe.total + a.cmb + mods - df.def;
   total = Math.min(total, a.max);
   if (total <= 10) return { unmodified: oe.unmodified, total, hit: false, fumble: false, damage: 0, text: 'misses' };
-  const over = total - 10; const damage = Math.max(0, Math.floor(over * TABLE_K[a.table] * (1 + over / 200) * ARMOR_MULT[df.armorType]));
+  const over = total - 10; const damage = Math.max(0, Math.floor(over * TABLE_K[a.table] * (1 + over / 200) * ARMOR_MULT[df.armorType] * (a.mult ?? 1)));
   let crit: CritResult | undefined;
   const shift = CRIT_SHIFT[df.armorType];
   let sevIdx = -1; for (let i = 0; i < SEV_THRESH.length; i++) if (total >= SEV_THRESH[i] + shift) sevIdx = i;
@@ -252,7 +254,7 @@ export class Battle {
       u.mp -= sp.mp; u.concentration = 0; if (u.char) u.char.mp = u.mp;
       const targets = e.kind === 'area' ? this.living(t.side).filter((x) => this.dist(x, t) <= 1) : [t];
       this.say(`${u.name} casts ${sp.name}!`, 'magic', u.id, t.id);
-      for (const x of targets) { const r = resolveAttack({ cmb: bonus, table: e.kind, max: e.max, crit: e.dmgType, clumsy: 0 }, { def: this.effDef(x, true), armorType: x.armorType, heroic: x.heroic, epic: x.epic, guard: x.guard }, this.rng); this.report(u, x, r, sp.name); }
+      for (const x of targets) { const r = resolveAttack({ cmb: bonus, table: e.kind, max: e.max, crit: e.dmgType, clumsy: 0, mult: spellDamageMult(sp.weave) * (e.mult ?? 1) }, { def: this.effDef(x, true), armorType: x.armorType, heroic: x.heroic, epic: x.epic, guard: x.guard }, this.rng); this.report(u, x, r, sp.name); }
       return true;
     }
     const roll = openEnded(this.rng).total + bonus; const res = castingTable(roll);

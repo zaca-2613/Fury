@@ -19,7 +19,7 @@ export interface Monster { id: string; name: string; genotype: Genotype; level: 
   /** Set on generated variants: the creature this was built from, its rank, and an extra power multiplier for challenge ratings. */ base?: string; rank?: 'alpha' | 'boss' | 'area' | 'region'; powerMult?: number }
 export interface LoreDef { id: string; name: string; stat: string; category: 'vocational' | 'common' | 'kin'; desc: string; origin: string }
 export type SpellEffect =
-  | { kind: 'bolt' | 'area'; dmgType: DamageType; max: number }
+  | { kind: 'bolt' | 'area'; dmgType: DamageType; max: number; /** per-spell damage tuning on top of the weave curve */ mult?: number }
   | { kind: 'heal'; dice: [number, number]; cure: string[] }
   | { kind: 'cure'; cure: string[] }
   | { kind: 'revive'; hpPct: number }
@@ -43,6 +43,8 @@ export interface ItemsDef {
 export interface LootDef {
   categoryWeights: Record<string, number>; gearChanceBase: number; gearChancePerTV: number; extraRollTV: number; magicChanceByTV: number[]; trinketAlwaysMagic: boolean;
   maxAffixesByTV: number[]; consumableChance: number; tradeLowerTVChance: number; genotypeBias: Record<string, Record<string, number>>;
+  /** party-aware drops: chance a gear roll targets a slot the party is behind in, how strongly need counts, and class preferences */ smart: { chance: number; needWeight: number; casterShield: number; casterWeapon: number; skillWeight: number };
+  /** how many gear rolls a fight gives (more foes, harder fights and ranked leaders give more) and the chance of each */ rolls: { chanceBase: number; chancePerTier: number; chancePerRatio: number; minChance: number; maxChance: number; perFoes: number; rankRolls: Record<string, number>; rankGuaranteed: boolean };
 }
 export interface NamesDef { first: Record<string, string[]>; last: string[]; placeA: string[]; placeB: string[]; tavern: string[]; villain: string[] }
 export interface PackManifest { id: string; name: string; version: string; priority: number }

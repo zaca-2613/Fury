@@ -1,5 +1,8 @@
 import { loadNodeContent } from './nodeContent';
 import { Game, forageYield } from '../src/game/game';
+import { itemLines, itemSummary, equipDelta } from '../src/rules/describe';
+import { spellUse } from '../src/rules/spellinfo';
+import { lootPlan, gearTier, slotsFor } from '../src/rules/items';
 import { createCharacter, autoDevelop, assignByPriority, rollStatArray, derive, knownSpells } from '../src/rules/character';
 import { Rng } from '../src/core/rng';
 import { currentStage } from '../src/quests/quests';
@@ -203,6 +206,47 @@ ok(!!chain, 'found a multi-stage chain quest'); if (chain) {
   const town = gd.world.structuresNear(gd.pos.x, gd.pos.y, 60).find((x) => ['town', 'city'].includes(x.type)) ?? gd.world.structureAt(gd.world.start.x, gd.world.start.y)!;
   const hooks = [...gd.offers(town, 'board'), ...gd.offers(town, 'guild')]; ok(hooks.length > 0 && hooks.every((q) => /\d+ tiles/.test(gd.questDistance(q).text)), 'every hook reports distance and direction to its first objective');
   let watery = 0, total = 0; for (let w = 0; w < 25; w++) { gd.day = w * 7; gd.hookCache = {}; for (const q of gd.offers(town, 'guild')) { total++; if (gd.questDistance(q, town).byWater) watery++; } } console.log(`  ${watery}/${total} guild hooks point across water (the generator prefers walkable sites)`); ok(watery / total < 0.15, 'quest sites are mostly reachable on foot');
+}
+// ---------- descriptions, journal, spells, loot scaling ----------
+{
+  console.log('\n-- item descriptions --');
+  const r = new Rng(21); const gd = new Game(content, 'desc'); const hero = mk('warrior'); gd.startParty(hero);
+  let blank = 0, noNumber = 0; for (let i = 0; i < 400; i++) { const it = randomItem(content, r, 1 + (i % 5)); const lines = itemLines(content, it); const sum = itemSummary(content, it); if (!lines.length || !sum) blank++; else if (!/\d/.test(lines.join(' '))) noNumber++; }
+  ok(blank === 0, 'every generated item has a stat description'); ok(noNumber < 12, `descriptions state numbers for nearly every item (${noNumber}/400 plain)`);
+  const plate = makeGear(content, r, 'armor', 'halfplate', 'high', ['stalwart']); const dl = itemLines(content, plate).join(' | '); ok(/Armor type HA/.test(dl) && /Defense \+/.test(dl) && /movement/.test(dl), 'armor lines show type, DEF and penalties: ' + dl.slice(0, 120));
+  const sword = makeGear(content, r, 'weapon', 'longsword', 'high', ['keen']); ok(/\+16 to attack rolls/.test(itemLines(content, sword).join(' ')), 'weapon lines show the attack bonus: ' + itemSummary(content, sword));
+  const cloak = makeTrinket(content, r, 'cloak', ['of_shadows']); ok(/\+15 Stealth/.test(itemLines(content, cloak).join(' ')), 'trinket lines name the skill bonus');
+  const d1 = equipDelta(content, hero, plate)!; ok(d1.slot === 'torso' && d1.lines.some((l) => /DEF/.test(l.text)) && d1.lines.some((l) => /armor MA -> HA/.test(l.text)), 'equip delta reports the change for the wearer: ' + d1.lines.map((l) => l.text).join(', '));
+  const before = derive(hero, content).meleeDef; hero.equip.torso = plate; const dDef = Number(d1.lines.find((l) => /^[+-]\d+ DEF$/.test(l.text))!.text.split(' ')[0]); ok(derive(hero, content).meleeDef - before === dDef, `delta matches the real sheet change (${dDef} DEF)`);
+
+  console.log('\n-- journal ordering --');
+  const jg = new Game(content, 'journal'); jg.startParty(mk('warrior')); jg.party.gold = 999; const t2 = jg.world.structureAt(jg.pos.x, jg.pos.y)!;
+  const qs: any[] = []; for (let w = 0; w < 12 && qs.length < 4; w++) { jg.day = w * 7; jg.hookCache = {}; for (const q of [...jg.offers(t2, 'board'), ...jg.offers(t2, 'guild')]) if (qs.length < 4 && !qs.includes(q)) qs.push(q); }
+  for (const q of qs) jg.accept(q); const order = jg.questsByDistance().map((q) => jg.questDistance(q).dist); ok(order.every((d, i) => i === 0 || d >= order[i - 1]) && order.length === qs.length, `quests sort by distance (${order.join(', ')})`);
+  const rq = qs[0]; rq.state = 'ready'; const rd = jg.questDistance(rq); ok(/^Return to /.test(rd.text) && rd.text.includes(rq.originName), 'turn-in quests report the distance to the return location: ' + rd.text);
+
+  console.log('\n-- map spells --');
+  const mg = new Game(content, 'mapspell'); const ranger = mk('animist'); ranger.level = 6; ranger.ranks.aspectsofnature = 6; ranger.ranks.masterofanimals = 3; ranger.ranks.healing = 5; ranger.ranks.soundslight = 3; mg.startParty(ranger); ranger.level = 6; ranger.mp = 99;
+  const sb = (k: string) => skillBonus(ranger, k, content); const s0 = sb('stealth'); const msg1 = mg.castOnMap(ranger, 'aspectsofnature_1'); ok(sb('stealth') === s0 + 30, `Changer of Hues adds +30 Stealth on the map (${msg1})`);
+  const o0 = sb('perception'); mg.castOnMap(ranger, 'aspectsofnature_3'); ok(sb('perception') === o0 + 25, 'Aspect of the Owl adds +25 Perception'); mg.advanceTime(0.6); ok(sb('stealth') === s0 && sb('perception') === o0, 'map buffs expire after half a day');
+  const h0 = sb('hunting'); mg.castOnMap(ranger, 'aspectsofnature_2'); ok(sb('hunting') === h0 + 20, 'Aspect of the Hound adds +20 Hunting (which feeds foraging)');
+  const per0 = partyPerception(mg.party, content); mg.castOnMap(ranger, 'aspectsofnature_3'); ok(partyPerception(mg.party, content) === per0 + 25, 'a Perception spell extends detection (party Perception rises)');
+  ok(mg.castOnMap(ranger, 'masterofanimals_3').includes('only useful in battle'), 'battle-only spells are refused on the map'); ranger.mp = 99; ok(mg.castOnMap(ranger, 'masterofanimals_2').includes('foraging is easier'), 'Beast Whisper eases foraging');
+  const uses = Object.values(content.spells).map((sp) => spellUse(sp)); ok(uses.every((u) => u.combat || u.map), 'every spell is usable in battle or on the map'); console.log(`  ${uses.filter((u) => u.combat && !u.map).length} battle-only, ${uses.filter((u) => u.map && !u.combat).length} map-only, ${uses.filter((u) => u.map && u.combat).length} both`);
+
+  console.log('\n-- loot scaling --');
+  const lr = new Rng(8); const val = (tier: number) => { let t = 0, n = 0; for (let i = 0; i < 1500; i++) { const it = randomItem(content, lr, tier, 'torso'); t += it.value; n++; } return t / n; };
+  ok(val(5) > val(3) * 1.8 && val(3) > val(1) * 2, `higher tiers drop much better gear (avg torso value ${val(1).toFixed(0)} / ${val(3).toFixed(0)} / ${val(5).toFixed(0)}g)`);
+  const magic = (tier: number) => Array.from({ length: 1500 }, () => randomItem(content, lr, tier, 'weapon')).filter((i) => i.affixes.length).length / 1500; ok(magic(5) > magic(1) * 2.5, `enchantment odds climb with tier (${(100 * magic(1)).toFixed(0)}% -> ${(100 * magic(5)).toFixed(0)}%)`);
+  const wolf = content.monsters.wolf, drake = content.monsters.young_drake; const plan = (foes: any[], ratio: number) => lootPlan(content, foes, ratio);
+  ok(plan([drake], 1).tier > plan([wolf], 1).tier && plan([drake], 1).tier === gearTier(drake.level), 'loot tier follows the toughest foe');
+  ok(plan([wolf, wolf, wolf, wolf, wolf], 1).rolls > plan([wolf], 1).rolls && plan([wolf, wolf], 2.5).rolls > plan([wolf, wolf], 0.5).rolls, 'bigger and harder fights roll more drops'); ok(plan([wolf], 2.5).chance > plan([wolf], 0.5).chance, 'harder fights drop more often');
+  ok(plan([makeRanked(wolf, 'region')], 5).guaranteed > plan([makeRanked(wolf, 'alpha')], 2).guaranteed && plan([makeRanked(wolf, 'alpha')], 2).guaranteed >= 1 && plan([wolf], 1).guaranteed === 0, 'ranked leaders guarantee drops, more for higher ranks');
+  const lp = new Game(content, 'smartloot'); const bare = mk('warrior'); lp.startParty(bare); // fully current party except helm and boots
+  for (const cat of CATEGORIES) { const it = randomItem(content, lr, 5, cat); const slot = slotsFor(content, it)[0]; if (cat === 'helm' || cat === 'boots') { delete bare.equip[slot]; continue; } bare.equip[slot] = it; if (cat === 'ring') bare.equip.ring2 = randomItem(content, lr, 5, 'ring'); }
+  const cnt: Record<string, number> = {}; for (let i = 0; i < 1500; i++) { const it = randomItem(content, lr, 3, undefined, [], { party: lp.party }); const c2 = itemCategory(it)!; cnt[c2] = (cnt[c2] ?? 0) + 1; } const plain: Record<string, number> = {}; for (let i = 0; i < 1500; i++) { const it = randomItem(content, lr, 3); const c2 = itemCategory(it)!; plain[c2] = (plain[c2] ?? 0) + 1; }
+  ok((cnt.helm + cnt.boots) > (plain.helm + plain.boots) * 1.6, `drops favor empty slots (helm+boots ${cnt.helm + cnt.boots} vs ${plain.helm + plain.boots} without party awareness)`);
+  const t = rollTreasure(content, lr, 3, { party: lp.party, plan: { tier: 3, rolls: 0, chance: 0, guaranteed: 2, genotypes: [] } }); ok(t.items.filter((i) => ['weapon', 'armor', 'shield', 'trinket'].includes(i.kind)).length >= 2, 'guaranteed drops are always granted');
 }
 // save / load roundtrip
 const sv = JSON.parse(JSON.stringify(g.save())); const g2 = Game.load(content, sv); ok(g2.party.members.length === g.party.members.length && g2.quests.length === g.quests.length && g2.world.exploredCount() === g.world.exploredCount(), 'save/load roundtrip');

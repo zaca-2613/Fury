@@ -55,6 +55,7 @@ export function skillBreakdown(c: Character, id: string, content: Content): Bonu
   if (c.kinId === 'man' && c.manSkill === id) parts.push({ label: 'Man: Specialization', v: 10 });
   if (c.kinId === 'highman' && id === 'charisma') parts.push({ label: 'High Man: Imposing', v: 15 });
   for (const it of Object.values(c.equip)) if (it?.mods[`skill:${id}`]) parts.push({ label: it.name, v: it.mods[`skill:${id}`] });
+  for (const b of c.buffs ?? []) if (b.stat === `skill:${id}`) parts.push({ label: `${b.source} (spell)`, v: b.amount });
   return parts;
 }
 export const skillBonus = (c: Character, id: string, content: Content) => skillBreakdown(c, id, content).reduce((a, p) => a + p.v, 0);

@@ -7,7 +7,7 @@ export const SLOT_LABEL: Record<EquipSlot, string> = { main: 'Main hand', off: '
 export const ARMOR_SLOTS: EquipSlot[] = ['helm', 'torso', 'gloves', 'legs', 'boots'];
 export interface Item {
   uid: string; kind: 'weapon' | 'armor' | 'shield' | 'consumable' | 'trinket' | 'trade' | 'quest'; slot?: 'helm' | 'torso' | 'gloves' | 'legs' | 'boots' | 'belt' | 'neck' | 'ring' | 'cloak';
-  baseId: string; name: string; quality?: string; affixes: string[]; mods: ItemMods; value: number; tv: number; qty?: number;
+  baseId: string; name: string; quality?: string; affixes: string[]; mods: ItemMods; value: number; tv: number; qty?: number; /** gear tier the item was generated at (1-5); 0/undefined for starter and legacy items */ ilvl?: number;
 }
 export interface ActiveEffect { id: string; stat: string; amount: number; rounds: number; source: string }
 export interface Condition { id: string; rounds: number; value?: number }
@@ -17,6 +17,7 @@ export interface Character {
   hp: number; mp: number; manSkill?: string; vocChoices: string[]; lvlRanks: Record<string, number>;
   equip: Partial<Record<EquipSlot, Item>>;
   alive: boolean; portrait: { hair?: string; skin?: string; accent: string };
+  /** timed skill bonuses from spells cast on the map (expire at `until`, in game days) */ buffs?: { stat: string; amount: number; until: number; source: string }[];
 }
 export interface Party { members: Character[]; gold: number; inventory: Item[]; rations: number; wl: number }
 export interface Derived {

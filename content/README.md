@@ -38,3 +38,7 @@ Powered by Open00. See `ruleset/LICENSE_NOTICE.md`. SRD prose is not reproduced;
 `magicChanceByTV` and `maxAffixesByTV` set how often gear is magical and how many affixes it carries at Treasure Value 0-5; trinkets are always magical.
 An affix's `slots` list names the categories it can roll on: `weapon`, `shield`, `armor` (any armor piece), `helm`, `torso`, `gloves`, `legs`, `boots`, `trinket` (any trinket), `belt`, `neck`, `ring`, `cloak`.
 Affix mods: `cmb`, `def`, `hp`, `mp`, `tsr`, `wsr`, and `skill:<skillId>` (e.g. `skill:perception`, `skill:nature`, `skill:stealth`).
+
+### Drop scaling
+`loot.rolls`: gear rolls per fight = 1 + one per `perFoes` extra foes + 1 if the fight is 1.2x the party's strength (+1 more at 2x); each roll succeeds with `chanceBase + chancePerTier*tier + chancePerRatio*(ratio-1)`. `rankRolls` are guaranteed drops for alpha/boss/area/region leaders.
+`loot.smart`: `chance` of a party-aware roll, `needWeight` for slots where the hero's gear tier is behind, `skillWeight` favoring weapons for trained skills, and class dampeners for shields and weapons on casters.
