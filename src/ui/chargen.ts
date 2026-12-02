@@ -1,112 +1,86 @@
-import type { Content, StatId } from '../content/types';
-import { STAT_IDS } from '../content/types';
+import type { AbilityId, Content } from '../content/types';
+import { ABILITY_IDS, ABILITY_NAME } from '../content/types';
 import type { Character } from '../rules/types';
 import { h, clear, sign } from './dom';
-import { charSprite } from '../render/sprites';
-import { startingWeapons } from '../rules/items';
-import { assignByPriority, autoDevelop, canDevelop, createCharacter, derive, develop, finalizeCharacter, forbiddenVocations, knownSpells, pointBuyValid, rollStatArray, skillBonus, POINT_BUY_TOTAL } from '../rules/character';
-import { live } from '../core/rng';
+import { heroSprite } from '../render/sprites';
+import { applyRace, assignByPriority, autoLearn, autoSkills, createCharacter, derive, knownCount, rollAbilityArray, skillCost, skillMax, skillPointsPerLevel, startingFeatCount, classSpells } from '../rules/character';
+import { POINT_BUY_TOTAL, POINT_COST, pointsSpent } from '../rules/tables';
+import { FEATS, featBlock, SKILL_FEATS } from '../rules/feats';
+import { Rng } from '../core/rng';
+import { defaultStyle, NON_LOOT_WEAPONS } from '../rules/items';
+import { mod } from '../rules/dice';
+import { ACCENTS } from '../rules/party';
 
-const STAT_NAMES: Record<StatId, string> = { brn: 'Brawn', swi: 'Swiftness', for: 'Fortitude', wit: 'Wits', wsd: 'Wisdom', bea: 'Bearing' };
-const ACCENTS = ['#c33a3a', '#3a6ac3', '#3aa65a', '#c8882a', '#9a4ac3', '#2aa8a8', '#c33a7a', '#d8d84a'];
-const STEPS = ['Kin', 'Culture', 'Vocation', 'Stats', 'Skills', 'Finish'];
+const STYLE_LABEL: Record<string, string> = { blade: 'Weapon and shield', twohand: 'Two-handed weapon', dual: 'Two weapons', ranged: 'Bow or crossbow' };
+const STD_ARRAY = [15, 14, 13, 12, 10, 8];
+const cap = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (x) => x.toUpperCase());
 
-interface Draft { name: string; kinId: string; cultureId: string; vocationId: string; method: 'random' | 'point'; rolls: number[]; assign: Record<StatId, number>; point: Record<StatId, number>; manSkill: string; vocChoices: string[]; cultureLore: string; accent: string; char?: Character }
-
-export function chargen(content: Content, id: string, onDone: (c: Character) => void, onCancel: () => void, title = 'Create your hero'): HTMLElement {
-  const root = h('div', { class: 'title-screen panel' });
-  const d: Draft = { name: '', kinId: 'man', cultureId: 'pastoral', vocationId: 'warrior', method: 'random', rolls: rollStatArray(live.rng), assign: { brn: 0, swi: 1, for: 2, wit: 3, wsd: 4, bea: 5 }, point: { brn: 20, swi: 10, for: 10, wit: 5, wsd: 5, bea: 0 }, manSkill: 'perception', vocChoices: ['blades', 'ranged', 'blunt'], cultureLore: '', accent: ACCENTS[0] };
-  let step = 0;
-  const autoAssign = () => { const a = assignByPriority(d.rolls, d.vocationId); const used = new Set<number>(); for (const s of STAT_IDS) { let i = d.rolls.findIndex((v, ix) => v === a[s] && !used.has(ix)); used.add(i); d.assign[s] = i; } };
-  autoAssign();
-  const baseStats = (): Record<StatId, number> => { const o = {} as Record<StatId, number>; for (const s of STAT_IDS) o[s] = d.method === 'random' ? d.rolls[d.assign[s]] : d.point[s]; return o; };
-  const build = () => { const c = createCharacter({ name: d.name || 'Hero', kinId: d.kinId, cultureId: d.cultureId, vocationId: d.vocationId, baseStats: baseStats(), manSkill: d.kinId === 'man' ? d.manSkill : undefined, vocChoices: d.vocChoices, cultureLore: d.cultureLore || undefined, portrait: { accent: d.accent } }, content, id); return c; };
-  const preview = (c: Character) => {
-    const kin = content.kins[c.kinId]; const dv = derive(c, content); const cv = charSprite(kin, c.vocationId, d.accent); const big = document.createElement('canvas'); big.width = 16; big.height = 16; big.style.cssText = 'width:128px;height:128px;image-rendering:pixelated;background:#0c0c12;border-radius:8px'; big.getContext('2d')!.drawImage(cv, 0, 0);
-    return h('div', { class: 'col', style: { width: '210px' } }, big, h('div', { class: 'gold' }, `${c.name} — ${kin.name} ${content.vocations[c.vocationId].name}`),
-      h('div', null, ...(['HP', 'MP', 'DEF', 'CMB', 'TSR', 'WSR'] as const).map((k) => h('span', { class: 'stat' }, h('b', null, { HP: dv.hpMax, MP: dv.mpMax, DEF: dv.def, CMB: dv.cmb, TSR: dv.tsr, WSR: dv.wsr }[k]), k))),
-      h('div', { class: 'small dim' }, STAT_IDS.map((s) => `${s.toUpperCase()} ${sign(c.stats[s])}`).join('  ')));
+export function chargen(content: Content, id: string, onDone: (c: Character) => void, onBack: () => void): HTMLElement {
+  const root = h('div', { class: 'panel col', style: { maxWidth: '1000px', width: '96vw', margin: '10px auto', gap: '10px', maxHeight: 'calc(100vh - 20px)', overflow: 'auto' } });
+  const rng = new Rng((Math.random() * 2 ** 31) | 0);
+  const st = { name: '', race: 'human', cls: 'fighter', method: 'pointbuy' as 'pointbuy' | 'roll' | 'array', base: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 } as Record<AbilityId, number>, pool: [] as number[], style: defaultStyle('fighter') as string,
+    skills: {} as Record<string, number>, feats: [] as { id: string; target?: string }[], known: [] as string[], accent: ACCENTS[0], favored: 'humanoid' };
+  const arrayAssign = (vals: number[]) => { const a = assignByPriority(vals, st.cls); st.base = a; st.pool = vals; };
+  const setMethod = (m: typeof st.method) => { st.method = m; if (m === 'pointbuy') st.base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }; else if (m === 'array') arrayAssign(STD_ARRAY); else arrayAssign(rollAbilityArray(rng)); resetChoices(); };
+  const cls = () => content.classes[st.cls]; const race = () => content.races[st.race];
+  const resetChoices = () => { st.skills = {}; st.known = []; st.feats = []; };
+  const temp = (): Character => createCharacter({ name: st.name || 'Hero', raceId: st.race, classId: st.cls, abilities: st.base, skills: st.skills, feats: st.feats, known: st.known, style: st.style as Character['style'], portrait: { accent: st.accent }, favored: [st.favored] }, content, id);
+  const skillPoints = () => { const tmp = { abilities: applyRace(st.base, race()), raceId: st.race }; return skillPointsPerLevel(tmp, cls(), content) * 4; };
+  const spent = () => Object.entries(st.skills).reduce((s, [k, r]) => s + r * skillCost({ classId: st.cls } as Character, k, content), 0);
+  const weaponsForFeat = () => Object.values(content.weapons).filter((w) => !NON_LOOT_WEAPONS.test(w.id) && w.category !== 'exotic');
+  setMethod('pointbuy'); st.base = assignByPriority([15, 14, 13, 12, 10, 8], 'fighter'); st.method = 'array'; st.pool = STD_ARRAY;
+  const fix = () => { // keep choices valid after any change
+    if (!(st.style in STYLE_LABEL)) st.style = defaultStyle(st.cls);
+    if (st.style === 'blade' && !cls().prof.shields && !['rogue', 'bard', 'monk'].includes(st.cls)) { /* fine */ }
+    if (cls().casting?.style === 'spontaneous') { const tmpc = { classId: st.cls, level: 1, abilities: applyRace(st.base, race()) } as Character; for (let L = 0; L < 10; L++) { const want = knownCount(tmpc, content, L); const avail = classSpells({ ...tmpc, known: [], prepared: [], used: {}, res: {}, feats: [], skills: {}, featTargets: {}, equip: {}, raceId: st.race } as unknown as Character, content, L); st.known = st.known.filter((id) => !(content.spells[id]?.levels[st.cls] === L) || avail.some((a) => a.id === id)); const have = st.known.filter((id) => content.spells[id]?.levels[st.cls] === L); if (have.length > want) st.known = st.known.filter((id) => !have.slice(want).includes(id)); } }
+    const n = startingFeatCount({ raceId: st.race, classId: st.cls }, content); st.feats = st.feats.slice(0, n);
   };
   const render = () => {
-    clear(root);
-    const nav = h('div', { class: 'tabs' }, STEPS.map((s, i) => h('button', { class: i === step ? 'on' : '', disabled: i > step, onclick: () => { step = i; render(); } }, `${i + 1}. ${s}`)));
-    const prev = d.char && step >= 4 ? d.char : build(); const left = h('div', { class: 'col grow' }); let canNext = true;
-    const stepFns = [kinStep, cultureStep, vocationStep, statsStep, skillsStep, finishStep];
-    canNext = stepFns[step](left);
-    const footer = h('div', { class: 'row', style: { justifyContent: 'space-between' } },
-      h('button', { onclick: () => (step === 0 ? onCancel() : (step--, render())) }, step === 0 ? 'Cancel' : '← Back'),
-      step < STEPS.length - 1 ? h('button', { class: 'primary', disabled: !canNext, onclick: () => { step++; if (step === 4) d.char = undefined; render(); } }, 'Next →') : h('button', { class: 'primary', onclick: finish }, 'Begin the journey ▶'));
-    root.append(h('h2', null, title), nav, h('div', { class: 'row', style: { alignItems: 'flex-start', marginTop: '10px', gap: '16px' } }, left, step === 4 && d.char ? preview(d.char) : preview(prev)), footer);
+    fix(); clear(root); const c = cls(); const r = race(); const abil = applyRace(st.base, r); const bonusPts = skillPoints(); const left = bonusPts - spent();
+    const nameInput = h('input', { value: st.name, placeholder: 'Name', style: { width: '200px' }, oninput: (e: Event) => { st.name = (e.target as HTMLInputElement).value; } }) as HTMLInputElement;
+    // --- race and class cards
+    const raceCards = h('div', { class: 'grid g3' }, Object.values(content.races).map((x) => h('div', { class: 'card col', style: { cursor: 'pointer', borderColor: x.id === st.race ? 'var(--gold)' : '' }, onclick: () => { st.race = x.id; resetChoices(); render(); } }, h('b', null, x.name), h('div', { class: 'small dim' }, `${x.size}, speed ${x.speed} ft${Object.entries(x.abilityMods).length ? ' · ' + Object.entries(x.abilityMods).map(([k, v]) => `${k.toUpperCase()} ${sign(v!)}`).join(' ') : ''}`), h('div', { class: 'small' }, x.traits.slice(0, 3).join('; ')))));
+    const classCards = h('div', { class: 'grid g4' }, Object.values(content.classes).map((x) => h('div', { class: 'card col', style: { cursor: 'pointer', borderColor: x.id === st.cls ? 'var(--gold)' : '' }, onclick: () => { st.cls = x.id; st.style = defaultStyle(x.id); if (st.method !== 'pointbuy') arrayAssign(st.pool); resetChoices(); render(); } }, h('b', null, x.name), h('div', { class: 'small dim' }, `d${x.hd} · ${x.skillPoints}+Int skill points${x.casting ? ' · ' + x.casting.type + ' caster' : ''}`), h('div', { class: 'small' }, x.special[0]))));
+    // --- abilities
+    const abRow = (a: AbilityId) => {
+      const ctrl = st.method === 'pointbuy' ? h('span', { class: 'row' }, h('button', { class: 'small', disabled: st.base[a] <= 8, onclick: () => { st.base[a]--; resetChoices(); render(); } }, '−'), h('b', null, String(st.base[a])), h('button', { class: 'small', disabled: st.base[a] >= 18 || pointsSpent({ ...st.base, [a]: st.base[a] + 1 }) > POINT_BUY_TOTAL, onclick: () => { st.base[a]++; resetChoices(); render(); } }, '+'))
+        : h('select', { onchange: (e: Event) => { const v = +(e.target as HTMLSelectElement).value; const other = ABILITY_IDS.find((b) => b !== a && st.base[b] === v); if (other) st.base[other] = st.base[a]; st.base[a] = v; resetChoices(); render(); } }, [...new Set(st.pool)].sort((x, y) => y - x).map((v) => h('option', { value: v, selected: v === st.base[a] }, String(v))));
+      const rm = r.abilityMods[a] ?? 0; return h('div', { class: 'row card', style: { padding: '4px 8px' } }, h('b', { style: { width: '110px' } }, ABILITY_NAME[a]), ctrl, h('span', { class: 'small dim' }, rm ? `${sign(rm)} race` : ''), h('span', { class: 'grow' }), h('b', { class: 'gold' }, `${abil[a]} (${sign(mod(abil[a]))})`));
+    };
+    const abilities = h('div', { class: 'col' }, h('div', { class: 'row' }, (['pointbuy', 'array', 'roll'] as const).map((m) => h('button', { class: st.method === m ? 'primary' : '', onclick: () => { setMethod(m); render(); } }, m === 'pointbuy' ? `Point buy (${POINT_BUY_TOTAL})` : m === 'array' ? 'Standard array' : 'Roll 4d6')),
+      st.method === 'roll' ? h('button', { onclick: () => { arrayAssign(rollAbilityArray(rng)); resetChoices(); render(); } }, '🎲 Reroll') : null, st.method !== 'pointbuy' ? h('button', { onclick: () => { arrayAssign(st.pool); resetChoices(); render(); } }, 'Best for class') : h('span', { class: 'small dim' }, `${POINT_BUY_TOTAL - pointsSpent(st.base)} points left (costs: 14 = ${POINT_COST[14]}, 16 = ${POINT_COST[16]}, 18 = ${POINT_COST[18]})`)), ABILITY_IDS.map(abRow));
+    // --- style
+    const styles = h('div', { class: 'row wrap' }, Object.entries(STYLE_LABEL).map(([k, v]) => h('button', { class: st.style === k ? 'primary' : '', onclick: () => { st.style = k; st.feats = []; render(); } }, v)), h('span', { class: 'small dim' }, 'Starting gear follows this choice (within what your class can use).'));
+    // --- skills
+    const sk = Object.values(content.skills).filter((s) => !s.trainedOnly || c.classSkills.includes(s.id));
+    const skills = h('div', { class: 'col' }, h('div', { class: 'row' }, h('b', null, `Skill points: ${left} of ${bonusPts} left`), h('button', { class: 'small', onclick: () => { const t = { classId: st.cls, level: 1, skills: {}, abilities: abil, raceId: st.race } as unknown as Character; autoSkills(t, bonusPts, content); st.skills = t.skills; render(); } }, 'Auto'), h('button', { class: 'small', onclick: () => { st.skills = {}; render(); } }, 'Clear')),
+      h('div', { class: 'grid g3' }, sk.map((s) => { const cs = c.classSkills.includes(s.id); const rk = st.skills[s.id] ?? 0; const step = cs ? 1 : 0.5; const cost = cs ? 1 : 1;
+        return h('div', { class: 'row card', style: { padding: '2px 8px', opacity: cs ? 1 : 0.7 } }, h('span', { class: 'grow small' }, `${s.name}${cs ? '' : ' (x)'}`), h('button', { class: 'small', disabled: rk <= 0, onclick: () => { st.skills[s.id] = rk - step; render(); } }, '−'), h('b', null, String(rk)), h('button', { class: 'small', disabled: left < cost || rk + step > skillMax(1, cs), onclick: () => { st.skills[s.id] = rk + step; render(); } }, '+'), h('span', { class: 'small dim', style: { width: '30px' } }, sign(rk > 0 || true ? Math.floor(rk) + mod(abil[s.ability]) : 0))); })));
+    // --- feats
+    const nf = startingFeatCount({ raceId: st.race, classId: st.cls }, content); const featable = Object.values(FEATS).filter((f) => !['skill_focus'].includes(f.id) || true); const tmpc = { ...temp(), feats: [], featTargets: {} } as Character; const bab = c.bab[0];
+    const feats = h('div', { class: 'col' }, h('div', { class: 'small dim' }, `Choose ${nf} feat${nf > 1 ? 's' : ''}. Leave the rest to the automatic choices.`), ...Array.from({ length: nf }, (_, i) => { const cur = st.feats[i];
+      const picked = st.feats.filter((_, j) => j !== i).map((x) => x.id); const opts = featable.filter((f) => !picked.includes(f.id) || f.tgt).filter((f) => !featBlock({ ...tmpc, feats: picked, featTargets: {} }, f.id, bab, abil));
+      const sel = h('select', { onchange: (e: Event) => { const id2 = (e.target as HTMLSelectElement).value; st.feats[i] = id2 ? { id: id2, target: FEATS[id2].tgt === 'weapon' ? (st.style === 'ranged' ? 'longbow' : st.style === 'twohand' ? 'greatsword' : 'longsword') : FEATS[id2].tgt === 'skill' ? 'spot' : undefined } : (undefined as any); st.feats = st.feats.filter(Boolean); render(); } }, h('option', { value: '' }, '(automatic)'), opts.map((f) => h('option', { value: f.id, selected: cur?.id === f.id }, cap(f.id))));
+      const tgtSel = cur && FEATS[cur.id]?.tgt ? h('select', { onchange: (e: Event) => { cur.target = (e.target as HTMLSelectElement).value; } }, (FEATS[cur.id].tgt === 'weapon' ? weaponsForFeat().map((w) => h('option', { value: w.id, selected: cur.target === w.id }, w.name)) : Object.values(content.skills).map((s) => h('option', { value: s.id, selected: cur.target === s.id }, s.name)))) : null;
+      return h('div', { class: 'row card', style: { padding: '4px 8px' } }, sel, tgtSel, h('span', { class: 'small dim grow' }, cur ? FEATS[cur.id]?.summary : '')); }));
+    // --- spells
+    let spells: HTMLElement | null = null;
+    if (c.casting?.style === 'spontaneous') { const t = { classId: st.cls, level: 1, abilities: abil, raceId: st.race } as unknown as Character; const rows: HTMLElement[] = [];
+      for (let L = 0; L < 10; L++) { const want = knownCount(t, content, L); if (!want) continue; const opts = classSpells({ ...t, known: [], prepared: [], used: {}, res: {}, feats: [], skills: {}, featTargets: {}, equip: {}, raceId: st.race } as unknown as Character, content, L); const have = st.known.filter((id) => content.spells[id]?.levels[st.cls] === L);
+        rows.push(h('div', { class: 'card col' }, h('b', null, `${L === 0 ? 'Cantrips' : 'Level ' + L} spells known: ${have.length}/${want}`), h('div', { class: 'row wrap' }, opts.map((o) => h('label', { class: 'row small', title: o.text.slice(0, 200) }, h('input', { type: 'checkbox', checked: have.includes(o.id), disabled: !have.includes(o.id) && have.length >= want, onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) st.known.push(o.id); else st.known = st.known.filter((x) => x !== o.id); render(); } }), o.name))))); }
+      spells = h('div', { class: 'col' }, h('div', { class: 'small dim' }, 'Unchosen slots are filled automatically. Prepared casters choose their daily spells later from the party sheet.'), ...rows); }
+    const ranger = st.cls === 'ranger' ? h('div', { class: 'row' }, h('b', null, 'Favored enemy:'), h('select', { onchange: (e: Event) => { st.favored = (e.target as HTMLSelectElement).value; } }, ['humanoid', 'beast', 'undead', 'giant', 'vermin', 'dragonkin', 'plant', 'aberration'].map((g) => h('option', { value: g, selected: g === st.favored }, g)))) : null;
+    // --- preview
+    const prev = temp(); const dv = derive(prev, content);
+    const accent = h('div', { class: 'row' }, ACCENTS.map((a) => h('button', { style: { background: a, width: '24px', height: '24px', border: st.accent === a ? '2px solid #fff' : '1px solid #000' }, onclick: () => { st.accent = a; render(); } })));
+    const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.style.cssText = 'width:96px;height:96px;image-rendering:pixelated;background:#0c0c12;border-radius:8px'; cv.getContext('2d')!.drawImage(heroSprite(prev), 0, 0);
+    root.append(...[h('div', { class: 'row' }, h('h1', { style: { margin: 0 } }, 'Create your hero'), h('span', { class: 'grow' }), h('button', { onclick: onBack }, '◀ Back')),
+      h('div', { class: 'row' }, cv, h('div', { class: 'col grow' }, h('div', { class: 'row' }, nameInput, h('button', { class: 'small', onclick: () => { const p = content.names.first.default; nameInput.value = st.name = `${p[Math.floor(Math.random() * p.length)]} ${content.names.last[Math.floor(Math.random() * content.names.last.length)]}`; } }, '🎲 name'), accent),
+        h('div', { class: 'small' }, `Level 1 ${race().name} ${c.name}: HP ${dv.hpMax}, AC ${dv.ac}, BAB ${sign(dv.bab)}, Fort ${sign(dv.fort)} Ref ${sign(dv.ref)} Will ${sign(dv.will)}, speed ${dv.speed} ft${dv.maxSpellLevel >= 0 ? `, spell slots ${dv.slots.map((n, i) => (n ? `L${i}:${n}` : '')).filter(Boolean).join(' ')}` : ''}.`),
+        h('div', { class: 'small dim' }, `Proficiencies: ${c.profText}`))),
+      h('h3', null, '1. Race'), raceCards, h('h3', null, '2. Class'), classCards, h('h3', null, '3. Ability scores'), abilities, ranger, h('h3', null, '4. Fighting style'), styles, h('h3', null, '5. Skills'), skills, h('h3', null, '6. Feats'), feats, spells ? h('h3', null, '7. Spells') : null, spells,
+      h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, h('button', { class: 'primary', disabled: left < 0 || (st.method === 'pointbuy' && pointsSpent(st.base) > POINT_BUY_TOTAL), onclick: () => { const ch = temp(); if (!st.name.trim()) ch.name = 'Hero'; const t2 = ch; if (left > 0) { const copy = { ...t2 } as Character; autoSkills(copy, left, content); t2.skills = copy.skills; } onDone(t2); } }, 'Begin the adventure ▶'))].filter((x): x is HTMLElement => !!x));
   };
-  const finish = () => { const c = d.char ?? build(); autoDevelop(c, content); finalizeCharacter(c, content); onDone(c); };
-
-  function kinStep(el: HTMLElement) {
-    el.append(h('div', { class: 'row' }, h('label', null, 'Name '), h('input', { value: d.name, placeholder: 'Hero name', oninput: (e: Event) => (d.name = (e.target as HTMLInputElement).value) })));
-    el.append(h('h3', null, 'Choose a kin'), h('div', { class: 'grid g3' }, Object.values(content.kins).map((k) => {
-      const spr = document.createElement('canvas'); spr.width = 16; spr.height = 16; spr.getContext('2d')!.drawImage(charSprite(k, d.vocationId, d.accent), 0, 0); spr.style.cssText = 'width:48px;height:48px;image-rendering:pixelated;background:#0c0c12;border-radius:6px';
-      return h('div', { class: 'card click row' + (k.id === d.kinId ? ' sel' : ''), onclick: () => { d.kinId = k.id; if (forbiddenVocations(k.id).includes(d.vocationId)) d.vocationId = 'warrior'; autoAssign(); render(); } }, spr,
-        h('div', null, h('b', null, k.name), h('div', { class: 'small dim' }, `HP ${k.hp}  MP ${sign(k.mp)}  TSR ${sign(k.tsr)}  WSR ${sign(k.wsr)}`), h('div', { class: 'small' }, STAT_IDS.filter((s) => k.stats[s]).map((s) => `${s.toUpperCase()} ${sign(k.stats[s])}`).join(' '))));
-    })));
-    if (d.kinId === 'man') el.append(h('div', { class: 'row' }, h('span', { class: 'dim' }, 'Man: +10 to one skill of your choice →'), h('select', { onchange: (e: Event) => (d.manSkill = (e.target as HTMLSelectElement).value) }, Object.values(content.skills).filter((s) => s.id !== 'body' && s.id !== 'armor').map((s) => h('option', { value: s.id, selected: s.id === d.manSkill }, s.name)))));
-    el.append(h('div', { class: 'row' }, h('span', { class: 'dim' }, 'Banner color:'), ACCENTS.map((a) => h('button', { style: { background: a, width: '24px', height: '24px', padding: 0, outline: a === d.accent ? '2px solid #fff' : 'none' }, onclick: () => { d.accent = a; render(); } }))));
-    return true;
-  }
-  function cultureStep(el: HTMLElement) {
-    el.append(h('h3', null, 'Choose a culture (upbringing)'), h('div', { class: 'grid g2' }, Object.values(content.cultures).map((c) => h('div', { class: 'card click' + (c.id === d.cultureId ? ' sel' : ''), onclick: () => { d.cultureId = c.id; render(); } },
-      h('b', null, c.name), h('span', { class: 'dim small' }, `  Wealth ${sign(c.wealthLevel)}${c.spellLoreRanks ? `  • ${c.spellLoreRanks} spell lore ranks` : ''}`), h('div', { class: 'small dim' }, c.description),
-      h('div', { class: 'small' }, Object.entries(c.skillRanks).map(([k, v]) => `${content.skills[k]?.name ?? k} ${v}`).join(', '))))));
-    return true;
-  }
-  function vocationStep(el: HTMLElement) {
-    const forb = forbiddenVocations(d.kinId);
-    el.append(h('h3', null, 'Choose a vocation'), h('div', { class: 'grid g2' }, Object.values(content.vocations).map((v) => h('div', { class: 'card click' + (v.id === d.vocationId ? ' sel' : ''), style: { opacity: forb.includes(v.id) ? '.35' : '1' }, onclick: () => { if (forb.includes(v.id)) return; d.vocationId = v.id; autoAssign(); render(); } },
-      h('b', null, v.name), h('span', { class: 'dim small' }, `  ${v.role}${v.magic ? ` • ${v.mpGain} MP/lvl` : ' • non-magical'}`), h('div', { class: 'small dim' }, v.desc),
-      h('div', { class: 'small' }, `DP/level: ${Object.entries(v.dp).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}`), forb.includes(v.id) ? h('div', { class: 'small red' }, `${content.kins[d.kinId].name}s cannot take this vocation`) : null))));
-    const v = content.vocations[d.vocationId];
-    if (v.choiceBonuses.length) {
-      const combat = ['blades', 'ranged', 'blunt', 'polearms', 'brawl'];
-      el.append(h('h3', null, 'Vocation combat specialties'), h('div', { class: 'row wrap' }, v.choiceBonuses.map((b, i) => h('span', null, `+${b} → `, h('select', { onchange: (e: Event) => { d.vocChoices[i] = (e.target as HTMLSelectElement).value; render(); } }, combat.map((c) => h('option', { value: c, selected: d.vocChoices[i] === c }, content.skills[c].name)))))));
-    }
-    const cul = content.cultures[d.cultureId];
-    if (cul.spellLoreRanks && v.magic) el.append(h('div', { class: 'row' }, h('span', { class: 'dim' }, `Culture grants ${cul.spellLoreRanks} spell lore ranks → `), h('select', { onchange: (e: Event) => { d.cultureLore = (e.target as HTMLSelectElement).value; render(); } }, v.lores.filter((l) => content.lores[l]).map((l) => h('option', { value: l, selected: d.cultureLore === l }, content.lores[l].name)))));
-    if (cul.spellLoreRanks && v.magic && !d.cultureLore) d.cultureLore = v.lores.find((l) => content.lores[l]) ?? '';
-    return true;
-  }
-  function statsStep(el: HTMLElement) {
-    el.append(h('div', { class: 'row' }, h('button', { class: d.method === 'random' ? 'primary' : '', onclick: () => { d.method = 'random'; render(); } }, 'Random roll (d100 ×6)'), h('button', { class: d.method === 'point' ? 'primary' : '', onclick: () => { d.method = 'point'; render(); } }, `Point buy (${POINT_BUY_TOTAL} points)`)));
-    if (d.method === 'random') {
-      el.append(h('div', { class: 'row' }, h('button', { onclick: () => { d.rolls = rollStatArray(live.rng); autoAssign(); render(); } }, '🎲 Re-roll'), h('span', { class: 'dim' }, `Rolled: ${d.rolls.map(sign).join(', ')}  (best values go to your vocation's key stats; change below)`)));
-      el.append(h('table', null, STAT_IDS.map((s) => h('tr', null, h('td', null, STAT_NAMES[s]), h('td', null, h('select', { onchange: (e: Event) => { const j = +(e.target as HTMLSelectElement).value; const other = STAT_IDS.find((t) => d.assign[t] === j && t !== s); if (other) d.assign[other] = d.assign[s]; d.assign[s] = j; render(); } }, d.rolls.map((v, i) => h('option', { value: i, selected: d.assign[s] === i }, sign(v))))), h('td', { class: 'dim' }, `kin ${sign(content.kins[d.kinId].stats[s])}`), h('td', { class: 'gold' }, sign(d.rolls[d.assign[s]] + content.kins[d.kinId].stats[s]))))));
-    } else {
-      const used = STAT_IDS.reduce((a, s) => a + d.point[s], 0);
-      el.append(h('div', { class: used > POINT_BUY_TOTAL ? 'red' : 'gold' }, `Points used: ${used} / ${POINT_BUY_TOTAL} (steps of 5, 0 to +25 each)`));
-      el.append(h('table', null, STAT_IDS.map((s) => h('tr', null, h('td', null, STAT_NAMES[s]), h('td', null, h('button', { class: 'small', disabled: d.point[s] <= 0, onclick: () => { d.point[s] -= 5; render(); } }, '−'), ` ${sign(d.point[s])} `, h('button', { class: 'small', disabled: d.point[s] >= 25 || used >= POINT_BUY_TOTAL, onclick: () => { d.point[s] += 5; render(); } }, '+')), h('td', { class: 'dim' }, `kin ${sign(content.kins[d.kinId].stats[s])}`), h('td', { class: 'gold' }, sign(d.point[s] + content.kins[d.kinId].stats[s]))))));
-      return pointBuyValid(d.point);
-    }
-    return true;
-  }
-  function skillsStep(el: HTMLElement) {
-    if (!d.char) d.char = build(); const c = d.char; const voc = content.vocations[c.vocationId];
-    const total = Object.values(c.pendingDP).reduce((a, b) => a + b, 0);
-    el.append(h('div', { class: 'row' }, h('span', { class: total ? 'gold' : 'green' }, `Development points left: ${total}`), h('button', { onclick: () => { autoDevelop(c, content); render(); } }, 'Auto-spend'), h('button', { onclick: () => { d.char = build(); render(); } }, 'Reset')));
-    const cats = ['armor', 'combat', 'adventuring', 'roguery', 'lore', 'body', 'spelllores'];
-    for (const cat of cats) {
-      const total = voc.dp[cat] ?? 0; if (!total) continue;
-      const left = c.pendingDP[cat] ?? 0;
-      const rows = cat === 'spelllores' ? Object.values(content.lores).filter((l) => voc.magic && (voc.lores.includes(l.id) || l.category === 'common')).map((l) => ({ id: l.id, name: l.name })) : Object.values(content.skills).filter((s) => s.category === cat).map((s) => ({ id: s.id, name: s.name }));
-      el.append(h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', { class: 'gold' }, cat === 'spelllores' ? 'Spell Lores' : cat[0].toUpperCase() + cat.slice(1)), h('span', { class: 'dim' }, `${left} / ${total} DP`)),
-        h('div', { class: 'grid g2' }, rows.map((r) => h('div', { class: 'row' }, h('button', { class: 'small', disabled: !!canDevelop(c, r.id, content), title: canDevelop(c, r.id, content) ?? '', onclick: () => { develop(c, r.id, content); render(); } }, '+'), h('span', { class: 'grow' }, `${r.name}`), h('span', { class: 'dim' }, `${c.ranks[r.id] ?? 0} ranks`), h('b', null, sign(skillBonus(c, r.id, content))))))));
-    }
-    return true;
-  }
-  function finishStep(el: HTMLElement) {
-    const c = d.char ?? build(); const kin = content.kins[c.kinId]; const dv = derive(c, content); const sp = knownSpells(c, content);
-    el.append(h('h3', null, 'Your hero'), h('div', null, `${c.name || 'Hero'} — ${kin.name} ${content.cultures[c.cultureId].name} ${content.vocations[c.vocationId].name}`),
-      h('div', { class: 'dim small' }, `Max HP ${dv.hpMax}, MP ${dv.mpMax}, DEF ${dv.def}, CMB ${dv.cmb}. Starting kit is issued when the journey begins; you will recruit up to four companions in towns.`),
-      h('div', null, h('b', null, 'Known spells: '), sp.length ? sp.map((s) => content.spells[s].name).join(', ') : 'none'),
-      h('div', null, h('b', null, 'Starting weapons: '), (() => { const sw = startingWeapons(content, c); return [sw.primary, ...sw.others].map((w) => content.weapons[w].name).join(', ') + ` (from your ${sw.skills.map((k) => content.skills[k].name).join(', ')} skills; extra weapons start in the pack; drawing one in battle costs an action, or a step if no enemy is adjacent)`; })()),
-      h('div', { class: 'small dim' }, 'Unspent development points are auto-spent when you begin.'));
-    return true;
-  }
+  void autoLearn; void SKILL_FEATS;
   render(); return root;
 }

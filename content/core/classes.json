@@ -698,7 +698,7 @@
     "longsword",
     "rapier",
     "sap",
-    "short_sword",
+    "sword_short",
     "shortbow",
     "whip"
    ],
@@ -1879,7 +1879,7 @@
     "nunchaku",
     "quarterstaff",
     "sai",
-    "shuriken",
+    "shuriken_5",
     "siangham",
     "sling"
    ],
@@ -2694,7 +2694,7 @@
     "rapier",
     "sap",
     "shortbow",
-    "short_sword"
+    "sword_short"
    ],
    "armor": [
     "light"

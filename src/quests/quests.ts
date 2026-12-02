@@ -1,4 +1,5 @@
 import type { Content, Monster, QuestTemplate, StageTemplate } from '../content/types';
+import { crPower, partyPower } from '../rules/challenge';
 import { Rng, hash3 } from '../core/rng';
 import type { Structure, World } from '../world/world';
 
@@ -26,22 +27,21 @@ const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (
 const GENOTYPE_TITLE: Record<string, string> = { beast: 'Beast', humanoid: 'Raider', undead: 'Undead', dragonkin: 'Drake', vermin: 'Vermin', giant: 'Giant', aberration: 'Horror', spirit: 'Spirit', plant: 'Thorn', construct: 'Construct' };
 
 function questMonsters(world: World, content: Content, site: Structure, role: 'boss' | 'minions', level: number, partySize: number, genotype: string | undefined, rng: Rng): Monster[] {
-  let pool = world.monsterPool(site.x, site.y, level).filter((m) => !genotype || m.genotype === genotype);
-  if (!pool.length) pool = Object.values(content.monsters).filter((m) => (!genotype || m.genotype === genotype) && m.biomes.includes(world.biomeAt(site.x, site.y)) && m.habitat !== 'water');
-  if (!pool.length) pool = Object.values(content.monsters).filter((m) => m.habitat !== 'water' && (!genotype || m.genotype === genotype));
-  const near = (m: Monster) => 1 / (1 + Math.abs(m.level - level));
+  const under = ['dungeon', 'lair', 'ruin'].includes(site.type); const local = under ? world.undergroundCandidates(site.x, site.y) : world.monsterCandidates(site.x, site.y);
+  const fit = (list: Monster[]) => list.filter((m) => !genotype || m.genotype === genotype);
+  let pool = fit(local).filter((m) => m.cr >= level - 4 && m.cr <= level + 2);
+  if (!pool.length) pool = fit(local); if (!pool.length) pool = fit(Object.values(content.monsters).filter((m) => m.eligible && m.habitat !== 'water'));
+  if (!pool.length) pool = Object.values(content.monsters).filter((m) => m.eligible && m.habitat !== 'water');
+  const near = (m: Monster) => 1 / (1 + Math.abs(m.cr - level)); const P = partyPower(Array(Math.max(1, partySize)).fill(level));
   if (role === 'boss') {
-    const cand = pool.filter((m) => m.level >= level - 1).sort((a, b) => a.level - b.level);
-    const boss = cand.length ? rng.weighted(cand.slice(0, 4), near) : rng.weighted(pool, near);
-    const out = [boss];
-    const escorts = pool.filter((m) => m.level <= boss.level - 1 && m.genotype === boss.genotype);
-    if (escorts.length && partySize > 1) for (let i = 0; i < Math.min(4, partySize - 1 + (boss.level < level ? 1 : 0)); i++) out.push(rng.pick(escorts));
-    if (boss.level < level - 1) out.push(boss); // underpowered boss: add a second
+    const cand = pool.filter((m) => m.cr >= level - 1 && m.cr <= level + 1).sort((a, b) => a.cr - b.cr); const boss = cand.length ? rng.weighted(cand, near) : rng.weighted(pool, near);
+    const out = [boss]; const escorts = pool.filter((m) => m.cr <= boss.cr - 1 && m.genotype === boss.genotype);
+    let power = crPower(boss.cr); while (escorts.length && out.length < 5 && power < 1.15 * P) { const e = rng.pick(escorts); out.push(e); power += crPower(e.cr); }
+    while (power < 0.8 * P && out.length < 6) { out.push(boss); power += crPower(boss.cr); }
     return out;
   }
-  const m = rng.weighted(pool.filter((x) => x.level <= level + 1), near) ?? rng.pick(pool);
-  const n = Math.min(7, 2 + partySize + (level > m.level + 2 ? 2 : 0));
-  return Array.from({ length: n }, () => m);
+  const m = rng.weighted(pool.filter((x) => x.cr <= level), near) ?? rng.weighted(pool, near);
+  const n = Math.max(2, Math.min(8, Math.round(P / crPower(m.cr)))); return Array.from({ length: n }, () => m);
 }
 
 function findSite(world: World, near: { x: number; y: number }, type: string, rngIn: Rng, minR: number, maxR: number, used: Set<string>, level: number): Structure | null {
@@ -97,9 +97,10 @@ function build(world: World, content: Content, rng: Rng, origin: Structure, tpl:
   siteNames.forEach((n, i) => (fillVars[`site${i}`] = n));
   for (const s of stages) { s.text = fill(s.text, fillVars); s.reveal = fill(s.reveal, fillVars); if (s.item) s.item = fill(s.item === 'heirloom' ? itemName : s.item, fillVars); }
   const stageMult = 1 + 0.35 * (stages.length - 1); const partyMult = 1 + 0.3 * (partySize - 1);
-  const gold = Math.round(40 * Math.pow(level, 1.4) * tpl.rewardMult * stageMult * partyMult * (stretch ? 1.5 : 1));
-  const xp = Math.round(level * 35 * tpl.rewardMult * stageMult * (stretch ? 1.4 : 1) * (1 + 0.15 * (partySize - 1)));
-  const tv = Math.min(5, 1 + Math.floor(level / 4) + (stretch ? 1 : 0) + (stages.length >= 3 ? 1 : 0));
+  const perEnc = content.treasure.perEncounter[String(Math.max(1, Math.min(20, level + (stretch ? 1 : 0))))] ?? 300; const sizeMult = partySize / 4;
+  const gold = Math.round(perEnc * 0.5 * (stages.length + 1) * sizeMult * tpl.rewardMult / 5) * 5;
+  const xp = Math.round(300 * Math.max(1, level) * (0.6 + 0.4 * stages.length) * tpl.rewardMult * (stretch ? 1.4 : 1) * Math.max(0.5, sizeMult));
+  const tv = Math.min(20, level + (stretch ? 1 : 0));
   const idn = hash3(world.seed, origin.x, origin.y, rng.int(0, 1e9)).toString(36);
   return {
     id: `q_${idn}${salt}`, templateId: tpl.id, title: fill(tpl.title, fillVars) + (stretch ? ' ★' : ''), summary: fill(tpl.summary, fillVars), source, tier: stretch ? 'stretch' : 'standard', level, partySize,

@@ -1,4 +1,5 @@
-import type { Kin, Monster } from '../content/types';
+import type { Monster } from '../content/types';
+import type { Character } from '../rules/types';
 
 /** All sprites are drawn on a 16x16 pixel grid and cached; the UI scales them up with nearest-neighbour. */
 type G = CanvasRenderingContext2D;
@@ -12,6 +13,11 @@ function shade(hex: string, amt: number) {
 
 // ---------------- party members ----------------
 const ELVES = ['halfelf', 'duskelf', 'silverelf', 'starelf'];
+export interface Kin { id: string; look: { skin: string; hair: string; scale: number } }
+/** Race -> the sprite family it is drawn with, and its colouring. */
+const RACE_KIN: Record<string, Kin> = { human: { id: 'man', look: { skin: '#e0b48a', hair: '#5a3a22', scale: 1 } }, dwarf: { id: 'dwarf', look: { skin: '#d9a77c', hair: '#8a4a22', scale: 1 } }, elf: { id: 'duskelf', look: { skin: '#cfd6e6', hair: '#d8d8f0', scale: 1 } }, gnome: { id: 'halfling', look: { skin: '#e0a98a', hair: '#c47a3a', scale: 1 } }, half_elf: { id: 'halfelf', look: { skin: '#e3bf9a', hair: '#6a4a2a', scale: 1 } }, half_orc: { id: 'halforc', look: { skin: '#8aa86a', hair: '#2a2a22', scale: 1 } }, halfling: { id: 'halfling', look: { skin: '#e7b98f', hair: '#7a4a22', scale: 1 } } };
+const CLASS_OUTFIT: Record<string, string> = { fighter: 'warrior', barbarian: 'warrior', paladin: 'champion', cleric: 'champion', rogue: 'rogue', monk: 'rogue', bard: 'dabbler', wizard: 'wizard', sorcerer: 'wizard', druid: 'animist', ranger: 'animist' };
+export const heroSprite = (c: Pick<Character, 'raceId' | 'classId' | 'portrait'>) => charSprite(RACE_KIN[c.raceId] ?? RACE_KIN.human, CLASS_OUTFIT[c.classId] ?? 'warrior', c.portrait.accent, c.portrait.skin, c.portrait.hair);
 export function charSprite(kin: Pick<Kin, 'id' | 'look'>, vocationId: string, accent: string, skin?: string, hair?: string): HTMLCanvasElement {
   const key = `c:${kin.id}:${vocationId}:${accent}:${skin ?? ''}:${hair ?? ''}`; const hit = cache.get(key); if (hit) return hit;
   const [c, g] = canvas(); const sk = skin ?? kin.look.skin, hr = hair ?? kin.look.hair; const k = kin.id;
@@ -53,24 +59,24 @@ export function charSprite(kin: Pick<Kin, 'id' | 'look'>, vocationId: string, ac
 
 // ---------------- monsters ----------------
 type Form = 'quad' | 'serpent' | 'fish' | 'spider' | 'rat' | 'frog' | 'biped' | 'skeleton' | 'zombie' | 'wraith' | 'dragon' | 'wyvern' | 'giant' | 'tree' | 'shroom' | 'golem' | 'tentacle' | 'harpy' | 'wisp' | 'gargoyle' | 'leech' | 'thorn' | 'mage' | 'croc' | 'knight' | 'scorpion' | 'troll';
-const FORM_BY_ID: Record<string, Form> = {
-  wolf: 'quad', dire_wolf: 'quad', boar: 'quad', brown_bear: 'quad', white_bear: 'quad', lion: 'quad', giant_spider: 'spider', giant_rat: 'rat', scorpion: 'scorpion', sand_viper: 'serpent', giant_leech: 'leech',
-  bog_hag: 'mage', will_o_wisp: 'wisp', crocodile: 'croc', giant_frog: 'frog', river_serpent: 'serpent', river_troll: 'troll', giant_pike: 'fish', lake_horror: 'tentacle', sea_serpent: 'serpent', drowned_dead: 'zombie', siren: 'harpy',
-  goblin: 'biped', goblin_shaman: 'mage', bandit: 'biped', bandit_captain: 'knight', orc_warrior: 'biped', orc_warlord: 'knight', gnoll: 'biped', desert_raider: 'biped', tundra_hunter: 'biped',
-  skeleton: 'skeleton', zombie: 'zombie', wight: 'wraith', ghoul: 'zombie', lich: 'mage', harpy: 'harpy', gargoyle: 'gargoyle', hill_giant: 'giant', frost_giant: 'giant', ogre: 'giant', treant: 'tree', thornling: 'thorn', myconid: 'shroom',
-  wyvern: 'wyvern', young_drake: 'dragon', frost_drake: 'dragon', elder_dragon: 'dragon', golem: 'golem', sand_wraith: 'wraith', ice_wraith: 'wraith',
-  fire_giant: 'giant', basilisk: 'quad', dread_knight: 'knight', elder_treant: 'tree', hydra: 'serpent', storm_drake: 'dragon', vampire_lord: 'mage', sand_titan: 'golem', frost_titan: 'giant', kraken: 'tentacle', ancient_wyrm: 'dragon',
-};
 const FORM_BY_GENO: Record<string, Form> = { beast: 'quad', humanoid: 'biped', undead: 'skeleton', dragonkin: 'dragon', vermin: 'spider', giant: 'giant', aberration: 'tentacle', spirit: 'wraith', plant: 'tree', construct: 'golem' };
-export const monsterForm = (m: Pick<Monster, 'id' | 'genotype'> & { base?: string }): Form => FORM_BY_ID[m.base ?? m.id] ?? FORM_BY_GENO[m.genotype];
+const FORM_WORDS: [RegExp, Form][] = [[/swarm|rat|rodent|mouse/, 'rat'], [/leech/, 'leech'], [/frog|toad/, 'frog'], [/scorpion|crab|beetle|ant|ankheg|centipede|mantis/, 'scorpion'], [/spider|wasp|hellwasp|bee|fly|locust|stirge|mosquito/, 'spider'],
+  [/hydra|snake|serpent|viper|naga|worm|eel|basilisk|lamia|couatl|constrictor|asp/, 'serpent'], [/shark|fish|ray|orca|whale|dolphin|sahuagin|lizardfolk/, 'fish'], [/octopus|squid|kraken|aboleth|beholder|mind flayer|otyugh|carrion|roper|ooze|pudding|jelly|cube|slime|gelatinous|chuul/, 'tentacle'],
+  [/dragon|drake|wyrm|dragonne|pseudodragon|dinosaur|deinonychus|tyrannosaurus|elasmosaurus|megaraptor|triceratops/, 'dragon'], [/wyvern|griffon|hippogriff|manticore|chimera|pegasus|roc|owlbear|cockatrice|dire bat|bat/, 'wyvern'], [/harpy|eagle|hawk|owl|raven|bird|vulture|avoral|erinyes|succubus|bralani/, 'harpy'],
+  [/skeleton/, 'skeleton'], [/zombie|ghoul|ghast|mummy|mohrg|wight|ooze mephit|corpse|devourer/, 'zombie'], [/wraith|ghost|spectre|shadow|banshee|will-o|wisp|elemental|mephit|xorn|azer|salamander|invisible stalker|phantom|vampire spawn|allip|spirit|djinni|efreeti|marid|genie/, 'wraith'],
+  [/lich|vampire|mage|wizard|sorcerer|hag|priest|cleric|druid|shaman|medusa|drow|illithid/, 'mage'], [/treant|tree|shambling|dryad|assassin vine|vine|plant|thorn|twig|blight|shrieker|violet fungus/, 'tree'], [/fungus|myconid|mold|shroom|mushroom|slaad/, 'shroom'],
+  [/gargoyle|imp|quasit|gremlin|kobold|stirge/, 'gargoyle'], [/golem|animated|construct|statue|scarecrow|homunculus|shield guardian|iron/, 'golem'], [/troll|ettin|ogre|giant|titan|cyclops|bugbear|minotaur|yeti|ape|gorilla|mammoth|bulette|umber|rhinoceros|elephant|behir|purple worm/, 'giant'],
+  [/crocodile|alligator|lizard|monitor|tortoise|turtle|basilisk/, 'croc'], [/knight|captain|warlord|champion|warrior|paladin|templar|marshal|hero|blackguard|barbarian/, 'knight'], [/goblin|orc|hobgoblin|gnoll|human|elf|dwarf|gnome|halfling|bandit|thug|guard|noble|commoner|expert|adept|aristocrat|mercenary|merfolk|centaur|satyr|nymph|pixie|sprite|grig|nixie|kobold|troglodyte|lizardfolk|githyanki|svirfneblin|duergar|aasimar|tiefling|doppelganger|rakshasa|yuan-ti|bugbear/, 'biped'],
+  [/wolf|dog|jackal|hound|worg|lion|tiger|bear|boar|badger|cat|panther|leopard|horse|pony|mule|ox|bull|camel|dire|ape|hyena|wolverine|owlbear|displacer|blink dog|winter wolf|phase spider|ape|baboon|fox|stag|deer|lynx|cheetah|rhino|hippo/, 'quad']];
+export const monsterForm = (m: Pick<Monster, 'id' | 'name' | 'genotype'> & { base?: string }): Form => { const t = `${m.base ?? m.id} ${m.name}`.toLowerCase().replace(/_/g, ' '); for (const [re, f] of FORM_WORDS) if (re.test(t)) return f; return FORM_BY_GENO[m.genotype]; };
 
-export function monsterSprite(m: Pick<Monster, 'id' | 'genotype' | 'color' | 'level' | 'tags' | 'habitat' | 'base' | 'rank'>): HTMLCanvasElement {
+export function monsterSprite(m: Pick<Monster, 'id' | 'name' | 'genotype' | 'color' | 'cr' | 'tags' | 'habitat' | 'base' | 'rank'>): HTMLCanvasElement {
   const key = `m:${m.id}`; const hit = cache.get(key); if (hit) return hit;
   const bid = m.base ?? m.id; const [c, g] = canvas(); const col = m.color, dk = shade(col, -55), lt = shade(col, 45); const form = monsterForm(m); const eye = m.genotype === 'undead' || m.genotype === 'spirit' ? '#7affb0' : '#ff3a3a';
   switch (form) {
     case 'quad': px(g, 3, 6, 10, 5, col); px(g, 3, 5, 10, 1, dk); px(g, 11, 4, 4, 4, col); px(g, 14, 6, 2, 2, dk); px(g, 12, 3, 1, 1, dk); px(g, 14, 3, 1, 1, dk); px(g, 13, 5, 1, 1, eye); px(g, 3, 11, 2, 4, dk); px(g, 6, 11, 2, 4, col); px(g, 9, 11, 2, 4, dk); px(g, 12, 11, 2, 4, col); px(g, 1, 5, 3, 1, dk); px(g, 0, 4, 2, 1, dk); px(g, 14, 8, 1, 1, '#fff'); if (bid.includes('bear')) { px(g, 4, 3, 7, 3, col); px(g, 11, 3, 1, 1, col); } if (bid === 'boar') { px(g, 14, 7, 2, 1, '#f4f0e0'); } if (bid === 'lion') px(g, 10, 3, 3, 5, '#8a5a1a'); if (bid === 'basilisk') { px(g, 5, 4, 1, 2, '#c9a24a'); px(g, 7, 3, 1, 3, '#c9a24a'); px(g, 9, 4, 1, 2, '#c9a24a'); } break;
     case 'croc': px(g, 1, 8, 14, 3, col); px(g, 11, 6, 5, 3, col); px(g, 13, 9, 3, 1, '#f4f0e0'); px(g, 12, 6, 1, 1, eye); px(g, 3, 11, 2, 2, dk); px(g, 9, 11, 2, 2, dk); px(g, 0, 9, 2, 1, dk); for (let i = 2; i < 10; i += 2) px(g, i, 7, 1, 1, dk); break;
-    case 'serpent': for (let i = 0; i < 12; i++) px(g, 2 + i, 9 + Math.round(Math.sin(i / 1.6) * 2), 2, 2, i % 2 ? col : lt); px(g, 12, 4, 3, 4, col); px(g, 12, 5, 1, 1, eye); px(g, 14, 7, 1, 2, '#ff6a8a'); if (bid === 'hydra') { px(g, 7, 2, 2, 5, col); px(g, 3, 3, 2, 4, col); px(g, 7, 1, 1, 1, eye); px(g, 3, 2, 1, 1, eye); } if (m.level > 6) px(g, 12, 3, 3, 1, '#e8c84a'); break;
+    case 'serpent': for (let i = 0; i < 12; i++) px(g, 2 + i, 9 + Math.round(Math.sin(i / 1.6) * 2), 2, 2, i % 2 ? col : lt); px(g, 12, 4, 3, 4, col); px(g, 12, 5, 1, 1, eye); px(g, 14, 7, 1, 2, '#ff6a8a'); if (/hydra/.test(bid)) { px(g, 7, 2, 2, 5, col); px(g, 3, 3, 2, 4, col); px(g, 7, 1, 1, 1, eye); px(g, 3, 2, 1, 1, eye); } if (m.cr > 6) px(g, 12, 3, 3, 1, '#e8c84a'); break;
     case 'fish': px(g, 3, 6, 9, 5, col); px(g, 1, 5, 3, 7, dk); px(g, 11, 7, 2, 2, lt); px(g, 10, 7, 1, 1, '#111'); px(g, 5, 4, 3, 2, dk); px(g, 12, 9, 3, 1, '#f4f0e0'); px(g, 5, 8, 5, 1, lt); break;
     case 'spider': px(g, 5, 6, 6, 5, col); px(g, 10, 5, 4, 4, dk); px(g, 12, 6, 1, 1, '#f33'); px(g, 13, 6, 1, 1, '#f33'); for (let i = 0; i < 4; i++) { px(g, 3 - i % 2, 5 + i * 2, 3, 1, dk); px(g, 11 + i % 2, 9 + i - 2, 3, 1, dk); } px(g, 6, 8, 3, 1, '#c33'); break;
     case 'scorpion': px(g, 3, 9, 8, 4, col); px(g, 11, 8, 3, 3, dk); px(g, 12, 6, 2, 2, dk); px(g, 14, 8, 2, 1, col); px(g, 2, 5, 1, 4, col); px(g, 3, 3, 3, 2, col); px(g, 6, 3, 1, 2, '#f33'); for (let i = 0; i < 3; i++) px(g, 4 + i * 2, 13, 1, 2, dk); break;
@@ -83,7 +89,7 @@ export function monsterSprite(m: Pick<Monster, 'id' | 'genotype' | 'color' | 'le
     case 'zombie': px(g, 5, 12, 2, 3, dk); px(g, 9, 12, 2, 3, dk); px(g, 4, 7, 8, 5, shade(col, -30)); px(g, 2, 7, 3, 2, col); px(g, 11, 7, 3, 2, col); px(g, 5, 2, 6, 5, col); px(g, 6, 4, 1, 1, '#ffe27a'); px(g, 9, 4, 1, 1, '#ffe27a'); px(g, 6, 6, 4, 1, '#411'); px(g, 5, 9, 2, 1, '#411'); if (m.habitat === 'water') { px(g, 3, 13, 10, 1, '#2f7f8f'); px(g, 4, 11, 2, 1, '#4cb36a'); } break;
     case 'wraith': g.globalAlpha = 0.85; px(g, 5, 2, 6, 5, col); px(g, 4, 6, 8, 7, col); px(g, 3, 8, 10, 3, col); for (let i = 0; i < 4; i++) px(g, 4 + i * 2.5 | 0, 13, 2, 2 + (i % 2), shade(col, -20)); g.globalAlpha = 1; px(g, 6, 4, 1, 2, eye); px(g, 9, 4, 1, 2, eye); px(g, 7, 7, 2, 1, '#222'); break;
     case 'wisp': g.globalAlpha = 0.4; px(g, 3, 3, 10, 10, col); g.globalAlpha = 0.8; px(g, 5, 5, 6, 6, col); g.globalAlpha = 1; px(g, 7, 7, 2, 2, '#fff'); px(g, 7, 1, 2, 2, col); px(g, 1, 7, 2, 2, col); px(g, 13, 7, 2, 2, col); break;
-    case 'dragon': px(g, 3, 7, 9, 5, col); px(g, 11, 4, 4, 4, col); px(g, 14, 6, 2, 2, dk); px(g, 12, 5, 1, 1, '#ffe27a'); px(g, 11, 2, 1, 2, dk); px(g, 13, 2, 1, 2, dk); px(g, 0, 9, 4, 2, col); px(g, 0, 8, 2, 1, dk); px(g, 3, 12, 2, 3, dk); px(g, 9, 12, 2, 3, dk); px(g, 4, 2, 4, 5, dk); px(g, 3, 3, 2, 3, shade(col, -30)); px(g, 8, 3, 3, 4, dk); px(g, 5, 11, 6, 1, lt); if (m.tags.includes('fire')) px(g, 15, 7, 1, 2, '#ff9a2a'); if (m.tags.includes('frost')) px(g, 15, 7, 1, 2, '#bfe8ff'); if (m.level >= 14) { px(g, 4, 1, 1, 2, '#e8c84a'); px(g, 7, 1, 1, 2, '#e8c84a'); } break;
+    case 'dragon': px(g, 3, 7, 9, 5, col); px(g, 11, 4, 4, 4, col); px(g, 14, 6, 2, 2, dk); px(g, 12, 5, 1, 1, '#ffe27a'); px(g, 11, 2, 1, 2, dk); px(g, 13, 2, 1, 2, dk); px(g, 0, 9, 4, 2, col); px(g, 0, 8, 2, 1, dk); px(g, 3, 12, 2, 3, dk); px(g, 9, 12, 2, 3, dk); px(g, 4, 2, 4, 5, dk); px(g, 3, 3, 2, 3, shade(col, -30)); px(g, 8, 3, 3, 4, dk); px(g, 5, 11, 6, 1, lt); if (m.tags.includes('fire')) px(g, 15, 7, 1, 2, '#ff9a2a'); if (m.tags.includes('frost')) px(g, 15, 7, 1, 2, '#bfe8ff'); if (m.cr >= 14) { px(g, 4, 1, 1, 2, '#e8c84a'); px(g, 7, 1, 1, 2, '#e8c84a'); } break;
     case 'wyvern': px(g, 4, 7, 7, 4, col); px(g, 10, 4, 4, 4, col); px(g, 13, 6, 2, 2, dk); px(g, 11, 5, 1, 1, '#ffe27a'); px(g, 1, 3, 6, 4, dk); px(g, 0, 2, 3, 2, dk); px(g, 8, 3, 5, 3, dk); px(g, 0, 10, 5, 1, col); px(g, 0, 11, 2, 1, '#c3a'); px(g, 6, 11, 2, 3, dk); px(g, 9, 11, 2, 3, dk); break;
     case 'giant': case 'troll': { px(g, 4, 12, 3, 4, dk); px(g, 9, 12, 3, 4, dk); px(g, 3, 6, 10, 6, col); px(g, 1, 6, 3, 6, shade(col, -15)); px(g, 12, 6, 3, 6, shade(col, -15)); px(g, 5, 1, 6, 5, shade(col, 10)); px(g, 6, 3, 1, 1, eye); px(g, 9, 3, 1, 1, eye); px(g, 6, 5, 4, 1, dk); px(g, 14, 2, 2, 8, '#6a4a2a'); px(g, 13, 1, 4, 3, '#8a8a90'); px(g, 3, 9, 10, 1, dk); if (bid.includes('frost')) { px(g, 4, 0, 8, 2, '#e8f4ff'); } if (bid === 'fire_giant') px(g, 4, 0, 8, 1, '#ff7a2a'); if (form === 'troll') { px(g, 3, 5, 10, 2, '#4a7a60'); px(g, 8, 11, 1, 3, '#9ad0b0'); } break; }
     case 'tree': px(g, 6, 8, 4, 8, '#5a3a1e'); px(g, 2, 1, 12, 9, col); px(g, 1, 3, 3, 5, shade(col, -20)); px(g, 12, 3, 3, 5, shade(col, -20)); px(g, 5, 9, 1, 2, '#ffe27a'); px(g, 10, 9, 1, 2, '#ffe27a'); px(g, 3, 9, 2, 5, '#5a3a1e'); px(g, 11, 9, 2, 5, '#5a3a1e'); px(g, 5, 4, 2, 2, shade(col, 40)); px(g, 6, 12, 4, 1, '#3a2a14'); break;
@@ -94,7 +100,7 @@ export function monsterSprite(m: Pick<Monster, 'id' | 'genotype' | 'color' | 'le
     case 'harpy': px(g, 5, 4, 6, 7, col); px(g, 5, 1, 6, 4, shade(col, 25)); px(g, 6, 3, 1, 1, eye); px(g, 9, 3, 1, 1, eye); px(g, 7, 4, 2, 1, '#e8c84a'); px(g, 0, 3, 5, 6, shade(col, -25)); px(g, 11, 3, 5, 6, shade(col, -25)); px(g, 0, 8, 3, 2, col); px(g, 13, 8, 3, 2, col); px(g, 6, 11, 1, 3, '#e8c84a'); px(g, 9, 11, 1, 3, '#e8c84a'); if (bid === 'siren') { px(g, 5, 11, 6, 3, '#6ac0b0'); px(g, 6, 14, 4, 1, '#3a8a8a'); } break;
     case 'gargoyle': px(g, 4, 6, 8, 6, col); px(g, 5, 2, 6, 5, shade(col, 15)); px(g, 4, 1, 1, 2, dk); px(g, 11, 1, 1, 2, dk); px(g, 6, 4, 1, 1, '#ff5a3a'); px(g, 9, 4, 1, 1, '#ff5a3a'); px(g, 0, 3, 4, 6, dk); px(g, 12, 3, 4, 6, dk); px(g, 5, 12, 2, 3, dk); px(g, 9, 12, 2, 3, dk); break;
   }
-  if (m.tags.includes('boss') || m.level >= 14) { px(g, 0, 15, 16, 1, 'rgba(255,215,0,.8)'); }
+  if (m.tags.includes('boss') || m.cr >= 14) { px(g, 0, 15, 16, 1, 'rgba(255,215,0,.8)'); }
   // rank marks: alpha = red scar and eyes, boss = gold crown, area boss = crown + red base, region boss = violet aura + crown
   if (m.rank) {
     if (m.rank === 'region') { g.globalCompositeOperation = 'destination-over'; px(g, 0, 0, 16, 16, 'rgba(160,80,255,.35)'); g.globalCompositeOperation = 'source-over'; }
@@ -104,8 +110,8 @@ export function monsterSprite(m: Pick<Monster, 'id' | 'genotype' | 'color' | 'le
 
   cache.set(key, c); return c;
 }
-export function sizeOfMonster(m: Pick<Monster, 'genotype' | 'id' | 'level'> & { base?: string; rank?: string }): number {
-  const f = monsterForm(m); const base = (['dragon', 'giant', 'troll', 'tree', 'golem', 'tentacle'] as Form[]).includes(f) ? 1.2 : (['rat', 'frog', 'leech', 'wisp'] as Form[]).includes(f) ? 0.8 : 1;
+export function sizeOfMonster(m: Pick<Monster, 'genotype' | 'id' | 'name' | 'cr' | 'size'> & { base?: string; rank?: string }): number {
+  const f = monsterForm(m); const bySize = ({ Fine: 0.55, Diminutive: 0.6, Tiny: 0.7, Small: 0.85, Medium: 1, Large: 1.15, Huge: 1.3, Gargantuan: 1.4, Colossal: 1.5 } as Record<string, number>)[m.size] ?? 1; const base = bySize * ((['rat', 'frog', 'leech', 'wisp'] as Form[]).includes(f) ? 0.9 : 1);
   return base * ({ alpha: 1.1, boss: 1.2, area: 1.3, region: 1.4 } as Record<string, number>)[m.rank ?? ''] || base;
 }
 export function drawSprite(ctx: CanvasRenderingContext2D, spr: HTMLCanvasElement, x: number, y: number, size: number, flip = false) {

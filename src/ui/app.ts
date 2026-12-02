@@ -9,14 +9,19 @@ import { combatScreen } from './combat';
 import { WorldView } from './worldview';
 import type { Host } from './settlement';
 import type { Quest } from '../quests/quests';
-import { autoDevelop, assignByPriority, createCharacter, derive, finalizeCharacter, grantXp, rollStatArray, XP_TABLE } from '../rules/character';
+import { derive, grantXp, restSpells } from '../rules/character';
+import { xpFor } from '../rules/tables';
+import { autoCharacter, STANDARD_PARTY } from '../rules/party';
+import { autoEquip } from '../rules/gear';
+import { aiTurn } from '../rules/ai';
+import oglText from '../../docs/OGL.md?raw';
 import { generateHook } from '../quests/quests';
-import { startingKit } from '../rules/items';
 import { Battle } from '../rules/combat';
 import { pickEncounter } from '../world/world';
 import { makeRanked, RANKS, type RankId } from '../rules/ranks';
 
-const SAVE_KEY = 'darkmaster.save.v1'; const DEV_KEY = 'darkmaster.dev';
+export const GAME_TITLE = "Fury's Playground";
+const SAVE_KEY = 'furys-playground.save.v2'; const DEV_KEY = 'furys-playground.dev';
 /** localStorage can throw (private mode, sandboxed frames); fall back to memory so the game still runs. */
 const mem = new Map<string, string>();
 const store = {
@@ -24,7 +29,7 @@ const store = {
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { mem.set(k, v); } },
   remove(k: string) { try { localStorage.removeItem(k); } catch { mem.delete(k); } },
 };
-const LICENSE = 'Darkmaster Tiles is an independent production by its authors and is not affiliated with Open Ended Games, Inc. It is published under the Powered by Open00 Third Party License. Powered by Open00 is a Open Ended Games, Inc copyright.';
+const LICENSE = `${GAME_TITLE} uses the d20 System Reference Document v3.5 (Open Game Content) and is published under the Open Game License v1.0a. It is an independent production and is not affiliated with or endorsed by Wizards of the Coast. See the license text and copyright notice below.`;
 
 export class App {
   root = document.getElementById('app')!; game?: Game; view?: WorldView; dev = store.get(DEV_KEY) === '1'; content: Content = content;
@@ -36,9 +41,9 @@ export class App {
     const seed = h('input', { value: Math.random().toString(36).slice(2, 8), style: { width: '160px' } }) as HTMLInputElement;
     const lvl = h('input', { type: 'number', value: '1', min: '1', max: '20', style: { width: '60px' } }) as HTMLInputElement;
     const devBox = h('input', { type: 'checkbox', checked: this.dev, onchange: (e: Event) => { this.dev = (e.target as HTMLInputElement).checked; store.set(DEV_KEY, this.dev ? '1' : '0'); this.title(); } });
-    const counts = [['kins', this.content.kins], ['cultures', this.content.cultures], ['vocations', this.content.vocations], ['skills', this.content.skills], ['weapons', this.content.weapons], ['armor', this.content.armor], ['creatures', this.content.monsters], ['spell lores', this.content.lores], ['spells', this.content.spells], ['structure types', this.content.structures], ['quest templates', this.content.quests]].map(([n, o]) => `${Object.keys(o as object).length} ${n}`).join(' · ');
+    const counts = [['races', this.content.races], ['classes', this.content.classes], ['skills', this.content.skills], ['feats', this.content.feats], ['weapons', this.content.weapons], ['armor', this.content.armor], ['creatures', this.content.monsters], ['spells', this.content.spells], ['magic items', this.content.magicItems], ['structure types', this.content.structures], ['quest templates', this.content.quests]].map(([n, o]) => `${Object.keys(o as object).length} ${n}`).join(' · ');
     this.root.append(h('div', { class: 'title-screen panel' },
-      h('div', { class: 'title-hero' }, h('h1', null, 'DARKMASTER TILES'), h('div', { class: 'dim' }, 'A tile-based exploration RPG on the Open00 ruleset · Playtest Launcher')),
+      h('div', { class: 'title-hero' }, h('h1', null, GAME_TITLE.toUpperCase()), h('div', { class: 'dim' }, 'A tile-based exploration RPG on the d20 System Reference Document 3.5 · Playtest Launcher')),
       h('div', { class: 'grid g2' },
         h('div', { class: 'card col' }, h('h2', null, 'New game'), h('div', { class: 'row' }, h('span', null, 'World seed'), seed, h('button', { onclick: () => (seed.value = Math.random().toString(36).slice(2, 8)) }, '🎲')),
           h('div', { class: 'small dim' }, 'The same seed always generates the same endless world.'), h('button', { class: 'primary', onclick: () => this.newGame(seed.value || 'seed') }, 'Create hero ▶'),
@@ -47,7 +52,7 @@ export class App {
           h('button', { onclick: () => this.importSave() }, 'Import save JSON…'))),
       statsGuide(),
       h('div', { class: 'card col', style: { marginTop: '8px' } }, h('label', { class: 'row' }, devBox, 'Playtest tools (dev panel, quick start, cheats, balance simulators)'), h('div', { class: 'small dim' }, `Content packs loaded: ${this.content.packs.map((p) => `${p.id} v${p.version}`).join(', ')} — ${counts}`)),
-      h('div', { class: 'small dim', style: { marginTop: '10px', textAlign: 'center' } }, LICENSE)));
+      h('div', { class: 'small dim', style: { marginTop: '10px', textAlign: 'center' } }, LICENSE), h('details', { class: 'card small', style: { marginTop: '6px' } }, h('summary', { style: { cursor: 'pointer' } }, 'Open Game License v1.0a and copyright notice (Section 15)'), h('pre', { style: { whiteSpace: 'pre-wrap', maxHeight: '300px', overflow: 'auto' } }, oglText))));
   }
   saveInfo(raw: string) { try { const d = JSON.parse(raw) as SaveData; return `${d.party.members.map((m) => `${m.name} L${m.level}`).join(', ')} · seed "${d.seedText}" · day ${Math.floor(d.day) + 1}`; } catch { return 'Corrupt save'; } }
   // ---------------- new game ----------------
@@ -56,13 +61,13 @@ export class App {
     this.root.append(chargen(this.content, g.newId('pc'), (c) => { g.startParty(c); this.begin(g); }, () => this.title()));
   }
   quickStart(seedText: string, level: number) {
-    const g = new Game(this.content, seedText); const rng = new Rng(7); const spec: [string, string][] = [['man', 'warrior'], ['halfling', 'rogue'], ['duskelf', 'wizard'], ['wildfolk', 'animist'], ['highman', 'champion']];
-    spec.forEach(([kin, voc], i) => {
-      const c = createCharacter({ name: ['Aldric', 'Pip', 'Lorien', 'Wren', 'Corwin'][i], kinId: kin, cultureId: ['plains', 'pastoral', 'fey', 'weald', 'noble'][i], vocationId: voc, baseStats: assignByPriority(rollStatArray(rng), voc), manSkill: 'perception', vocChoices: ['blades', 'ranged', 'blunt'], cultureLore: voc === 'wizard' ? 'eldritchfire' : voc === 'animist' ? 'healing' : undefined, portrait: { accent: ['#c33a3a', '#3aa65a', '#3a6ac3', '#c8882a', '#9a4ac3'][i] } }, this.content, g.newId('pc'));
-      autoDevelop(c, this.content); for (let l = 2; l <= level; l++) { c.level = l; c.pendingDP = { ...this.content.vocations[voc].dp }; c.lvlRanks = {}; autoDevelop(c, this.content); }
-      c.xp = XP_TABLE[level - 1] ?? 0; if (i === 0) g.startParty(c); else { g.party.members.push(c); startingKit(this.content, rng, c, g.party); finalizeCharacter(c, this.content); }
+    const g = new Game(this.content, seedText); const rng = new Rng(7); const names = ['Aldric', 'Mara', 'Corwin', 'Lorien', 'Wren'];
+    STANDARD_PARTY.forEach((cl, i) => {
+      const c = autoCharacter(this.content, rng, { name: names[i], classId: cl, id: g.newId('pc'), level }, i === 0 ? undefined : g.party);
+      if (i === 0) g.startParty(c); else g.party.members.push(c);
     });
-    g.party.gold += 100 * level; g.party.rations = 6 * g.party.members.length; this.begin(g);
+    for (const c of g.party.members) { c.xp = Math.max(c.xp, xpFor(c.level)); c.hp = derive(c, this.content).hpMax; }
+    g.party.gold += 300 * level; g.party.rations = 6 * g.party.members.length; autoEquip(this.content, g.party); this.begin(g);
   }
   begin(g: Game) { this.game = g; this.host.game = g; this.mount(); this.save(); }
   mount() {
@@ -91,7 +96,7 @@ export class App {
   devPanel() {
     const g = this.game!; const view = this.view!; let out = '';
     const m = modal('Playtest tools', () => {
-      const monsterSel = h('select', null, Object.values(this.content.monsters).sort((a, z) => a.level - z.level).map((mo) => h('option', { value: mo.id }, `L${mo.level} ${mo.name} (${mo.genotype})`))) as HTMLSelectElement;
+      const monsterSel = h('select', null, Object.values(this.content.monsters).filter((mo) => mo.eligible).sort((a, z) => a.cr - z.cr).map((mo) => h('option', { value: mo.id }, `CR ${mo.cr < 1 ? '1/' + Math.round(1 / mo.cr) : mo.cr} ${mo.name} (${mo.genotype})`))) as HTMLSelectElement;
       const rankSel = h('select', null, h('option', { value: '' }, 'normal'), (Object.keys(RANKS) as RankId[]).map((r) => h('option', { value: r }, RANKS[r].label))) as HTMLSelectElement;
       const spawn = () => { const mo = this.content.monsters[monsterSel.value]; const base = rankSel.value ? makeRanked(mo, rankSel.value as RankId) : mo; return Array.from({ length: +cnt.value || 1 }, () => base); };
       const cnt = h('input', { type: 'number', value: '2', min: '1', max: '8', style: { width: '56px' } }) as HTMLInputElement;
@@ -99,8 +104,8 @@ export class App {
       const refresh = () => { view.refresh(); rerender(m); };
       const row = (...k: (Node | string)[]) => h('div', { class: 'row wrap card' }, ...k);
       return h('div', { class: 'col' },
-        row(h('b', null, 'Party'), h('button', { onclick: () => { for (const c of g.party.members) grantXp(c, (XP_TABLE[c.level] ?? XP_TABLE[19]) - c.xp, this.content); refresh(); } }, '+1 level'), h('button', { onclick: () => { g.party.gold += 500; refresh(); } }, '+500 gold'), h('button', { onclick: () => { g.party.rations += 10; refresh(); } }, '+10 rations'),
-          h('button', { onclick: () => { for (const c of g.party.members) { const d = derive(c, this.content); c.alive = true; c.hp = d.hpMax; c.mp = d.mpMax; } refresh(); } }, 'Heal & revive all'), h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: !!g.flags.noEncounters, onchange: (e: Event) => (g.flags.noEncounters = (e.target as HTMLInputElement).checked) }), 'No random encounters')),
+        row(h('b', null, 'Party'), h('button', { onclick: () => { for (const c of g.party.members) grantXp(c, xpFor(c.level + 1) - c.xp, this.content); refresh(); } }, '+1 level'), h('button', { onclick: () => { g.party.gold += 500; refresh(); } }, '+500 gold'), h('button', { onclick: () => { g.party.rations += 10; refresh(); } }, '+10 rations'),
+          h('button', { onclick: () => { for (const c of g.party.members) { c.alive = true; c.hp = derive(c, this.content).hpMax; restSpells(c, this.content); } refresh(); } }, 'Heal & revive all'), h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: !!g.flags.noEncounters, onchange: (e: Event) => (g.flags.noEncounters = (e.target as HTMLInputElement).checked) }), 'No random encounters')),
         row(h('b', null, 'World'), h('button', { onclick: () => { g.world.reveal(g.pos.x, g.pos.y, 25); refresh(); } }, 'Reveal r=25'), h('button', { onclick: () => { g.world.reveal(g.pos.x, g.pos.y, 60); refresh(); } }, 'Reveal r=60'), h('span', { class: 'dim small' }, `Teleport to nearest`), stSel,
           h('button', { onclick: () => { const s = g.world.structuresNear(g.pos.x, g.pos.y, 200).filter((x) => x.type === stSel.value).sort((a, z) => Math.hypot(a.x - g.pos.x, a.y - g.pos.y) - Math.hypot(z.x - g.pos.x, z.y - g.pos.y))[0]; if (s) { g.pos = { x: s.x, y: s.y }; g.world.reveal(s.x, s.y, 6); toast(`Teleported to ${s.name}`); m.close(); view.refresh(); } else toast('None within 200 tiles'); } }, 'Go'),
           h('button', { onclick: () => { const s = g.world.start; g.pos = { ...s }; refresh(); } }, 'Back to start')),
@@ -114,8 +119,8 @@ export class App {
     const g = this.game!; let wins = 0; const rng = new Rng(Date.now() & 0xffff); const lines: string[] = [];
     for (let i = 0; i < n; i++) {
       const copy = JSON.parse(JSON.stringify(g.party)); const foes = pickEncounter(g.world, g.pos.x, g.pos.y, g.partyLevel, g.partySize, rng); if (!foes.length) continue;
-      for (const m of copy.members) { const d = derive(m, this.content); m.hp = d.hpMax; m.mp = d.mpMax; m.alive = true; }
-      const b2 = new Battle(this.content, copy, foes, g.world.biomeAt(g.pos.x, g.pos.y), rng, g.partyLevel); let k = 0; while (!b2.over && k++ < 80) b2.advance(true); if (b2.over === 'party') wins++; if (i < 8) lines.push(`${foes.length}× ${foes[0].name} L${foes[0].level}: ${b2.over === 'party' ? 'win' : 'loss'} in ${b2.round} rounds`);
+      for (const m of copy.members) { m.hp = derive(m, this.content).hpMax; restSpells(m, this.content); m.alive = true; }
+      const b2 = new Battle(this.content, copy, foes, g.world.biomeAt(g.pos.x, g.pos.y), rng, g.partyLevel, g.day); let k = 0; while (!b2.over && k++ < 900) { const u = b2.current; if (!u) break; b2.startTurn(u); if (!u.down && !b2.over) aiTurn(b2, u); b2.endTurn(); } if (b2.over === 'party') wins++; if (i < 8) lines.push(`${foes.length}× ${foes[0].name} CR${foes[0].cr}: ${b2.over === 'party' ? 'win' : 'loss'} in ${b2.round} rounds`);
     }
     return `Auto-battle win rate vs local random encounters (party L${g.partyLevel}, ${g.partySize} members): ${wins}/${n} = ${Math.round((100 * wins) / n)}%\n` + lines.join('\n');
   }

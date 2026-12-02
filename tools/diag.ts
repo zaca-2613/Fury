@@ -1,11 +1,13 @@
 import { loadNodeContent } from './nodeContent';
-import { createCharacter, autoDevelop, assignByPriority, rollStatArray, derive, skillBonus } from '../src/rules/character';
-import { Game } from '../src/game/game';
 import { Rng } from '../src/core/rng';
-const content = loadNodeContent();
-for (const L of [1, 5, 10]) for (const v of ['warrior', 'wizard']) {
-  const c = createCharacter({ name: v, kinId: 'man', cultureId: 'plains', vocationId: v, baseStats: assignByPriority(rollStatArray(new Rng(5)), v), manSkill: 'perception', vocChoices: [] }, content, 'x');
-  autoDevelop(c, content); for (let l = 2; l <= L; l++) { c.level = l; c.pendingDP = { ...content.vocations[v].dp }; c.lvlRanks = {}; autoDevelop(c, content); }
-  const g = new Game(content, 's'); g.startParty(c); const d = derive(c, content);
-  console.log(`L${L} ${v}: hp ${d.hpMax} mp ${d.mpMax} def ${d.def} cmb ${d.cmb} blades ranks ${c.ranks.blades} body ${c.ranks.body} fire ${c.ranks.eldritchfire ?? 0} fireBonus ${skillBonus(c, 'eldritchfire', content)}`);
-}
+import { Battle } from '../src/rules/combat';
+import { aiTurn } from '../src/rules/ai';
+import { makeParty, STANDARD_PARTY } from '../src/rules/party';
+import { derive } from '../src/rules/character';
+const content = loadNodeContent(); const rng = new Rng(+(process.argv[2] ?? 5)); const level = +(process.argv[3] ?? 1); const foeId = process.argv[4] ?? 'goblin'; const n = +(process.argv[5] ?? 3);
+const party = makeParty(content, rng, STANDARD_PARTY.slice(0, 4), level);
+for (const m of party.members) { const d = derive(m, content); console.log(`${m.name} ${m.raceId} ${m.classId} L${m.level} hp${d.hpMax} ac${d.ac} atk${d.attackBonus} main:${m.equip.main?.name} off:${m.equip.off?.name} armor:${m.equip.torso?.name} feats:${m.feats.join(',')} spells:${[...new Set(m.prepared)].join(',')} ${m.known.join(',')}`); }
+const foes = Array.from({ length: n }, () => content.monsters[foeId]);
+const b = new Battle(content, party, foes, 'plains', rng, level);
+let guard = 400; while (!b.over && guard-- > 0) { const u = b.current!; b.startTurn(u); if (!u.down && !b.over) aiTurn(b, u); b.endTurn(); }
+for (const l of b.log) console.log(l.text); console.log('RESULT', b.over, 'rounds', b.round);

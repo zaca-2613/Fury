@@ -229,22 +229,24 @@ export class World {
   /** Every monster that may legally appear here (biome, habitat, and no water creatures in deserts), regardless of level. */
   monsterCandidates(x: number, y: number): Monster[] {
     const b = this.biomeAt(x, y); const aw = this.adjacentWater(x, y);
-    return Object.values(this.content.monsters).filter((m) => (m.habitat === 'water' ? b !== 'desert' && (m.biomes.includes(b) || (aw !== null && m.biomes.includes(aw))) : m.biomes.includes(b)));
+    return Object.values(this.content.monsters).filter((m) => m.eligible && (m.habitat === 'water' ? b !== 'desert' && (m.biomes.includes(b) || (aw !== null && m.biomes.includes(aw))) : m.biomes.includes(b)));
   }
-  waterCandidates(type: 'lake' | 'ocean'): Monster[] { return Object.values(this.content.monsters).filter((m) => m.habitat === 'water' && m.biomes.includes(type)); }
+  /** Creatures found underground (dungeons, ruins, lairs): cave and delve dwellers, plus anything native to the surrounding biome. */
+  undergroundCandidates(x: number, y: number): Monster[] { const b = this.biomeAt(x, y); return Object.values(this.content.monsters).filter((m) => m.eligible && m.habitat !== 'water' && (m.underground || m.biomes.includes(b))); }
+  waterCandidates(type: 'lake' | 'ocean'): Monster[] { return Object.values(this.content.monsters).filter((m) => m.eligible && m.habitat === 'water' && m.biomes.includes(type)); }
   monsterPool(x: number, y: number, level: number): Monster[] {
     const all = this.monsterCandidates(x, y);
-    let pool = all.filter((m) => m.level >= level - 2 && m.level <= level + 1);
-    if (!pool.length) pool = all.filter((m) => Math.abs(m.level - level) <= 4);
+    let pool = all.filter((m) => m.cr >= level - 3 && m.cr <= level + 1);
+    if (!pool.length) pool = all.filter((m) => Math.abs(m.cr - level) <= 5);
     return pool.length ? pool : all;
   }
 }
-export interface EncounterOpts { levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** restrict to sea creatures of this water type (voyages) */ water?: 'lake' | 'ocean'; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
+export interface EncounterOpts { levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** draw from creatures of the deep places (sites) */ underground?: boolean; /** restrict to sea creatures of this water type (voyages) */ water?: 'lake' | 'ocean'; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
 type Cand = { m: Monster; n: number; err: number };
 function bestCount(m: Monster, P: number, target: number, avg: number): Cand {
-  const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : 6; let best = { n: 1, err: Infinity };
+  const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : m.cr >= 10 ? 3 : 6; let best = { n: 1, err: Infinity };
   for (let n = 1; n <= maxN; n++) { const err = Math.abs(Math.log((n * monsterPower(m)) / P / target)); if (err < best.err) best = { n, err }; }
-  return { m, n: best.n, err: best.err + 0.04 * Math.abs(m.level - avg) };
+  return { m, n: best.n, err: best.err + 0.04 * Math.abs(m.cr - avg) };
 }
 /** A ranked creature (alpha/boss/area/region) with escorts, aimed at the rank's ratio band. Returns null if no creature here can reach it. */
 function rankedGroup(cands: Monster[], P: number, avg: number, rank: RankId, rng: Rng): Monster[] | null {
@@ -254,7 +256,7 @@ function rankedGroup(cands: Monster[], P: number, avg: number, rank: RankId, rng
     const pm = monsterPower(m) / P; const maxE = m.tags.includes('pack') || m.tags.includes('swarm') ? 8 : rank === 'alpha' ? 6 : 4;
     let best = { e: 0, err: Math.abs(Math.log(pv / target)) }; for (let e = 1; e <= maxE; e++) { const err = Math.abs(Math.log((pv + e * pm) / target)); if (err < best.err) best = { e, err }; }
     if (pv + best.e * pm < lo * 0.85) continue; // cannot reach the rank's band with this creature
-    opts.push({ m, v, e: best.e, err: best.err + 0.03 * Math.abs(m.level - avg) });
+    opts.push({ m, v, e: best.e, err: best.err + 0.03 * Math.abs(m.cr - avg) });
   }
   if (!opts.length) return null; opts.sort((a, b) => a.err - b.err); const pick = rng.weighted(opts.slice(0, 5), (o) => Math.exp(-o.err * 2.5));
   return [pick.v, ...Array.from({ length: pick.e }, () => pick.m)];
@@ -264,7 +266,7 @@ function rankedGroup(cands: Monster[], P: number, avg: number, rank: RankId, rng
 export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, opts: EncounterOpts = {}): Monster[] {
   const levels = opts.levels ?? Array.from({ length: Math.max(1, partySize) }, () => partyLevel);
   const P = partyPower(levels); const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
-  const all = opts.water ? world.waterCandidates(opts.water) : world.monsterCandidates(x, y); if (!all.length) return [];
+  const all = opts.water ? world.waterCandidates(opts.water) : opts.underground ? world.undergroundCandidates(x, y) : world.monsterCandidates(x, y); if (!all.length) return [];
   let band = opts.band;
   if (!band && opts.target === undefined) band = rng.weighted(Object.keys(ENCOUNTER_MIX) as EncounterBand[], (k) => ENCOUNTER_MIX[k].weight);
   if (opts.out) opts.out.band = band;
@@ -277,7 +279,7 @@ export function pickEncounter(world: World, x: number, y: number, partyLevel: nu
   const opt = all.map((m) => bestCount(m, P, target, avg)); opt.sort((a, b) => a.err - b.err);
   const pick = rng.weighted(opt.slice(0, 5), (o) => Math.exp(-o.err * 2.5)); const foes: Monster[] = Array.from({ length: pick.n }, () => pick.m);
   if ((pick.m.tags.includes('pack') || pick.m.tags.includes('swarm')) && avg >= 3 && rng.chance(0.35)) {
-    const leaders = all.filter((q) => q.tags.includes('leader') && q.genotype === pick.m.genotype && q.level <= avg + 2);
+    const leaders = all.filter((q) => q.tags.includes('leader') && q.genotype === pick.m.genotype && q.cr <= avg + 2);
     if (leaders.length) { foes[0] = rng.pick(leaders); while (foes.length > 1 && foes.reduce((t, m) => t + monsterPower(m), 0) / P > target * 1.25) foes.pop(); }
   }
   return foes;

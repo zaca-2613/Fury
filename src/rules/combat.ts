@@ -1,366 +1,327 @@
-import type { ArmorType, AttackTable, Content, DamageType, Monster, Spell } from '../content/types';
-import type { Character, Item, Party } from './types';
+import type { BiomeId, Content, Monster, SaveId, SpellDef } from '../content/types';
+import type { Item, Party } from './types';
 import { Rng } from '../core/rng';
-import { d, nd, openEnded } from './dice';
-import { castableSpells, derive, skillBonus } from './character';
-import { equipItem } from './items';
+import { d20, mod, parseDice, rollDice, critMultiplied } from './dice';
+import { castable, classOf, derive, favoredBonus, layOnHandsPool, musicUses, rageUses, restSpells, skillBonus, smiteUses, spendCast, turnUses, casterLevel, mainWeaponId } from './character';
+import { hasFeat } from './feats';
+import { SPELLBOOK, type CondId, type Eff, type Range } from './spellbook';
+import { makeCharUnit, makeMonsterUnit, charAttacks, type Atk, type Unit } from './units';
+import { THROWN, usableConsumable, itemQty } from './items';
+import { xpTotal } from './challenge';
+import { hasFeatFor } from './feats';
 
-// ============ Attack resolution (attack/critical tables are AUTHORED; SRD does not publish numeric tables) ============
-const TABLE_K: Record<AttackTable, number> = { edged: 0.135, blunt: 0.13, missile: 0.125, unarmed: 0.09, bolt: 0.15, area: 0.12 };
-export const ARMOR_MULT: Record<ArmorType, number> = { NA: 1, LA: 0.82, MA: 0.64, HA: 0.48 };
-const CRIT_SHIFT: Record<ArmorType, number> = { NA: 0, LA: 10, MA: 20, HA: 30 };
-const SEVERITIES = ['sup', 'lig', 'mod', 'gri', 'let'] as const;
-export type Severity = (typeof SEVERITIES)[number];
-const SEV_MOD: Record<Severity, number> = { sup: 0, lig: 10, mod: 20, gri: 30, let: 50 };
-const SEV_THRESH = [55, 80, 105, 130, 155]; // modified roll needed for each severity on NA; shifted up by armor
-
-export interface AttackProfile { cmb: number; table: AttackTable; max: number; crit: DamageType; clumsy: number; /** damage multiplier (spells scale with weave) */ mult?: number }
-/** Bolt and area spell damage grows with weave so high-weave spells keep pace with creature HP. */
-export const spellDamageMult = (weave: number) => 1 + 0.16 * (weave - 1);
-export interface DefenseProfile { def: number; armorType: ArmorType; heroic?: boolean; epic?: boolean; surprised?: boolean; guard?: number }
-export interface CritResult { severity: Severity; extra: number; bleed: number; stun: number; kill: boolean; text: string }
-export interface AttackResult { unmodified: number; total: number; hit: boolean; fumble: boolean; damage: number; crit?: CritResult; text: string }
-
-export function critStrike(sev: Severity, type: DamageType, def: DefenseProfile, rng: Rng): CritResult | undefined {
-  let i = SEVERITIES.indexOf(sev) - (def.epic ? 2 : def.heroic ? 1 : 0);
-  if (i < 0) return undefined;
-  sev = SEVERITIES[i];
-  const roll = d(100, rng) + SEV_MOD[sev];
-  const base = [2, 4, 8, 14, 24][i];
-  const guard = def.guard ?? 0; // helm/gloves/legs/boots each absorb a little of a critical strike
-  const extra = Math.max(1, base + Math.floor(roll / 30) * (i + 1) - guard);
-  let bleed = roll > 60 ? 1 + Math.floor((roll - 60) / 30) : 0;
-  let stun = roll > 100 || (type === 'impact' && roll > 80) || (type === 'cold' && roll > 70) ? 1 + (roll > 130 ? 1 : 0) : 0;
-  if (type === 'fire') bleed += roll > 50 ? 1 : 0;
-  if (type === 'grapple') { stun = 0; bleed = 0; }
-  const kill = roll >= 170 + 5 * guard && i >= 2;
-  const nm = { sup: 'Superficial', lig: 'Light', mod: 'Moderate', gri: 'Grievous', let: 'Lethal' }[sev];
-  return { severity: sev, extra, bleed, stun, kill, text: `${nm} ${type} critical (+${extra}${bleed ? `, bleeding ${bleed}` : ''}${stun ? ', stunned' : ''}${kill ? ', FATAL' : ''})` };
-}
-
-export function resolveAttack(a: AttackProfile, df: DefenseProfile, rng: Rng, mods = 0): AttackResult {
-  const oe = openEnded(rng);
-  if (oe.unmodified <= a.clumsy) return { unmodified: oe.unmodified, total: 0, hit: false, fumble: true, damage: 0, text: 'fumbles!' };
-  if (a.cmb < 0) return { unmodified: oe.unmodified, total: 0, hit: false, fumble: false, damage: 0, text: 'attack ineffective' };
-  let total = oe.total + a.cmb + mods - df.def;
-  total = Math.min(total, a.max);
-  if (total <= 10) return { unmodified: oe.unmodified, total, hit: false, fumble: false, damage: 0, text: 'misses' };
-  const over = total - 10; const damage = Math.max(0, Math.floor(over * TABLE_K[a.table] * (1 + over / 200) * ARMOR_MULT[df.armorType] * (a.mult ?? 1)));
-  let crit: CritResult | undefined;
-  const shift = CRIT_SHIFT[df.armorType];
-  let sevIdx = -1; for (let i = 0; i < SEV_THRESH.length; i++) if (total >= SEV_THRESH[i] + shift) sevIdx = i;
-  if (sevIdx >= 0) crit = critStrike(SEVERITIES[sevIdx], a.crit, df, rng);
-  return { unmodified: oe.unmodified, total, hit: true, fumble: false, damage, crit, text: damage ? `hits for ${damage}` : 'hits but deals no damage' };
-}
-
-export function saveRoll(bonus: number, difficulty: number, rng: Rng): { ok: boolean; total: number } {
-  const total = openEnded(rng).total + bonus; return { ok: total > difficulty, total };
-}
-export const saveDifficulty = (attackLevel: number) => (attackLevel <= 10 ? 50 + 5 * attackLevel : 100 + 2 * (attackLevel - 10));
-export function castingTable(total: number): { result: 'fail' | 'partial' | 'success' | 'outstanding'; sr: number } {
-  if (total <= 25) return { result: 'fail', sr: 0 };
-  if (total <= 50) return { result: 'partial', sr: 0 };
-  const rows: [number, number][] = [[80, 50], [95, 60], [105, 65], [110, 70], [120, 75], [130, 80], [135, 85], [140, 90], [145, 95], [150, 100], [155, 105], [160, 110], [165, 120], [170, 130], [175, 140]];
-  const sr = rows.find(([hi]) => total <= hi)?.[1] ?? 150;
-  return { result: total >= 151 ? 'outstanding' : 'success', sr };
-}
-
-// ============ Battle ============
-export interface Unit {
-  id: string; side: 'party' | 'foe'; name: string; char?: Character; mon?: Monster; level: number;
-  x: number; y: number; hp: number; hpMax: number; mp: number; dead: boolean; dying: number; // dying>0 = rounds until death (party only)
-  def: number; missileDef: number; armorType: ArmorType; cmb: number; tsr: number; wsr: number; movePenalty: number;
-  atk: AttackProfile & { name: string; rangeTiles: number; weaponId?: string }; atk2?: AttackProfile & { name: string; weaponId?: string }; guard: number;
-  spells: string[]; effects: { stat: string; amount: number; rounds: number; source: string }[]; conds: { id: string; rounds: number; value?: number }[];
-  acted: boolean; moved: number; defending: boolean; concentration: number; init: number; tags: string[]; heroic: boolean; epic: boolean;
-}
-export type BattleEvent = { text: string; kind: 'info' | 'hit' | 'miss' | 'crit' | 'heal' | 'magic' | 'death' | 'sys'; unit?: string; target?: string };
-export const TILE_M = 5; export const MOVE_TILES = 3;
+export const GW = 14, GH = 10;
+export interface LogEntry { text: string; kind: string; unit?: string; target?: string }
+const key = (x: number, y: number) => `${x},${y}`;
+const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+const COND_IMMUNITY: Partial<Record<CondId, string>> = { sleep: 'sleep', held: 'paralysis', stunned: 'stunning', charmed: 'mind-affecting', confused: 'mind-affecting', frightened: 'mind-affecting', shaken: 'mind-affecting', dazed: 'mind-affecting', nauseated: 'poison' };
+const RANGE_SQ = (r: Range, cl: number) => (r === 'self' ? 0 : r === 'touch' ? 1 : r === 'close' ? 5 + Math.floor(cl / 2) : r === 'medium' ? 20 + 2 * cl : 80 + 8 * cl);
+const CONE_LEN: Record<string, number> = { cone_of_cold: 8, shout: 6, fear: 6, prismatic_spray: 6, color_spray: 3, burning_hands: 3 };
+export const ELEMENTS = ['acid', 'cold', 'electricity', 'fire', 'sonic'];
 
 export class Battle {
-  units: Unit[] = []; w = 14; h = 9; blocked = new Set<string>(); round = 1; turn = 0; order: Unit[] = []; log: BattleEvent[] = []; over: 'party' | 'foe' | null = null; fled = false; fleeBonus = 0; initBonus = 0;
-  constructor(public content: Content, public party: Party, foes: Monster[], public biome: string, public rng: Rng, public level = 1) {
-    this.makeArena(); this.spawn(foes); this.rollInitiative(); this.say(`Round 1: ${foes.map((f) => f.name).join(', ')} appear!`, 'sys');
+  units: Unit[] = []; w = GW; h = GH; blocked = new Set<string>(); round = 1; order: Unit[] = []; turn = 0; log: LogEntry[] = []; over: null | 'party' | 'foe' = null; fled = false; fleeBonus = 0; initBonus = 0; foes: Monster[];
+  spotted = false; plan?: unknown;
+  constructor(public content: Content, public party: Party, foes: Monster[], public biome: BiomeId, public rng: Rng, public partyLevel: number, public day = 0) {
+    this.foes = foes; const members = party.members.filter((m) => m.alive);
+    const mid = Math.floor(GH / 2); members.forEach((m, i) => { const y = mid + Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5); this.units.push(makeCharUnit(m, content, day, i, 1 + (i % 2), Math.max(1, Math.min(GH - 2, y)))); });
+    foes.forEach((f, i) => { const col = GW - 2 - (i % 3 === 2 ? 1 : 0); const y = mid + Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.2) + (i % 3 === 2 ? 1 : 0); this.units.push(makeMonsterUnit(f, i, col, Math.max(0, Math.min(GH - 1, y)))); });
+    // scatter a few obstacles in the middle of the field
+    const n = 5 + rng.int(0, 4); for (let i = 0; i < n; i++) { const x = rng.int(4, GW - 5), y = rng.int(0, GH - 1); if (!this.at(x, y)) this.blocked.add(key(x, y)); }
+    for (const u of this.units) this.fixPlacement(u);
+    this.rollInitiative();
   }
-  say(text: string, kind: BattleEvent['kind'] = 'info', unit?: string, target?: string) { this.log.push({ text, kind, unit, target }); }
-  key = (x: number, y: number) => `${x},${y}`;
-  private makeArena() {
-    const dens = ({ forest: 0.12, mountain: 0.14, swamp: 0.1, desert: 0.03, plains: 0.03, tundra: 0.05, river: 0.08, lake: 0.06, ocean: 0.05 } as Record<string, number>)[this.biome] ?? 0.05;
-    for (let x = 3; x < this.w - 3; x++) for (let y = 0; y < this.h; y++) if (this.rng.chance(dens)) this.blocked.add(this.key(x, y));
-  }
-  private spawn(foes: Monster[]) {
-    const pm = this.party.members.filter((m) => m.alive);
-    pm.forEach((c, i) => { const dv = derive(c, this.content); this.units.push(this.charUnit(c, dv, 1, 1 + i * 2 > 8 ? 8 : 1 + i * 2)); });
-    const used = new Set<string>();
-    foes.forEach((m, i) => {
-      let x = this.w - 2 - (i % 2), y = Math.min(this.h - 1, 1 + Math.floor(i / 2) * 2 + (i % 2));
-      while (used.has(this.key(x, y)) || this.blocked.has(this.key(x, y))) { x = Math.max(this.w - 5, x - 1); y = (y + 1) % this.h; }
-      used.add(this.key(x, y)); this.units.push(this.monUnit(m, `f${i}`, x, y));
-    });
-    for (const u of this.units) this.blocked.delete(this.key(u.x, u.y));
-  }
-  private charUnit(c: Character, dv: ReturnType<typeof derive>, x: number, y: number): Unit {
-    const w = this.content.weapons[dv.weapon]; const clumsy = dv.twoWeapon ? Math.min(10, w.clumsy * 2) : w.clumsy;
-    const ow = dv.offWeapon ? this.content.weapons[dv.offWeapon] : undefined;
-    return { id: c.id, side: 'party', name: c.name, char: c, level: c.level, x, y, hp: c.hp, hpMax: dv.hpMax, mp: c.mp, dead: !c.alive, dying: 0, def: dv.meleeDef, missileDef: dv.missileDef, armorType: dv.armorType, cmb: dv.cmb,
-      tsr: dv.tsr, wsr: dv.wsr, movePenalty: dv.movePenalty, atk: { name: w.name, cmb: dv.cmb, table: w.table, max: w.max, crit: w.crit, clumsy, rangeTiles: w.range ? Math.floor(w.range / TILE_M) : 1, weaponId: w.id },
-      atk2: ow && dv.offCmb !== undefined ? { name: ow.name, cmb: dv.offCmb, table: ow.table, max: ow.max, crit: ow.crit, clumsy: Math.min(10, ow.clumsy * 2), weaponId: ow.id } : undefined, guard: dv.guard,
-      spells: castableSpells(c, this.content), effects: [], conds: [], acted: false, moved: 0, defending: false, concentration: 0, init: 0, tags: [], heroic: false, epic: false };
-  }
-  private monUnit(m: Monster, id: string, x: number, y: number): Unit {
-    const a = m.attacks[0]; const ranged = m.tags.includes('fire') || m.tags.includes('frost') || a.table === 'missile';
-    return { id, side: 'foe', name: m.name, mon: m, level: m.level, x, y, hp: m.hp, hpMax: m.hp, mp: 0, dead: false, dying: 0, def: m.def, missileDef: m.def, armorType: m.armorType, cmb: m.cmb, tsr: m.tsr, wsr: m.wsr, movePenalty: 0,
-      atk: { name: a.name, cmb: m.cmb, table: a.table, max: a.max, crit: a.crit, clumsy: 2, rangeTiles: ranged ? 5 : 1 }, spells: [], guard: 0, effects: [], conds: [], acted: false, moved: 0, defending: false, concentration: 0, init: 0, tags: m.tags, heroic: m.heroic, epic: m.epic };
-  }
+  private fixPlacement(u: Unit) { let tries = 0; while ((this.units.some((o) => o !== u && o.x === u.x && o.y === u.y) || this.blocked.has(key(u.x, u.y))) && tries++ < 60) { u.y = (u.y + 1) % GH; if (tries % GH === 0) u.x += u.side === 'party' ? 1 : -1; } }
+  say(text: string, kind = 'info', unit?: string, target?: string) { this.log.push({ text, kind, unit, target }); }
   rollInitiative() {
-    for (const u of this.units) u.init = d(100, this.rng) + (u.char ? Math.max(0, u.char.stats.swi) + this.initBonus : u.level * 4);
-    this.order = this.units.filter((u) => !u.dead).sort((a, b) => b.init - a.init); this.turn = 0;
+    for (const u of this.units) u.initRoll = d20(this.rng) + u.init + (u.side === 'party' ? this.initBonus : 0);
+    this.order = [...this.units].sort((a, b) => b.initRoll - a.initRoll || b.init - a.init || this.rng.next() - 0.5); this.turn = 0;
+    if (this.initBonus > 0) for (const u of this.units) if (u.side === 'foe') u.flatFooted = true;
+    this.say(`Initiative: ${this.order.map((u) => `${u.name} ${u.initRoll}`).join(', ')}.`, 'info'); this.skipToLive();
   }
   get current(): Unit | undefined { return this.order[this.turn]; }
-  living = (side: 'party' | 'foe') => this.units.filter((u) => u.side === side && !u.dead && u.dying <= 0);
-  at(x: number, y: number) { return this.units.find((u) => !u.dead && u.x === x && u.y === y); }
-  dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-  mod(u: Unit, stat: string) { return u.effects.filter((e) => e.stat === stat).reduce((s, e) => s + e.amount, 0); }
-  has(u: Unit, c: string) { return u.conds.some((x) => x.id === c); }
-  effDef(u: Unit, ranged = false) { return (ranged ? u.missileDef : u.def) + this.mod(u, 'def') + (u.defending ? 20 : 0) + (this.has(u, 'held') ? -25 : 0) - (this.has(u, 'frightened') ? 0 : 0); }
-  effCmb(u: Unit) { return u.atk.cmb + this.mod(u, 'cmb') - (this.has(u, 'frightened') ? 25 : 0); }
-
-  // ----- movement -----
-  reachable(u: Unit, maxSteps = MOVE_TILES): Map<string, number> {
-    const out = new Map<string, number>([[this.key(u.x, u.y), 0]]); const q: [number, number][] = [[u.x, u.y]];
-    if (this.has(u, 'held')) return out;
-    while (q.length) {
-      const [x, y] = q.shift()!; const s = out.get(this.key(x, y))!; if (s >= maxSteps) continue;
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-        const nx = x + dx, ny = y + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= this.w || ny >= this.h) continue;
-        const k = this.key(nx, ny); if (out.has(k) || this.blocked.has(k) || this.at(nx, ny)) continue;
-        out.set(k, s + 1); q.push([nx, ny]);
-      }
-    }
-    return out;
+  private skipToLive() { let g = 0; while (this.current && (this.current.dead || (this.current.fled)) && g++ < 200) this.advance(); }
+  private advance() { this.turn++; if (this.turn >= this.order.length) { this.turn = 0; this.round++; this.upkeep(); } }
+  // ---------- queries ----------
+  at(x: number, y: number): Unit | undefined { return this.units.find((u) => u.x === x && u.y === y && !u.dead && !u.down && !u.fled); }
+  dist(a: { x: number; y: number }, b: { x: number; y: number }) { return cheb(a, b); }
+  hostile(a: Unit, b: Unit) { return a.side !== b.side; }
+  enemiesOf(u: Unit) { return this.units.filter((o) => o.side !== u.side && !o.dead && !o.down && !o.fled); }
+  alliesOf(u: Unit) { return this.units.filter((o) => o.side === u.side && !o.dead && !o.fled); }
+  has(u: Unit, id: string) { return u.conds.some((c) => c.id === id); }
+  eff(u: Unit, stat: string) { let s = 0; for (const e of u.effects) if (e.stat === stat) s += e.amount; return s; }
+  effMax(u: Unit, stat: string) { let s = 0; for (const e of u.effects) if (e.stat === stat) s = Math.max(s, e.amount); return s; }
+  helpless(u: Unit) { return this.has(u, 'held') || this.has(u, 'sleep') || u.down; }
+  incapacitated(u: Unit) { return ['held', 'sleep', 'dazed', 'stunned', 'charmed'].some((c) => this.has(u, c)) || u.down; }
+  threatens(a: Unit, b: Unit) { return !a.dead && !a.down && !a.fled && a.side !== b.side && !this.incapacitated(a) && cheb(a, b) <= a.reach && a.atks.some((x) => !x.ranged); }
+  isEngaged(u: Unit) { return this.enemiesOf(u).some((e) => this.threatens(e, u) || cheb(e, u) <= 1); }
+  acOf(u: Unit, vs?: { melee: boolean; touch?: boolean; flat?: boolean; attacker?: Unit }) {
+    let ac = vs?.touch ? u.touch : vs?.flat ? u.flat : u.ac; const flat = vs?.flat || this.has(u, 'blind') || this.has(u, 'stunned') || this.has(u, 'held') || this.has(u, 'sleep') || u.flatFooted;
+    if (flat && !vs?.flat) ac = vs?.touch ? Math.min(u.touch, u.flat) : u.flat; if (this.helpless(u) && !u.mon?.tags.includes('x')) ac -= 4 - (vs?.melee ? 0 : 4);
+    ac += this.eff(u, 'ac') + (vs?.touch ? this.eff(u, 'deflect') : this.eff(u, 'deflect') + this.eff(u, 'natural')); if (u.defending) ac += 4; if (u.chargedAc) ac -= u.chargedAc; if (u.raging) ac -= 2;
+    if (this.has(u, 'prone')) ac += vs?.melee ? -4 : 4; if (this.has(u, 'entangled')) ac -= 2; if (this.has(u, 'slowed')) ac -= 1; if (this.has(u, 'frightened') || this.has(u, 'shaken')) ac += 0; if (this.has(u, 'hasted')) ac += 1;
+    return ac;
   }
-  moveTo(u: Unit, x: number, y: number): boolean {
-    const r = this.reachable(u, MOVE_TILES - u.moved); const s = r.get(this.key(x, y)); if (s === undefined || s === 0) return false;
-    u.x = x; u.y = y; u.moved += s; return true;
+  saveBonus(u: Unit, k: SaveId) { return u[k] + this.eff(u, k) + this.eff(u, 'saves') + (u.raging && k === 'will' ? 2 : 0) + (this.has(u, 'frightened') || this.has(u, 'shaken') ? -2 : 0) + (u.inspire && k === 'will' ? 0 : 0); }
+  save(u: Unit, k: SaveId, dc: number) { const r = d20(this.rng); return r === 20 || (r !== 1 && r + this.saveBonus(u, k) >= dc); }
+  reachable(u: Unit, budget: number): Map<string, number> {
+    const best = new Map<string, number>([[key(u.x, u.y), 0]]); const q: { x: number; y: number; c: number }[] = [{ x: u.x, y: u.y, c: 0 }]; const slow = this.has(u, 'entangled') ? 2 : 1;
+    while (q.length) { q.sort((a, b) => a.c - b.c); const cur = q.shift()!; if (cur.c > (best.get(key(cur.x, cur.y)) ?? 1e9)) continue;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { if (!dx && !dy) continue; const nx = cur.x + dx, ny = cur.y + dy; if (nx < 0 || ny < 0 || nx >= this.w || ny >= this.h || this.blocked.has(key(nx, ny))) continue;
+        const o = this.at(nx, ny); if (o && o.side !== u.side) continue; const c = cur.c + (dx && dy ? 1.5 : 1) * slow; if (c > budget + 1e-9) continue; if (c < (best.get(key(nx, ny)) ?? 1e9)) { best.set(key(nx, ny), c); q.push({ x: nx, y: ny, c }); } } }
+    for (const [k] of [...best]) { const [x, y] = k.split(',').map(Number); const o = this.at(x, y); if (o && o !== u) best.delete(k); }
+    return best;
   }
-  stepToward(u: Unit, t: Unit) {
-    const r = this.reachable(u, MOVE_TILES - u.moved); let best = this.key(u.x, u.y), bd = this.dist(u, t);
-    for (const k of r.keys()) { const [x, y] = k.split(',').map(Number); const dd = this.dist({ x, y }, t); if (dd < bd || (dd === bd && r.get(k)! < (r.get(best) ?? 99))) { bd = dd; best = k; } }
-    const [bx, by] = best.split(',').map(Number); if (bx !== u.x || by !== u.y) this.moveTo(u, bx, by);
-  }
-
-  // ----- weapon switching -----
-  /** Engaged = an enemy is adjacent. */
-  isEngaged(u: Unit) { return this.living(u.side === 'party' ? 'foe' : 'party').some((f) => this.dist(u, f) <= 1); }
-  /** Recompute a hero's combat numbers after their equipment changed mid-fight. */
-  refreshUnit(u: Unit) {
-    if (!u.char) return; const nu = this.charUnit(u.char, derive(u.char, this.content), u.x, u.y);
-    Object.assign(u, { def: nu.def, missileDef: nu.missileDef, armorType: nu.armorType, cmb: nu.cmb, tsr: nu.tsr, wsr: nu.wsr, movePenalty: nu.movePenalty, atk: nu.atk, atk2: nu.atk2, guard: nu.guard });
-  }
-  /** Draw a weapon from the pack into the main hand. Costs the action if an enemy is adjacent, otherwise one tile of movement. */
-  switchWeapon(u: Unit, item: Item): string | null {
-    if (!u.char || u.dead || u.dying > 0) return 'Cannot switch weapons now.';
-    if (item.kind !== 'weapon' || !this.party.inventory.includes(item)) return 'That weapon is not in the pack.';
-    const engaged = this.isEngaged(u);
-    if (engaged ? u.acted : u.moved >= MOVE_TILES) return engaged ? 'You have no action left.' : 'You have no movement left.';
-    const err = equipItem(this.content, u.char, this.party, item, 'main'); if (err) return err;
-    const w = this.content.weapons[item.baseId]; // a free hand picks the shield back up when switching to a one-handed weapon
-    if (w.hands === 1 && !u.char.equip.off) { const sh = this.party.inventory.find((i) => i.kind === 'shield'); if (sh) equipItem(this.content, u.char, this.party, sh, 'off'); }
-    this.refreshUnit(u); if (engaged) u.acted = true; else u.moved += 1;
-    this.say(`${u.name} switches to ${item.name}${engaged ? ' (uses the action)' : ' (costs a step)'}.`, 'info', u.id); return null;
-  }
-
-  // ----- actions -----
-  canAttack(u: Unit, t: Unit) { return !t.dead && t.side !== u.side && this.dist(u, t) <= u.atk.rangeTiles; }
-  attack(u: Unit, t: Unit): boolean {
-    if (u.acted || !this.canAttack(u, t)) return false;
-    u.acted = true; u.defending = false;
-    const ranged = u.atk.rangeTiles > 1;
-    const rangeMod = ranged ? (this.dist(u, t) <= Math.floor(u.atk.rangeTiles / 2) ? 0 : -25) : 0;
-    const adjacentPenalty = ranged && this.dist(u, t) === 1 && u.atk.table === 'missile' ? -20 : 0;
-    const flank = !ranged && this.units.filter((o) => o.side === u.side && !o.dead && o !== u && this.dist(o, t) === 1).length ? 10 : 0;
-    const surprised = this.has(t, 'stunned') || this.has(t, 'held') ? 15 : 0;
-    const inc = t.tags.includes('incorporeal') && u.atk.table !== 'bolt' ? -30 : 0;
-    const prof = { ...u.atk, cmb: this.effCmb(u) };
-    const r = resolveAttack(prof, { def: this.effDef(t, ranged), armorType: t.armorType, heroic: t.heroic, epic: t.epic, guard: t.guard }, this.rng, rangeMod + adjacentPenalty + flank + surprised + inc);
-    this.report(u, t, r, u.atk.name);
-    if (u.atk2 && !u.dead && !ranged) { // SRD two-weapon fighting: the second weapon strikes as a free action (both attacks already carry the -20)
-      const tgt = !t.dead ? t : this.living(t.side).find((o) => this.dist(u, o) <= 1);
-      if (tgt) { const r2 = resolveAttack({ ...u.atk2, cmb: u.atk2.cmb + this.mod(u, 'cmb') - (this.has(u, 'frightened') ? 25 : 0) }, { def: this.effDef(tgt, false), armorType: tgt.armorType, heroic: tgt.heroic, epic: tgt.epic, guard: tgt.guard }, this.rng, flank + surprised + inc); this.report(u, tgt, r2, `${u.atk2.name} (off-hand)`); }
-    }
-    return true;
-  }
-  private report(u: Unit, t: Unit, r: AttackResult, how: string) {
-    if (r.fumble) { this.say(`${u.name} fumbles ${how}!`, 'miss', u.id, t.id); if (d(100, this.rng) > 75) { this.damage(u, 3, 'self-inflicted'); } else this.addCond(u, 'stunned', 1); return; }
-    if (!r.hit) { this.say(`${u.name}'s ${how} misses ${t.name}.`, 'miss', u.id, t.id); return; }
-    this.say(`${u.name} ${how} → ${t.name}: ${r.damage} damage.`, 'hit', u.id, t.id);
-    this.damage(t, r.damage, u.name);
-    if (r.crit && !t.dead) {
-      this.say(`  ${r.crit.text}`, 'crit', u.id, t.id);
-      this.damage(t, r.crit.extra, u.name); if (r.crit.bleed) this.addCond(t, 'bleeding', 99, r.crit.bleed); if (r.crit.stun) this.addCond(t, 'stunned', r.crit.stun);
-      if (r.crit.kill && !t.dead) { this.say(`  ${t.name} is slain outright!`, 'death'); this.kill(t); }
-    }
-    if (!t.dead && u.tags.includes('poison') && r.damage > 0) { const sv = saveRoll(t.tsr, saveDifficulty(u.level), this.rng); if (!sv.ok) { this.addCond(t, 'poisoned', 3, 2 + Math.floor(u.level / 2)); this.say(`  ${t.name} is poisoned!`, 'info'); } }
-  }
-  addCond(u: Unit, id: string, rounds: number, value?: number) { const e = u.conds.find((c) => c.id === id); if (e) { e.rounds = Math.max(e.rounds, rounds); e.value = Math.max(e.value ?? 0, value ?? 0); } else u.conds.push({ id, rounds, value }); }
-  damage(u: Unit, n: number, src: string) {
-    if (u.dead || n <= 0) return; u.hp -= n;
-    if (u.hp <= 0) {
-      if (u.side === 'foe') this.kill(u);
-      else if (u.dying <= 0) { u.dying = Math.max(2, 2 + Math.floor(Math.max(0, u.char!.stats.for) / 10)); u.hp = 0; this.say(`${u.name} falls, dying! (${src})`, 'death'); }
-      else if (u.hp <= -(u.hpMax / 2)) this.kill(u);
-    }
-    if (u.char) { u.char.hp = Math.max(0, u.hp); }
-  }
-  kill(u: Unit) { u.dead = true; u.hp = 0; u.dying = 0; if (u.char) { u.char.alive = false; u.char.hp = 0; } this.say(`${u.name} is dead.`, 'death'); this.checkOver(); }
-  defend(u: Unit) { if (u.acted) return false; u.acted = true; u.defending = true; this.say(`${u.name} takes a defensive stance.`, 'info', u.id); return true; }
-  concentrate(u: Unit) { if (u.acted) return false; u.acted = true; u.concentration = Math.min(40, u.concentration + 10); this.say(`${u.name} concentrates (+${u.concentration}).`, 'magic', u.id); return true; }
-  useItem(u: Unit, item: Item, t: Unit): boolean {
-    if (u.acted || item.kind !== 'consumable') return false;
-    const def = this.content.items.consumables.find((c) => c.id === item.baseId); if (!def) return false;
-    if (this.dist(u, t) > 1 && u !== t) return false;
-    u.acted = true;
-    if (def.heal) this.heal(t, def.heal, item.name);
-    if (def.cure) { t.conds = t.conds.filter((c) => c.id !== def.cure); this.say(`${t.name} is cured of ${def.cure}.`, 'heal'); }
-    if (def.mp) { t.mp = Math.min((t.char ? derive(t.char, this.content).mpMax : t.mp), t.mp + def.mp); if (t.char) t.char.mp = t.mp; this.say(`${t.name} recovers ${def.mp} MP.`, 'heal'); }
-    item.qty = (item.qty ?? 1) - 1; if (item.qty <= 0) this.party.inventory = this.party.inventory.filter((i) => i.uid !== item.uid);
-    return true;
-  }
-  heal(t: Unit, n: number, src: string) {
-    if (t.dead) return; const was = t.hp; t.hp = Math.min(t.hpMax, t.hp + n);
-    if (t.dying > 0 && t.hp > 0) { t.dying = 0; this.say(`${t.name} is back on their feet!`, 'heal'); }
-    if (t.char) t.char.hp = t.hp; this.say(`${t.name} heals ${t.hp - was} (${src}).`, 'heal', undefined, t.id);
-  }
-  flee(u: Unit): boolean {
-    if (u.side !== 'party') return false; const base = 40 + u.level * 3 - this.living('foe').length * 8 + this.fleeBonus;
-    const ok = d(100, this.rng) <= base; this.say(ok ? 'The party escapes!' : `${u.name} fails to escape.`, 'sys'); u.acted = true;
-    if (ok) { this.fled = true; this.over = 'foe'; } return ok;
-  }
-
-  // ----- spells -----
-  spellTargets(u: Unit, sp: Spell): Unit[] {
-    const f = this.living('party'), e = this.living('foe'); const mine = u.side === 'party' ? f : e, theirs = u.side === 'party' ? e : f;
-    switch (sp.target) { case 'self': return [u]; case 'ally': return mine.concat(this.units.filter((x) => x.side === u.side && x.dying > 0)); case 'allies': return mine; case 'enemy': case 'enemies': return theirs; }
-  }
-  castBonus(u: Unit, sp: Spell) { return u.char ? skillBonus(u.char, sp.lore, this.content) : u.cmb; }
-  cast(u: Unit, sp: Spell, t: Unit): boolean {
-    if (u.acted || u.mp < sp.mp || !u.spells.includes(sp.id)) return false;
-    if (this.has(u, 'stunned')) return false;
-    const range = sp.target === 'self' || sp.target === 'allies' ? 99 : 8; if (this.dist(u, t) > range) return false;
-    u.acted = true; u.defending = false;
-    const bonus = this.castBonus(u, sp) - u.movePenalty + u.concentration + (this.dist(u, t) <= 3 ? 10 : this.dist(u, t) <= 6 ? 0 : -10);
-    const e = sp.effect;
-    if (e.kind === 'bolt' || e.kind === 'area') { // attack-roll spells
-      u.mp -= sp.mp; u.concentration = 0; if (u.char) u.char.mp = u.mp;
-      const targets = e.kind === 'area' ? this.living(t.side).filter((x) => this.dist(x, t) <= 1) : [t];
-      this.say(`${u.name} casts ${sp.name}!`, 'magic', u.id, t.id);
-      for (const x of targets) { const r = resolveAttack({ cmb: bonus, table: e.kind, max: e.max, crit: e.dmgType, clumsy: 0, mult: spellDamageMult(sp.weave) * (e.mult ?? 1) }, { def: this.effDef(x, true), armorType: x.armorType, heroic: x.heroic, epic: x.epic, guard: x.guard }, this.rng); this.report(u, x, r, sp.name); }
-      return true;
-    }
-    const roll = openEnded(this.rng).total + bonus; const res = castingTable(roll);
-    u.mp -= sp.mp; u.concentration = 0; if (u.char) u.char.mp = u.mp;
-    if (res.result === 'fail') { this.say(`${u.name}'s ${sp.name} fizzles (${roll}).`, 'miss', u.id); return true; }
-    const targets = sp.target === 'enemies' ? this.living(t.side).filter((x) => this.dist(x, t) <= 2) : sp.target === 'allies' ? this.living(u.side) : [t];
-    this.say(`${u.name} casts ${sp.name}${res.result === 'partial' ? ' (partial)' : ''}.`, 'magic', u.id, t.id);
-    for (const x of targets) this.applyEffect(u, sp, x, res.result === 'partial', res.sr);
-    return true;
-  }
-  private applyEffect(u: Unit, sp: Spell, t: Unit, partial: boolean, sr: number) {
-    const e = sp.effect;
-    if (sp.save && t.side !== u.side) { if (partial) { this.say(`  ${t.name} shrugs it off.`, 'info'); return; } const s = saveRoll(t.wsr, sr, this.rng); if (s.ok) { this.say(`  ${t.name} resists!`, 'info'); return; } }
-    switch (e.kind) {
-      case 'heal': { let n = nd(e.dice[0], e.dice[1], this.rng) + u.level; if (partial) n = Math.floor(n / 2); this.heal(t, n, sp.name); break; }
-      case 'cure': for (const c of e.cure) t.conds = t.conds.filter((x) => x.id !== c && !(c === 'poison' && x.id === 'poisoned')); this.say(`  ${t.name} is cleansed.`, 'heal'); break;
-      case 'revive': if (t.dying > 0 || (t.char && !t.char.alive)) { t.dead = false; t.dying = 0; t.hp = Math.ceil(t.hpMax * e.hpPct / 100); if (t.char) { t.char.alive = true; t.char.hp = t.hp; } this.say(`  ${t.name} returns to life!`, 'heal'); } break;
-      case 'buff': case 'debuff': {
-        const amount = partial ? Math.floor(e.amount / 2) : e.amount;
-        if (e.stat === 'hp') { t.hpMax += amount; t.hp += amount; if (t.char) t.char.hp = t.hp; } 
-        t.effects = t.effects.filter((x) => x.source !== sp.name); t.effects.push({ stat: e.stat, amount, rounds: e.rounds, source: sp.name }); this.say(`  ${t.name}: ${sp.name} (${amount >= 0 ? '+' : ''}${amount} ${e.stat}).`, 'magic'); break;
-      }
-      case 'condition': this.addCond(t, e.cond, partial ? 1 : e.rounds); this.say(`  ${t.name} is ${e.cond}.`, 'magic'); break;
-      default: break;
-    }
-  }
-
-  // ----- turn flow -----
+  moveLeft(u: Unit) { if (u.full || u.grabbed || this.has(u, 'held')) return 0; const slowed = this.has(u, 'slowed'); let left = Math.max(0, u.speed - u.moved); if (slowed) return u.std ? 0 : left; if (!u.std) left += u.speed; return left; }
+  /** Squares of movement available this turn if the unit gives up its standard action for a second move. */
+  canAct(u: Unit) { return !u.dead && !u.down && !u.fled && !this.over; }
+  // ---------- turn flow ----------
   startTurn(u: Unit) {
-    u.acted = false; u.moved = 0; u.defending = false;
-    // Assessment: upkeep
-    for (const c of [...u.conds]) {
-      if (c.id === 'bleeding') this.damage(u, c.value ?? 1, 'bleeding');
-      if (c.id === 'poisoned') this.damage(u, c.value ?? 2, 'poison');
-    }
-    if (u.tags.includes('regenerates') && !u.dead) u.hp = Math.min(u.hpMax, u.hp + 6);
-    if (u.dying > 0 && !u.dead) { u.dying--; if (u.dying <= 0) { this.say(`${u.name} succumbs to their wounds.`, 'death'); this.kill(u); } }
+    if (u.dead || u.fled) return; u.std = false; u.moved = 0; u.full = false; u.stepped = false; u.aoo = 1 + (u.char && hasFeat(u.char, 'combat_reflexes') ? Math.max(0, u.mods.dex) : 0); u.chargedAc = 0; u.defending = false; u.acted = false; u.smiting = false;
+    if (u.char && u.hp < 0) { // dying
+      if (u.hp <= -10) { this.kill(u); return; } if (!u.stable) { if (this.rng.chance(0.1)) { u.stable = true; this.say(`${u.name} stabilizes.`, 'info'); } else { u.hp -= 1; this.say(`${u.name} bleeds (${u.hp} hp).`, 'info'); if (u.hp <= -10) this.kill(u); } } u.std = true; u.full = true; u.moved = u.speed; return; }
+    if (u.down) { u.std = true; u.full = true; return; }
+    const m = u.mon; if (m && u.hp > 0 && !u.noRegen) { const h = Math.max(m.regen, m.fastHeal); if (h && u.hp < u.hpMax) { u.hp = Math.min(u.hpMax, u.hp + h); this.say(`${u.name} regenerates ${h}.`, 'heal'); } } u.noRegen = false;
+    const pc = u.conds.find((c) => c.id === 'poisoned'); if (pc) { const dmg = this.rng.int(1, 3); this.say(`${u.name} suffers from poison (${dmg}).`, 'hit'); this.damageRaw(u, dmg, null); if (this.save(u, 'fort', pc.dc ?? 12)) u.conds = u.conds.filter((c) => c !== pc); if (u.dead || u.down) return; }
+    if (u.grabbed) { const holder = this.units.find((o) => o.id === u.grabbed && !o.dead && !o.down); if (!holder) u.grabbed = undefined; else { const mine = d20(this.rng) + u.bab + u.mods.str, theirs = d20(this.rng) + (holder.mon?.grapple ?? holder.bab) ; if (mine >= theirs) { u.grabbed = undefined; this.say(`${u.name} breaks free!`, 'info'); } else { u.std = u.std; this.say(`${u.name} is held fast.`, 'info'); const con = holder.mon && /constrict (\d+d\d+(?:\+\d+)?)/.exec(holder.mon.specialAttacks)?.[1]; if (con) { const dmg = rollDice(parseDice(con), this.rng); this.say(`${holder.name} constricts ${u.name} (${dmg}).`, 'hit', holder.id, u.id); this.damageRaw(u, dmg, holder); } } } }
+    if (this.has(u, 'prone') && !this.incapacitated(u)) { u.conds = u.conds.filter((c) => c.id !== 'prone'); u.moved = u.speed; this.say(`${u.name} stands up.`, 'info'); }
+    const ent = u.conds.find((c) => c.id === 'entangled'); if (ent && this.save(u, 'ref', ent.dc ?? 14)) { u.conds = u.conds.filter((c) => c !== ent); this.say(`${u.name} breaks free.`, 'info'); }
+    if (this.incapacitated(u)) { u.std = true; u.full = true; u.moved = u.speed * 2; }
+    if (this.has(u, 'nauseated')) u.std = true;
+    if (this.has(u, 'staggered') || this.has(u, 'slowed')) u.res.single = 1;
   }
   endTurn() {
-    const u = this.current; if (u) {
-      for (const e of u.effects) e.rounds--; u.effects = u.effects.filter((e) => e.rounds > 0);
-      for (const c of u.conds) if (c.rounds < 90) c.rounds--; u.conds = u.conds.filter((c) => c.rounds > 0);
-    }
-    this.checkOver(); if (this.over) return;
-    do { this.turn++; if (this.turn >= this.order.length) { this.turn = 0; this.round++; this.order = this.order.filter((x) => !x.dead); this.say(`— Round ${this.round} —`, 'sys'); } } while (this.current && this.current.dead);
+    const u = this.current; if (u) { u.flatFooted = false; if (u.char) { u.char.hp = u.hp; } } this.checkOver(); if (this.over) return; this.advance(); this.skipToLive(); this.checkOver();
+  }
+  private upkeep() {
+    for (const u of this.units) { if (u.dead) continue; for (const e of u.effects) e.rounds--; u.effects = u.effects.filter((e) => e.rounds > 0); for (const c of u.conds) if (c.rounds < 90) c.rounds--; u.conds = u.conds.filter((c) => c.rounds > 0); if (u.raging > 0) { u.raging--; if (!u.raging) { this.say(`${u.name}'s rage ends.`, 'info'); this.addCond(u, 'fatigued' as CondId, 99, 0); u.conds = u.conds.filter((c) => c.id !== 'fatigued'); } } if (u.breathCd > 0) u.breathCd--; u.inspire = Math.max(0, u.inspire - 1); }
   }
   checkOver() {
-    if (this.over) return;
-    if (this.living('foe').length === 0) { this.over = 'party'; }
-    else if (this.living('party').length === 0) { this.over = 'foe'; }
+    if (this.over) return; const foes = this.units.filter((u) => u.side === 'foe'); const party = this.units.filter((u) => u.side === 'party');
+    if (foes.every((u) => u.dead || u.down || u.fled)) this.over = 'party'; else if (party.every((u) => u.dead || u.down || (u.hp < 0))) this.over = 'foe'; else if (party.every((u) => u.dead || u.fled || u.down)) this.over = 'foe';
   }
-  /** Run a unit's turn through the built-in AI. Used for foes and for auto-battle. */
-  aiTurn(u: Unit) {
-    this.startTurn(u); if (u.dead || this.over) return;
-    if (u.dying > 0) return;
-    if (this.has(u, 'stunned')) { this.say(`${u.name} is stunned.`, 'info'); return; }
-    const foes = this.living(u.side === 'party' ? 'foe' : 'party'); if (!foes.length) return;
-    const allies = this.living(u.side);
-    // casters
-    if (u.spells.length && u.mp > 0) {
-      const sps = u.spells.map((id) => this.content.spells[id]).filter((s) => s.mp <= u.mp);
-      const hurt = allies.concat(this.units.filter((x) => x.side === u.side && x.dying > 0)).filter((a) => a.hp < a.hpMax * 0.5).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
-      const heal = sps.filter((s) => s.effect.kind === 'heal').sort((a, b) => b.weave - a.weave)[0];
-      if (hurt && heal && this.cast(u, heal, heal.target === 'allies' ? u : hurt)) return;
-      if (this.round <= 2 || !u.effects.length) {
-        const buff = sps.filter((s) => s.effect.kind === 'buff' && ['cmb', 'def'].includes((s.effect as any).stat) && !u.effects.some((e) => e.source === s.name) && s.weave <= 5).sort((a, b) => b.weave - a.weave)[0];
-        if (buff && allies.length > 0 && d(100, this.rng) <= 45) { const tgt = buff.target === 'ally' ? allies.sort((a, b) => b.cmb - a.cmb)[0] : u; if (this.cast(u, buff, tgt)) return; }
+  // ---------- damage ----------
+  kill(u: Unit) { if (u.dead) return; u.dead = true; u.down = true; u.hp = Math.min(u.hp, u.char ? -10 : 0); this.say(`${u.name} ${u.side === 'party' ? 'dies' : 'is slain'}!`, 'dead', u.id); if (u.char) { u.char.hp = u.hp; u.char.alive = false; } }
+  damageRaw(u: Unit, amount: number, src: Unit | null): number {
+    if (amount <= 0 || u.dead) return 0; let a = amount; if (u.temp > 0) { const t = Math.min(u.temp, a); u.temp -= t; a -= t; } u.hp -= a;
+    if (this.has(u, 'sleep') || this.has(u, 'charmed')) u.conds = u.conds.filter((c) => c.id !== 'sleep' && c.id !== 'charmed');
+    if (u.char) { u.char.hp = u.hp; if (u.hp <= -10) this.kill(u); else if (u.hp < 0 && !u.down) { u.down = true; this.say(`${u.name} falls unconscious and is dying!`, 'dead', u.id); } }
+    else if (u.hp <= 0 && !u.down) { u.down = true; u.dead = true; this.say(`${u.name} is slain!`, 'dead', u.id); }
+    void src; return amount;
+  }
+  heal(u: Unit, n: number) { if (u.dead) return 0; const before = u.hp; u.hp = Math.min(u.hpMax, u.hp + n); if (u.char) { u.char.hp = u.hp; if (u.hp >= 0 && u.down) { u.down = false; u.stable = false; this.say(`${u.name} wakes up.`, 'heal'); } } return u.hp - before; }
+  private drBlocks(att: Unit, tgt: Unit, a: Atk): number {
+    const dr = tgt.dr; if (!dr) return 0; const b = dr.bypass.toLowerCase(); const e = a.enchant + (att.char && att.smiting ? 0 : 0);
+    if (b === '-' || b === '' || b === 'epic') return dr.amount; if (/magic|silver|cold iron|good|evil|lawful|chaotic/.test(b)) return e >= 1 ? 0 : dr.amount; if (/adamantine/.test(b)) return e >= 3 ? 0 : dr.amount;
+    if (/bludgeoning/.test(b)) return a.dtype === 'B' ? 0 : dr.amount; if (/slashing/.test(b)) return a.dtype === 'S' ? 0 : dr.amount; if (/piercing/.test(b)) return a.dtype === 'P' ? 0 : dr.amount; return dr.amount;
+  }
+  /** Energy damage after immunity and resistance. */
+  energy(tgt: Unit, type: string, n: number): number { if (tgt.immune.includes(type)) return 0; return Math.max(0, n - (tgt.resist[type] ?? 0)); }
+  // ---------- attacks ----------
+  sneakDice(u: Unit): number { if (u.char) return u.char.classId === 'rogue' ? Math.ceil(u.char.level / 2) : 0; const m = /sneak attack \+(\d+)d6/i.exec(u.mon?.specialAttacks ?? ''); return m ? +m[1] : 0; }
+  flanked(att: Unit, tgt: Unit): boolean {
+    const v1 = { x: tgt.x - att.x, y: tgt.y - att.y }; for (const ally of this.units) { if (ally === att || ally.side !== att.side || ally.dead || ally.down || this.incapacitated(ally) || cheb(ally, tgt) > 1) continue; const v2 = { x: ally.x - tgt.x, y: ally.y - tgt.y };
+      const dot = v1.x * v2.x + v1.y * v2.y; const n1 = Math.hypot(v1.x, v1.y), n2 = Math.hypot(v2.x, v2.y); if (n1 && n2 && dot / (n1 * n2) >= 0.7) return true; } return false;
+  }
+  /** One attack roll. Returns damage dealt (0 on a miss). */
+  strike(att: Unit, tgt: Unit, a: Atk, o: { bonus?: number; sneakOk?: boolean; charge?: boolean } = {}): { hit: boolean; crit: boolean; dmg: number } {
+    const melee = !a.ranged; const flank = melee && this.flanked(att, tgt); const flat = tgt.flatFooted || this.helpless(tgt) || this.has(tgt, 'blind'); let bonus = a.bonus + (o.bonus ?? 0);
+    bonus += this.eff(att, 'atk') + (flank ? 2 : 0) + (o.charge ? 2 : 0) + (att.raging && melee ? 2 : 0) + (this.has(att, 'frightened') || this.has(att, 'shaken') ? -2 : 0) + (this.has(att, 'entangled') ? -2 : 0) + (this.has(att, 'slowed') ? -1 : 0) + (this.has(att, 'hasted') ? 1 : 0) + (this.has(att, 'prone') ? -4 : 0) - (att.res.nonlethal ?? 0);
+    if (att.hits < 0) bonus += 0; if (att.char && att.powerAttack && melee && !a.natural) bonus -= att.powerAttack * (a.light ? 0 : 1); if (att.res.negLevels) bonus -= att.res.negLevels;
+    if (att.char?.raceId && tgt.mon) { const r = att.char; void r; }
+    if (this.helpless(tgt) && melee) bonus += 4; if (this.has(tgt, 'blind')) bonus += 2; if (melee && this.has(tgt, 'prone')) bonus += 0;
+    if (a.ranged && att.char && !hasFeat(att.char, 'precise_shot') && this.units.some((x) => x !== tgt && x.side === tgt.side && !x.dead && !x.down && cheb(x, tgt) <= 1) && this.units.some((x) => x.side === att.side && x !== att && cheb(x, tgt) <= 1)) bonus -= 4;
+    if (att.smiting && att.char && /evil/i.test(tgt.mon?.alignment ?? '')) bonus += Math.max(0, att.mods.cha);
+    if (att.char && tgt.mon && favoredBonus(att.char, tgt.genotype)) bonus += 0; if (att.char && tgt.mon) { const fb = favoredBonus(att.char, tgt.genotype); bonus += fb; }
+    const r = d20(this.rng); const ac = this.acOf(tgt, { melee, touch: a.touch, flat: false, attacker: att }); const total = r + bonus; let hit = a.auto || r === 20 || (r !== 1 && total >= ac);
+    const miss = Math.max(this.effMax(tgt, 'miss'), this.has(att, 'blind') ? 50 : 0); if (hit && miss && !a.auto && this.rng.int(1, 100) <= miss) { this.say(`${att.name}'s ${a.name} strikes true but the target is not where it seems (${miss}% miss).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
+    if (!hit) { this.say(`${att.name} ${a.name} vs ${tgt.name}: ${total} vs AC ${ac}: miss.`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
+    let crit = false; if (!a.auto && r >= a.critRange && !tgt.immune.includes('critical hits')) { const c2 = d20(this.rng) + bonus; if (c2 >= ac || r === 20 && c2 >= ac - 0) crit = c2 >= ac; }
+    const base = parseDice(a.dice); let dmgMod = a.dmgMod + this.eff(att, 'dmg') + (att.raging && melee ? 2 : 0) + (att.char && att.powerAttack && melee && !a.natural && !a.light ? att.powerAttack * (a.reach === 2 && false ? 1 : (att.char.equip.off?.kind === 'weapon' || att.char.equip.off?.kind === 'shield') ? 1 : 2) : 0) + (att.res.negLevels ? 0 : 0);
+    if (att.char && tgt.mon) dmgMod += favoredBonus(att.char, tgt.genotype);
+    let dmg = critMultiplied(base, crit ? a.critMult : 1, this.rng) + dmgMod * (crit ? a.critMult : 1);
+    const sd = o.sneakOk !== false && a.sneak !== false ? this.sneakDice(att) : 0; let sneak = 0; if (sd && (flank || flat) && !tgt.immune.includes('critical hits') && !(a.ranged && cheb(att, tgt) > 6)) { for (let i = 0; i < sd; i++) sneak += this.rng.int(1, 6); }
+    if (att.smiting && att.char && /evil/i.test(tgt.mon?.alignment ?? '')) dmg += att.level;
+    dmg = Math.max(1, dmg); dmg = Math.max(0, dmg - this.drBlocks(att, tgt, a)); dmg += sneak; let rider = '';
+    // energy and special riders in the attack text
+    const ex = a.extra.toLowerCase(); const en = /(\d+d\d+)(?:\+\d+)?\s+(acid|cold|electricity|fire|sonic)/.exec(ex); if (en) { const e = this.energy(tgt, en[2], rollDice(parseDice(en[1]), this.rng)); dmg += e; if (e && (en[2] === 'fire' || en[2] === 'acid')) tgt.noRegen = true; }
+    if (att.char?.classId === 'monk' && false) rider = '';
+    this.damageRaw(tgt, dmg, att); att.hits++;
+    this.say(`${att.name} ${a.name} vs ${tgt.name}: ${a.auto ? 'auto' : total} vs AC ${ac}: ${crit ? 'CRITICAL ' : ''}hit for ${dmg}${sneak ? ` (incl. ${sneak} sneak attack)` : ''}${rider}.`, crit ? 'crit' : 'hit', att.id, tgt.id);
+    if (dmg > 0 && !tgt.dead) this.onHitSpecials(att, tgt, a, ex);
+    return { hit: true, crit, dmg };
+  }
+  private onHitSpecials(att: Unit, tgt: Unit, a: Atk, ex: string) {
+    const m = att.mon; if (!m) return; const dc = 10 + Math.floor(m.hd / 2) + (att.mods.con ?? 0);
+    if (/poison/.test(ex) && !tgt.immune.includes('poison') && !this.save(tgt, 'fort', dc)) { const dmg = this.rng.int(1, 6); this.say(`${tgt.name} is poisoned (${dmg}).`, 'hit', att.id, tgt.id); this.damageRaw(tgt, dmg, att); this.addCond(tgt, 'poisoned' as CondId, 4, dc); }
+    if (/paraly/.test(ex) && !tgt.immune.includes('paralysis') && !this.save(tgt, 'fort', dc)) { this.addCond(tgt, 'held', this.rng.int(1, 4) + 1, dc); this.say(`${tgt.name} is paralyzed!`, 'hit', att.id, tgt.id); }
+    if (/stun/.test(ex) && !this.save(tgt, 'fort', dc)) { this.addCond(tgt, 'stunned', 1, dc); this.say(`${tgt.name} is stunned!`, 'hit', att.id, tgt.id); }
+    if (/drain|negative level/.test(ex + ' ' + m.specialAttacks.toLowerCase()) && /drain/.test(ex) && tgt.char && !this.save(tgt, 'fort', dc)) { tgt.res.negLevels = (tgt.res.negLevels ?? 0) + 1; this.say(`${tgt.name} gains a negative level (-1 to rolls).`, 'hit', att.id, tgt.id); }
+    if (m.tags.includes('improvedgrab') && !a.ranged && !tgt.grabbed && m.size !== 'Tiny' && (a.name === 'bite' || a.name === 'claw' || a.name === 'claws' || /slam|tentacle|arm|tail|sting|talon|rake|gore|bite|claw/i.test(a.name)) && this.rng.chance(0.75)) { const mine = d20(this.rng) + m.grapple, theirs = d20(this.rng) + tgt.bab + tgt.mods.str; if (mine >= theirs) { tgt.grabbed = att.id; this.say(`${att.name} grabs ${tgt.name}!`, 'hit', att.id, tgt.id); } }
+    if (/disease/.test(ex) && !tgt.immune.includes('disease') && !this.save(tgt, 'fort', dc)) { tgt.res.nonlethal = (tgt.res.nonlethal ?? 0) + 1; this.say(`${tgt.name} is sickened (-1 to attacks).`, 'hit', att.id, tgt.id); }
+  }
+  addCond(u: Unit, id: string, rounds: number, dc?: number, src?: string) { const e = u.conds.find((c) => c.id === id); if (e) { e.rounds = Math.max(e.rounds, rounds); return; } u.conds.push({ id, rounds, dc, src }); }
+  /** Full attack (everything in the attack list) or a single attack, depending on what the unit has done this turn. */
+  attack(u: Unit, t: Unit, opts: { single?: boolean; charge?: boolean } = {}): boolean {
+    if (!this.canAct(u) || u.std || u.full || this.incapacitated(u) || this.has(u, 'nauseated')) return false; const atks = opts.single || u.moved > 0 || opts.charge ? [u.single ?? u.atks[0]] : u.atks.filter((a) => !a.ranged === !(u.atks[0]?.ranged) || true);
+    if (!atks[0]) return false; const melee = !atks[0].ranged; const rng = melee ? Math.max(u.reach, 1) : atks[0].range || 6; if (cheb(u, t) > rng) return false; if (melee && cheb(u, t) > u.reach) return false;
+    const list = opts.single || u.moved > 0 || opts.charge ? atks : this.fullList(u, t); u.std = true; if (list.length > 1 || (!opts.single && u.moved === 0 && u.atks.length > 1)) u.full = true; u.acted = true; this.turnToward(u, t);
+    const smite = u.smiting; void smite; let n = 0; let target = t;
+    for (const a of list) { if (target.dead || target.down) { const nx = this.enemiesOf(u).filter((e) => cheb(u, e) <= (a.ranged ? a.range : u.reach)).sort((p, q) => cheb(u, p) - cheb(u, q))[0]; if (!nx) break; target = nx; } if (cheb(u, target) > (a.ranged ? (a.range || 8) : u.reach)) continue;
+      const wasUp = !target.down; const res = this.strike(u, target, a, { charge: opts.charge }); n++; if (wasUp && (target.down || target.dead) && u.char && hasFeat(u.char, 'cleave') && !u.res.cleaved) { u.res.cleaved = 1; const nx = this.enemiesOf(u).find((e) => cheb(u, e) <= u.reach && e !== target); if (nx) { this.say(`${u.name} cleaves into ${nx.name}!`, 'info'); this.strike(u, nx, a, {}); } } void res; }
+    u.res.cleaved = 0; if (u.raging) { /* rage lasts */ } this.checkOver(); return n > 0;
+  }
+  private fullList(u: Unit, t: Unit): Atk[] { const l = u.atks.filter((a) => (a.ranged ? cheb(u, t) <= (a.range || 8) : cheb(u, t) <= u.reach)); const extra = this.has(u, 'hasted') && l.length ? [{ ...l[0] }] : []; return [...extra, ...(l.length ? l : [u.single!])].filter(Boolean); }
+  private turnToward(u: Unit, t: Unit) { void u; void t; }
+  /** Move up to what's left of the unit's movement. Leaving a threatened square provokes attacks of opportunity. */
+  moveTo(u: Unit, x: number, y: number): boolean {
+    if (!this.canAct(u) || this.incapacitated(u)) return false; const left = this.moveLeft(u); if (left <= 0 || u.grabbed) return false; const reach = this.reachable(u, left); const k = key(x, y); if (!reach.has(k) || (x === u.x && y === u.y)) return false;
+    const path = this.path(u, x, y, reach); if (!path) return false; const cost = reach.get(k)!; let alive = true;
+    for (let i = 0; i < path.length && alive; i++) { const from = i === 0 ? { x: u.x, y: u.y } : path[i - 1]; alive = this.stepProvoke(u, from, path[i]); if (!alive) { if (this.over) return true; break; } u.x = path[i].x; u.y = path[i].y; }
+    u.moved += cost; if (u.moved > u.speed && !u.std) { u.std = true; } this.checkOver(); return true;
+  }
+  private stepProvoke(u: Unit, from: { x: number; y: number }, to: { x: number; y: number }): boolean {
+    if (u.stepped) return true; for (const e of this.enemiesOf(u)) { if (e.aoo <= 0 || this.incapacitated(e) || !e.atks.some((a) => !a.ranged)) continue; if (cheb(e, from) <= e.reach && !(cheb(e, to) <= e.reach && false)) { e.aoo--; const a = e.single ?? e.atks[0]; if (!a || a.ranged) continue; this.say(`${e.name} makes an attack of opportunity.`, 'info'); this.strike(e, u, a, {}); if (u.down || u.dead) return false; } } return true;
+  }
+  private path(u: Unit, x: number, y: number, reach: Map<string, number>): { x: number; y: number }[] | null {
+    // backtrack from the goal along decreasing cost
+    const out: { x: number; y: number }[] = []; let cx = x, cy = y; let guard = 40; while ((cx !== u.x || cy !== u.y) && guard--) { out.unshift({ x: cx, y: cy }); const c = reach.get(key(cx, cy)) ?? 0; let best: { x: number; y: number } | null = null; let bc = c;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; const nc = nx === u.x && ny === u.y ? 0 : reach.get(key(nx, ny)); if (nc === undefined) continue; const step = (dx && dy ? 1.5 : 1) * (this.has(u, 'entangled') ? 2 : 1); if (Math.abs(nc + step - c) < 1e-6 && nc < bc) { bc = nc; best = { x: nx, y: ny }; } }
+      if (!best) return out.length ? out : null; cx = best.x; cy = best.y; }
+    return out;
+  }
+  /** A 5-foot step: no attacks of opportunity, only if nothing else was moved this turn. */
+  fiveStep(u: Unit, x: number, y: number): boolean {
+    if (!this.canAct(u) || this.incapacitated(u) || u.moved > 0 || u.full || u.stepped || cheb(u, { x, y }) !== 1 || this.at(x, y) || this.blocked.has(key(x, y)) || x < 0 || y < 0 || x >= this.w || y >= this.h) return false; u.x = x; u.y = y; u.stepped = true; return true;
+  }
+  charge(u: Unit, t: Unit): boolean {
+    if (!this.canAct(u) || u.std || u.full || u.moved > 0 || this.incapacitated(u) || cheb(u, t) < 2 || u.grabbed) return false; const reach = this.reachable(u, u.speed * 2); let best: { x: number; y: number; c: number } | null = null;
+    for (const [k, c] of reach) { const [x, y] = k.split(',').map(Number); if (cheb({ x, y }, t) <= (u.single?.ranged ? 99 : u.reach) && cheb({ x, y }, t) >= 1 && (!best || c < best.c) && (x !== u.x || y !== u.y) && c >= 2 - 1e-9) best = { x, y, c }; }
+    if (!best) return false; const path = this.path(u, best.x, best.y, reach); if (!path) return false; for (const p of path) { u.x = p.x; u.y = p.y; } this.say(`${u.name} charges ${t.name}!`, 'info'); u.moved = u.speed * 2; u.chargedAc = 2; return this.attack(u, t, { single: true, charge: true }) || true;
+  }
+  defend(u: Unit): boolean { if (!this.canAct(u) || u.std || u.full) return false; u.std = true; u.defending = true; this.say(`${u.name} defends (+4 AC).`, 'info'); return true; }
+  // ---------- class features ----------
+  rage(u: Unit): boolean { if (!u.char || u.raging || this.incapacitated(u)) return false; const left = rageUses(u.char) - (u.char.res.rage ?? 0); if (left <= 0) return false; u.char.res.rage = (u.char.res.rage ?? 0) + 1; u.raging = 3 + Math.max(0, u.mods.con) + 3; u.temp += 2 * u.level; this.say(`${u.name} flies into a rage!`, 'info'); return true; }
+  smite(u: Unit): boolean { if (!u.char || u.smiting) return false; const left = smiteUses(u.char) - (u.char.res.smite ?? 0); if (left <= 0) return false; u.char.res.smite = (u.char.res.smite ?? 0) + 1; u.smiting = true; this.say(`${u.name} calls down a smite on evil!`, 'info'); return true; }
+  layOnHands(u: Unit, t: Unit): boolean { if (!u.char || u.std || t.dead) return false; const left = layOnHandsPool(u.char) - (u.char.res.loh ?? 0); const need = t.hpMax - t.hp; const amt = Math.min(left, Math.max(1, Math.min(need + (t.hp < 0 ? -t.hp : 0), left))); if (left <= 0 || amt <= 0 || cheb(u, t) > 1) return false; u.char.res.loh = (u.char.res.loh ?? 0) + amt; u.std = true; this.heal(t, amt); this.say(`${u.name} lays on hands: ${t.name} regains ${amt}.`, 'heal'); return true; }
+  inspireCourage(u: Unit): boolean {
+    if (!u.char || u.char.classId !== 'bard' || u.std) return false; const left = musicUses(u.char) - (u.char.res.music ?? 0); if (left <= 0) return false; u.char.res.music = (u.char.res.music ?? 0) + 1; u.std = true; const b = u.level >= 20 ? 4 : u.level >= 14 ? 3 : u.level >= 8 ? 2 : 1;
+    for (const a of this.alliesOf(u).filter((x) => !x.down)) { this.setEffect(a, 'atk', b, 8, 'Inspire courage'); this.setEffect(a, 'dmg', b, 8, 'Inspire courage'); } this.say(`${u.name} inspires courage (+${b} to attack and damage).`, 'spell'); return true;
+  }
+  turnUndead(u: Unit): boolean {
+    if (!u.char || u.std) return false; const left = turnUses(u.char) - (u.char.res.turn ?? 0); if (left <= 0) return false; const und = this.enemiesOf(u).filter((e) => e.mon?.type === 'Undead' && cheb(u, e) <= 6); if (!und.length) return false; u.char.res.turn = (u.char.res.turn ?? 0) + 1; u.std = true;
+    const lvl = u.level + d20(this.rng) - 10 + u.mods.cha; const dice = this.rng.int(2, 12) + u.level + u.mods.cha;
+    this.say(`${u.name} presents a holy symbol! (turning check ${lvl})`, 'spell'); let hd = dice; for (const e of und.sort((a, b) => a.hd - b.hd)) { if (e.hd > Math.max(1, lvl) || e.hd > hd) continue; hd -= e.hd; if (e.hd * 2 <= u.level) { this.damageRaw(e, e.hp + 1, u); this.say(`${e.name} is destroyed!`, 'hit'); } else { this.addCond(e, 'frightened', 10); this.say(`${e.name} flees in terror.`, 'info'); } }
+    this.checkOver(); return true;
+  }
+  setEffect(u: Unit, stat: string, amount: number, rounds: number, source: string) { u.effects = u.effects.filter((e) => !(e.stat === stat && e.source === source)); u.effects.push({ stat, amount, rounds, source }); }
+  // ---------- spells ----------
+  spellDc(u: Unit, sp: SpellDef) { const d = u.char ? derive(u.char, this.content, this.day) : null; return d ? d.dc(sp.levels[u.char!.classId]) : 10 + sp.levels.wizard; }
+  rangeFor(u: Unit, sp: SpellDef, r: Range) { const cl = u.char ? casterLevel(u.char, this.content) : u.level; void sp; return RANGE_SQ(r, cl); }
+  spellTargetKind(sp: SpellDef): 'self' | 'ally' | 'allies' | 'enemy' | 'point' | 'area' {
+    const e = SPELLBOOK[sp.id]; if (!e) return 'self';
+    switch (e.k) { case 'buff': return e.who === 'self' ? 'self' : e.who === 'allies' ? 'allies' : 'ally'; case 'heal': return e.mass ? 'allies' : 'ally'; case 'util': return 'self';
+      case 'dmg': return e.area && e.area !== 'line' ? (e.rng === 'self' ? 'area' : 'point') : e.area === 'line' ? 'point' : 'enemy'; case 'cond': return e.area ? 'point' : e.allies ? 'ally' : 'enemy'; case 'debuff': return e.area ? 'point' : 'enemy'; case 'kill': return 'enemy'; }
+  }
+  private areaTargets(u: Unit, e: Eff, spId: string, center: { x: number; y: number }): Unit[] {
+    const area = (e as any).area; const live = this.units.filter((x) => !x.dead && !x.down && !x.fled);
+    if (area === 'cone') { const len = CONE_LEN[spId] ?? 4; const dx = Math.sign(center.x - u.x), dy = Math.sign(center.y - u.y); return live.filter((x) => { if (x === u) return false; const rx = x.x - u.x, ry = x.y - u.y; const along = rx * dx + ry * dy || Math.max(Math.abs(rx), Math.abs(ry)); const cd = Math.max(Math.abs(rx), Math.abs(ry)); if (cd > len || cd < 1) return false; const dot = rx * (center.x - u.x) + ry * (center.y - u.y); const n = Math.hypot(rx, ry) * Math.hypot(center.x - u.x, center.y - u.y); void along; return n === 0 ? false : dot / n >= 0.7; }); }
+    if (area === 'line') { const sx = Math.sign(center.x - u.x) || 0; const dxr = center.x - u.x, dyr = center.y - u.y; const n = Math.max(Math.abs(dxr), Math.abs(dyr)) || 1; const pts = new Set<string>(); for (let i = 1; i <= 30; i++) { const px = Math.round(u.x + (dxr / n) * i), py = Math.round(u.y + (dyr / n) * i); if (px < 0 || py < 0 || px >= this.w || py >= this.h) break; pts.add(key(px, py)); } void sx; return live.filter((x) => pts.has(key(x.x, x.y))); }
+    const r = typeof area === 'number' ? area : 1; return live.filter((x) => cheb(x, center) <= r);
+  }
+  /** Cast a spell. `target` is the unit or square chosen. Returns true if the action was used. */
+  cast(u: Unit, sp: SpellDef, target?: Unit | { x: number; y: number }): boolean {
+    const c = u.char; const e = SPELLBOOK[sp.id]; if (!c || !e || u.std || this.incapacitated(u) || this.has(u, 'nauseated') || this.over) return false; if (!castable(c, this.content).some((o) => o.sp.id === sp.id && o.left > 0)) return false;
+    const lvl = sp.levels[c.classId]; const cl = Math.max(1, casterLevel(c, this.content)); const kind = this.spellTargetKind(sp); const range = e.k === 'util' ? 0 : this.rangeFor(u, sp, (e as any).rng ?? 'self');
+    let center = target ?? { x: u.x, y: u.y }; if (kind === 'self' || kind === 'allies') center = { x: u.x, y: u.y };
+    if (kind !== 'self' && kind !== 'allies' && kind !== 'area' && cheb(u, center) > Math.max(range, 1)) return false;
+    if (kind === 'area') { /* cone from caster toward target */ }
+    // defensive casting and armor failure
+    u.std = true; u.acted = true; const dev = derive(c, this.content, this.day);
+    if (this.enemiesOf(u).some((en) => cheb(en, u) <= 1) && e.k !== 'util') { const conc = d20(this.rng) + skillBonus(c, 'concentration', this.content, this.day) + (hasFeat(c, 'combat_casting') ? 4 : 0); if (conc < 15 + lvl) { spendCast(c, this.content, sp.id); this.say(`${u.name} loses ${sp.name} (concentration ${conc} vs ${15 + lvl}).`, 'miss', u.id); return true; } }
+    if (dev.spellFail && this.rng.int(1, 100) <= dev.spellFail) { spendCast(c, this.content, sp.id); this.say(`${u.name}'s ${sp.name} fizzles in armor.`, 'miss', u.id); return true; }
+    spendCast(c, this.content, sp.id); const dc = dev.dc(lvl); const spen = hasFeat(c, 'spell_penetration') ? 2 : 0; this.say(`${u.name} casts ${sp.name}.`, 'spell', u.id);
+    const resisted = (t: Unit) => { if (t.sr > 0 && t.side !== u.side && d20(this.rng) + cl + spen < t.sr) { this.say(`${t.name} resists ${sp.name} (SR ${t.sr}).`, 'miss', u.id, t.id); return true; } return false; };
+    const immuneTo = (t: Unit, cond: CondId) => { const im = COND_IMMUNITY[cond]; return !!im && t.immune.includes(im); };
+    switch (e.k) {
+      case 'dmg': {
+        const dice = parseDice(e.dice(cl)); const unitsHit = e.area ? this.areaTargets(u, e, sp.id, center) : [this.unitAt(center)].filter(Boolean) as Unit[]; if (!unitsHit.length && e.area) { this.say('Nothing is caught in the area.', 'info'); break; }
+        for (const t of unitsHit) {
+          if (resisted(t)) continue; const reps = e.bolts ? e.bolts(cl) : e.rays ? e.rays(cl) : 1;
+          for (let i = 0; i < reps; i++) {
+            if (t.dead || t.down && t.side === 'foe') break; if (e.atk) { const touch = e.atk === 'melee' || e.atk === 'ranged'; const r = d20(this.rng); const bonus = (e.atk === 'melee' ? derive(c, this.content, this.day).bab + dev.mods.str : derive(c, this.content, this.day).bab + dev.mods.dex) + this.eff(u, 'atk'); const ac = this.acOf(t, { melee: e.atk === 'melee', touch }); if (!(r === 20 || (r !== 1 && r + bonus >= ac))) { this.say(`${sp.name} misses ${t.name} (${r + bonus} vs touch AC ${ac}).`, 'miss', u.id, t.id); continue; } }
+            let n = rollDice(dice, this.rng); if (e.vsUndeadX2 && t.mon?.type === 'Undead') n *= 2; let halved = false;
+            if (e.save) { if (this.save(t, e.save, dc)) { if (e.half) { n = Math.floor(n / 2); halved = true; } else if (e.k === 'dmg' && !e.half) { n = e.save === 'will' || e.save === 'fort' ? 0 : n; } } }
+            if (e.type === 'negative' && t.mon?.type === 'Undead') { this.heal(t, n); this.say(`${t.name} is healed by negative energy (${n}).`, 'heal'); continue; }
+            const dmg = ELEMENTS.includes(e.type) ? this.energy(t, e.type, n) : t.immune.includes(e.type) ? 0 : n; if ((e.type === 'fire' || e.type === 'acid') && dmg) t.noRegen = true;
+            this.damageRaw(t, dmg, u); this.say(`${sp.name} hits ${t.name} for ${dmg}${halved ? ' (save halves)' : ''}.`, 'hit', u.id, t.id);
+            if (e.vampiric && dmg > 0) this.heal(u, dmg); if (e.cond && !t.dead && !t.down && !immuneTo(t, e.cond.cond) && !(e.cond.save && this.save(t, e.cond.save, dc))) { this.addCond(t, e.cond.cond, e.cond.rounds, dc); this.say(`${t.name} is ${e.cond.cond}.`, 'info'); }
+          }
+        }
+        break;
       }
-      const atkSp = sps.filter((s) => s.effect.kind === 'bolt' || s.effect.kind === 'area').sort((a, b) => b.weave - a.weave)[0];
-      if (atkSp) { const tg = foes.sort((a, b) => this.dist(u, a) - this.dist(u, b))[0]; if (this.dist(u, tg) <= 8 && this.cast(u, atkSp, tg)) return; }
+      case 'heal': {
+        const targets = e.mass ? this.alliesOf(u).filter((x) => !x.dead) : [this.unitAt(center) ?? u]; for (const t of targets) {
+          const n = rollDice(parseDice(e.dice(cl)), this.rng); if (t.side !== u.side && t.mon?.type === 'Undead') { const dmg = this.save(t, 'will', dc) ? Math.floor(n / 2) : n; this.damageRaw(t, dmg, u); this.say(`${sp.name} sears ${t.name} for ${dmg}.`, 'hit', u.id, t.id); continue; }
+          if (t.mon?.type === 'Undead' || t.mon?.type === 'Construct') { this.damageRaw(t, n, u); continue; } const got = this.heal(t, n); this.say(`${sp.name} heals ${t.name} for ${got}.`, 'heal', u.id, t.id);
+        } break;
+      }
+      case 'buff': {
+        const targets = e.who === 'self' ? [u] : e.who === 'allies' ? this.alliesOf(u).filter((x) => !x.down) : [this.unitAt(center) ?? u]; const rounds = Math.min(40, e.rounds(cl));
+        for (const t of targets) { const apply = (stat: string, amount: number) => { if (stat === 'temphp') { t.temp = Math.max(t.temp, amount); return; } if (stat === 'dr') { t.dr = { amount, bypass: 'magic' }; return; } this.setEffect(t, stat, amount, rounds, sp.name); }; apply(e.stat, e.amount(cl)); for (const a of e.also ?? []) apply(a.stat, a.amount(cl));
+          if (sp.id === 'haste') this.addCond(t, 'hasted', rounds); if (sp.id === 'speed') void 0; if (e.stat === 'speed') t.speed += Math.floor(e.amount(cl) / 5); if (e.also?.some((x) => x.stat === 'speed')) t.speed += 6;
+          this.say(`${t.name} is affected by ${sp.name}.`, 'spell', u.id, t.id); }
+        break;
+      }
+      case 'debuff': {
+        const tg = e.area ? this.areaTargets(u, e, sp.id, center).filter((x) => x.side !== u.side) : [this.unitAt(center)].filter(Boolean) as Unit[]; for (const t of tg) { if (resisted(t)) continue; if (e.save && this.save(t, e.save, dc)) { this.say(`${t.name} resists ${sp.name}.`, 'miss', u.id, t.id); continue; }
+          if (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(e.stat)) { const am = e.amount(cl); if (e.stat === 'str') { for (const a of t.atks) { a.bonus += Math.floor(am / 2); a.dmgMod += Math.floor(am / 2); } } else if (e.stat === 'dex') { t.ac += Math.floor(am / 2); } else this.setEffect(t, 'atk', Math.floor(am / 4), 10, sp.name); } else this.setEffect(t, e.stat, e.amount(cl), Math.min(30, e.rounds(cl)), sp.name);
+          this.say(`${t.name} is weakened by ${sp.name}.`, 'spell', u.id, t.id); } break;
+      }
+      case 'cond': {
+        const tg = e.area ? this.areaTargets(u, e, sp.id, center).filter((x) => x.side !== u.side || e.allies) : [this.unitAt(center)].filter(Boolean) as Unit[]; let hdLeft = e.hd ? e.hd(cl) * (e.cond === 'sleep' ? 1 : 1) : 99; const sorted = e.cond === 'sleep' ? [...tg].sort((a, b) => a.hd - b.hd) : tg;
+        for (const t of sorted) { if (resisted(t)) continue; if (immuneTo(t, e.cond)) { this.say(`${t.name} is immune to ${sp.name}.`, 'miss', u.id, t.id); continue; } if (e.hd && e.cond === 'sleep') { if (t.hd > hdLeft && !(hdLeft >= 4 && t.hd <= 4)) continue; } else if (e.hd && t.hd > (e.hd(cl) ?? 99) && e.hd(cl) < 99) { this.say(`${t.name} is too powerful for ${sp.name}.`, 'miss', u.id, t.id); continue; }
+          if (e.save && this.save(t, e.save, dc)) { this.say(`${t.name} resists ${sp.name}.`, 'miss', u.id, t.id); continue; }
+          this.addCond(t, e.cond, Math.min(30, e.rounds(cl)), dc, sp.id); if (e.cond === 'sleep' || e.cond === 'held') hdLeft -= t.hd; this.say(`${t.name} is ${e.cond}.`, 'spell', u.id, t.id); }
+        break;
+      }
+      case 'kill': { const t = this.unitAt(center); if (!t) break; if (resisted(t)) break; if (t.hd > (e.hdMax ?? 999)) break; if (t.immune.includes('death') || t.mon?.type === 'Undead' || t.mon?.type === 'Construct') { this.say(`${t.name} is unaffected.`, 'miss', u.id, t.id); break; }
+        if (this.save(t, e.save, dc)) { const n = rollDice(parseDice(e.dice(cl)), this.rng); this.damageRaw(t, Math.max(0, n), u); this.say(`${t.name} resists the worst of ${sp.name} (${n}).`, 'hit', u.id, t.id); } else { this.damageRaw(t, t.hp + 20, u); this.say(`${sp.name} slays ${t.name}!`, 'dead', u.id, t.id); } break; }
+      case 'util': this.say(`${sp.name} shimmers (no effect in battle).`, 'info'); break;
     }
-    // pick target: nearest, prefer weakest
-    foes.sort((a, b) => this.dist(u, a) - this.dist(u, b) || a.hp - b.hp);
-    let t = foes[0]; const weak = foes.filter((f) => this.dist(u, f) <= this.dist(u, t) + 1).sort((a, b) => a.hp - b.hp)[0]; if (weak) t = weak;
-    if (u.atk.rangeTiles > 1 && this.dist(u, t) < 3 && u.moved === 0) { /* kite: step away if possible */
-      const r = this.reachable(u, 2); let best = '', bd = this.dist(u, t); for (const k of r.keys()) { const [x, y] = k.split(',').map(Number); const dd = this.dist({ x, y }, t); if (dd > bd) { bd = dd; best = k; } }
-      if (best) { const [x, y] = best.split(',').map(Number); this.moveTo(u, x, y); }
-    }
-    if (!this.canAttack(u, t)) this.stepToward(u, t);
-    if (this.canAttack(u, t)) { this.attack(u, t); return; }
-    const t2 = foes.find((f) => this.canAttack(u, f)); if (t2) this.attack(u, t2);
+    this.checkOver(); return true;
   }
-  /** After a player-controlled unit finishes (or in auto mode), advance to the next unit, running AI for foes until a player unit is up. */
-  advance(auto = false) {
-    let guard = 200;
-    while (!this.over && guard-- > 0) {
-      const u = this.current; if (!u) break;
-      if (u.side === 'foe' || auto) { this.aiTurn(u); this.endTurn(); continue; }
-      this.startTurn(u); if (this.over) break;
-      if (u.dead || u.dying > 0) { this.endTurn(); continue; }
-      if (this.has(u, 'stunned')) { this.say(`${u.name} is stunned and loses the turn.`, 'info'); this.endTurn(); continue; }
-      return; // waiting on the player
-    }
+  unitAt(p: Unit | { x: number; y: number } | undefined): Unit | undefined { if (!p) return undefined; if ('side' in p) return p; return this.units.find((x) => x.x === p.x && x.y === p.y && !x.dead && (!x.down || x.side === 'party')); }
+  // ---------- items ----------
+  useItem(u: Unit, it: Item, t: Unit): boolean {
+    if (u.std || !this.party.inventory.includes(it) || this.incapacitated(u)) return false; const kind = usableConsumable(it); if (!kind) return false;
+    if (kind === 'heal') { if (cheb(u, t) > 1 || t.dead) return false; const n = rollDice(parseDice(it.magic?.heal ?? '1d8'), this.rng); u.std = true; this.heal(t, n); this.say(`${u.name} gives ${t.name} ${it.name}: +${n} HP.`, 'heal', u.id, t.id); this.consume(it); return true; }
+    if (kind === 'antitoxin') { if (cheb(u, t) > 1) return false; u.std = true; t.conds = t.conds.filter((c) => c.id !== 'poisoned'); this.setEffect(t, 'fort', 5, 600, 'Antitoxin'); this.say(`${t.name} takes antitoxin.`, 'heal'); this.consume(it); return true; }
+    if (kind === 'thrown') { if (t.side === u.side || cheb(u, t) > 6) return false; const th = THROWN[it.baseId]; u.std = true; const a: Atk = { name: it.name, bonus: derive(u.char!, this.content, this.day).bab + u.mods.dex, dice: th.dice, dmgMod: 0, critRange: 21, critMult: 2, reach: 1, ranged: true, range: 6, touch: true, extra: '', dtype: 'M', enchant: 0 };
+      const r = d20(this.rng); const ac = this.acOf(t, { melee: false, touch: true }); if (r === 1 || (r !== 20 && r + a.bonus < ac)) { this.say(`${u.name}'s ${it.name} misses ${t.name}.`, 'miss', u.id, t.id); this.consume(it); return true; }
+      if (it.baseId === 'tanglefoot_bag') { this.addCond(t, 'entangled', 6, 15); this.say(`${t.name} is stuck in tanglefoot glue!`, 'hit', u.id, t.id); this.consume(it); return true; }
+      for (const x of this.units.filter((q) => !q.dead && !q.down && cheb(q, t) <= (th.splash > 0 ? 1 : 0))) { if (th.undeadOnly && x.mon?.type !== 'Undead' && !/evil/i.test(x.mon?.alignment ?? '')) continue; const n = (x === t ? rollDice(parseDice(th.dice), this.rng) : Math.max(1, Math.floor(th.splash))); const dmg = this.energy(x, th.type, n); this.damageRaw(x, dmg, u); if (th.type === 'fire' || th.type === 'acid') x.noRegen = true; this.say(`${it.name} burns ${x.name} for ${dmg}.`, 'hit', u.id, x.id); } this.consume(it); this.checkOver(); return true; }
+    return false;
   }
-  /** Reward summary after victory. */
-  rewards() {
-    const foes = this.units.filter((u) => u.side === 'foe' && u.mon);
-    const xp = foes.reduce((s, f) => s + f.level * 18 + 5, 0);
-    const tv = Math.max(0, ...foes.map((f) => f.mon!.treasure));
-    return { xp, tv, foes: foes.map((f) => f.mon!) };
+  private consume(it: Item) { it.qty = itemQty(it) - 1; if ((it.qty ?? 0) <= 0) this.party.inventory = this.party.inventory.filter((i) => i !== it); }
+  /** Draw another weapon. Costs the move action (or the standard action if you already moved or are engaged). */
+  switchWeapon(u: Unit, it: Item): string | null {
+    const c = u.char; if (!c) return 'Only heroes can switch weapons.'; if (!this.party.inventory.includes(it) || it.kind !== 'weapon') return 'Not available.'; const quick = hasFeat(c, 'quick_draw');
+    if (!quick) { if (u.full || u.std && u.moved >= u.speed) return 'No action left to draw a weapon.'; if (u.moved === 0 && !u.std) u.moved = u.speed; else if (!u.std) u.std = true; else return 'No action left to draw a weapon.'; }
+    const old = c.equip.main; c.equip.main = it; this.party.inventory = this.party.inventory.filter((i) => i !== it); if (old) this.party.inventory.push(old);
+    if (this.content.weapons[it.baseId].hands !== 'light' && this.content.weapons[it.baseId].hands !== 'onehanded' && c.equip.off) { this.party.inventory.push(c.equip.off); delete c.equip.off; }
+    const at = charAttacks(c, this.content, this.day); u.atks = at.atks; u.single = at.single; u.powerAttack = hasFeat(c, 'power_attack') ? Math.min(u.bab, c.style === 'ranged' ? 0 : Math.max(1, Math.floor(c.level / 3) + 1)) : 0; this.say(`${u.name} draws ${it.name}.`, 'info'); return null;
   }
-  /** Sync battle state back to party after the fight. */
+  flee(u: Unit): boolean {
+    if (u.std || this.over) return false; u.std = true; const slowest = Math.max(...this.enemiesOf(u).map((e) => e.speed), 6); const chance = Math.max(0.1, Math.min(0.9, 0.5 + (u.speed - slowest) * 0.08 + this.fleeBonus / 100));
+    if (this.rng.next() < chance) { this.fled = true; this.over = 'foe'; this.say('The party escapes!', 'info'); return true; } this.say(`${u.name} fails to get away.`, 'info'); return true;
+  }
+  // ---------- results ----------
+  rewards(): { foes: Monster[]; xp: number } { const levels = this.party.members.map((m) => m.level); return { foes: this.foes, xp: this.over === 'party' ? xpTotal(this.foes, levels) : 0 }; }
+  /** Write results back: survivors who were dying are stabilized with 1 hp, the fallen are marked dead. */
   finish() {
-    for (const u of this.units) if (u.char) {
-      if (u.dead) { u.char.alive = false; u.char.hp = 0; }
-      else { u.char.hp = u.dying > 0 ? 1 : Math.max(1, Math.min(u.hp, u.hpMax)); u.char.mp = u.mp; if (u.effects.some((e) => e.stat === 'hp')) u.char.hp = Math.min(u.char.hp, derive(u.char, this.content).hpMax); }
-    }
+    for (const u of this.units) { if (!u.char) continue; const c = u.char; c.hp = u.hp; if (u.hp <= -10) { c.alive = false; c.hp = -10; } else if (u.hp < 0) { c.hp = 1; } c.res.negLevels = 0; }
+    void restSpells; void classOf; void hasFeatFor; void mainWeaponId;
   }
 }
+export { cheb };

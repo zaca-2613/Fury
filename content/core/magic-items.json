@@ -457,5 +457,64 @@
   "heal": "3d8+5",
   "price": 750,
   "tier": "medium"
+ },
+ {
+  "id": "eyes_of_the_eagle",
+  "name": "Eyes of the eagle",
+  "kind": "skill",
+  "slot": "helm",
+  "price": 2500,
+  "tier": "minor",
+  "skill": "spot",
+  "bonus": 5
+ },
+ {
+  "id": "cloak_of_elvenkind",
+  "name": "Cloak of elvenkind",
+  "kind": "skill",
+  "slot": "cloak",
+  "price": 2500,
+  "tier": "minor",
+  "skill": "hide",
+  "bonus": 5
+ },
+ {
+  "id": "boots_of_elvenkind",
+  "name": "Boots of elvenkind",
+  "kind": "skill",
+  "slot": "boots",
+  "price": 2500,
+  "tier": "minor",
+  "skill": "move_silently",
+  "bonus": 5
+ },
+ {
+  "id": "boots_of_striding_and_springing",
+  "name": "Boots of striding and springing",
+  "kind": "speed",
+  "slot": "boots",
+  "price": 5500,
+  "tier": "medium",
+  "bonus": 10
+ },
+ {
+  "id": "gloves_of_swimming_and_climbing",
+  "name": "Gloves of swimming and climbing",
+  "kind": "skill",
+  "slot": "gloves",
+  "price": 6250,
+  "tier": "medium",
+  "skill": "climb",
+  "bonus": 5
+ },
+ {
+  "id": "goggles_of_minute_seeing",
+  "name": "Goggles of minute seeing",
+  "kind": "skill",
+  "slot": "helm",
+  "price": 2500,
+  "tier": "minor",
+  "skill": "search",
+  "bonus": 5
  }
 ]

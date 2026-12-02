@@ -1,18 +1,19 @@
 import { live, Rng } from '../core/rng';
 export const d = (sides: number, rng: Rng = live.rng) => rng.int(1, sides);
 export const nd = (n: number, sides: number, rng: Rng = live.rng) => { let t = 0; for (let i = 0; i < n; i++) t += d(sides, rng); return t; };
-export interface OERoll { total: number; unmodified: number }
-/** Open-Ended d100: 96-100 rolls again and adds, 01-05 rolls again and subtracts. */
-export function openEnded(rng: Rng = live.rng): OERoll {
-  const first = d(100, rng);
-  let total = first;
-  if (first >= 96) { let r = d(100, rng); total += r; while (r >= 96) { r = d(100, rng); total += r; } }
-  else if (first <= 5) { let r = d(100, rng); total -= r; while (r >= 96) { r = d(100, rng); total -= r; } }
-  return { total, unmodified: first };
+export const d20 = (rng: Rng = live.rng) => rng.int(1, 20);
+export const mod = (score: number) => Math.floor((score - 10) / 2);
+export const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+export interface Dice { n: number; sides: number; bonus: number }
+/** Parse "2d6+3", "1d8", "5" into parts. */
+export function parseDice(s: string | null | undefined): Dice {
+  const m = String(s ?? '').replace(/\s+/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/);
+  if (m) return { n: +m[1], sides: +m[2], bonus: m[3] ? +m[3] : 0 };
+  const f = String(s ?? '').match(/^-?\d+$/); return { n: 0, sides: 0, bonus: f ? +s! : 0 };
 }
-export type Outcome = 'critfail' | 'fail' | 'partial' | 'success' | 'outstanding';
-/** Action Resolution Table (SRD): <=4 critical failure, 5-74 failure, 75-99 partial, 100-174 success, 175+ outstanding */
-export function resolution(total: number): Outcome {
-  return total <= 4 ? 'critfail' : total <= 74 ? 'fail' : total <= 99 ? 'partial' : total <= 174 ? 'success' : 'outstanding';
-}
-export const DIFFICULTY = { standard: 0, challenging: -10, hard: -20, veryhard: -30, extreme: -40, heroic: -50, insane: -70 } as const;
+export const rollDice = (x: Dice, rng: Rng = live.rng) => nd(x.n, x.sides, rng) + x.bonus;
+export const roll = (s: string | null | undefined, rng: Rng = live.rng) => rollDice(parseDice(s), rng);
+export const avgDice = (x: Dice) => x.n * (x.sides + 1) / 2 + x.bonus;
+export const fmtDice = (x: Dice) => (x.n ? `${x.n}d${x.sides}` : '') + (x.bonus ? (x.n && x.bonus > 0 ? '+' : '') + x.bonus : x.n ? '' : '0');
+/** Size steps for weapon damage (SRD: damage dice change with size). Returns the dice string for a small/medium weapon. */
+export const critMultiplied = (x: Dice, mult: number, rng: Rng = live.rng) => { let t = 0; for (let i = 0; i < mult; i++) t += rollDice(x, rng); return t; };

@@ -1,134 +1,254 @@
 [
  {
-  "id": "armor",
-  "name": "Armor",
-  "category": "armor",
-  "stat": null
+  "id": "appraise",
+  "name": "Appraise",
+  "ability": "int",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "blunt",
-  "name": "Blunt",
-  "category": "combat",
-  "stat": "brn"
+  "id": "balance",
+  "name": "Balance",
+  "ability": "dex",
+  "trainedOnly": false,
+  "acp": true
  },
  {
-  "id": "blades",
-  "name": "Blades",
-  "category": "combat",
-  "stat": "brn"
+  "id": "bluff",
+  "name": "Bluff",
+  "ability": "cha",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "ranged",
-  "name": "Ranged",
-  "category": "combat",
-  "stat": "swi"
+  "id": "climb",
+  "name": "Climb",
+  "ability": "str",
+  "trainedOnly": false,
+  "acp": true
  },
  {
-  "id": "polearms",
-  "name": "Polearms",
-  "category": "combat",
-  "stat": "brn"
+  "id": "concentration",
+  "name": "Concentration",
+  "ability": "con",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "brawl",
-  "name": "Brawl",
-  "category": "combat",
-  "stat": "brn"
+  "id": "craft",
+  "name": "Craft",
+  "ability": "int",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "athletics",
-  "name": "Athletics",
-  "category": "adventuring",
-  "stat": "brn"
+  "id": "decipher_script",
+  "name": "Decipher Script",
+  "ability": "int",
+  "trainedOnly": true,
+  "acp": false
+ },
+ {
+  "id": "diplomacy",
+  "name": "Diplomacy",
+  "ability": "cha",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "disable_device",
+  "name": "Disable Device",
+  "ability": "int",
+  "trainedOnly": true,
+  "acp": false
+ },
+ {
+  "id": "disguise",
+  "name": "Disguise",
+  "ability": "cha",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "escape_artist",
+  "name": "Escape Artist",
+  "ability": "dex",
+  "trainedOnly": false,
+  "acp": true
+ },
+ {
+  "id": "forgery",
+  "name": "Forgery",
+  "ability": "int",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "gather_information",
+  "name": "Gather Information",
+  "ability": "cha",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "handle_animal",
+  "name": "Handle Animal",
+  "ability": "cha",
+  "trainedOnly": true,
+  "acp": false
+ },
+ {
+  "id": "heal",
+  "name": "Heal",
+  "ability": "wis",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "hide",
+  "name": "Hide",
+  "ability": "dex",
+  "trainedOnly": false,
+  "acp": true
+ },
+ {
+  "id": "intimidate",
+  "name": "Intimidate",
+  "ability": "cha",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "jump",
+  "name": "Jump",
+  "ability": "str",
+  "trainedOnly": false,
+  "acp": true
+ },
+ {
+  "id": "knowledge",
+  "name": "Knowledge",
+  "ability": "int",
+  "trainedOnly": true,
+  "acp": false
+ },
+ {
+  "id": "listen",
+  "name": "Listen",
+  "ability": "wis",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "move_silently",
+  "name": "Move Silently",
+  "ability": "dex",
+  "trainedOnly": false,
+  "acp": true
+ },
+ {
+  "id": "open_lock",
+  "name": "Open Lock",
+  "ability": "dex",
+  "trainedOnly": true,
+  "acp": false
+ },
+ {
+  "id": "perform",
+  "name": "Perform",
+  "ability": "cha",
+  "trainedOnly": false,
+  "acp": false
+ },
+ {
+  "id": "profession",
+  "name": "Profession",
+  "ability": "wis",
+  "trainedOnly": true,
+  "acp": false
  },
  {
   "id": "ride",
   "name": "Ride",
-  "category": "adventuring",
-  "stat": "swi"
+  "ability": "dex",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "hunting",
-  "name": "Hunting",
-  "category": "adventuring",
-  "stat": "wit"
+  "id": "search",
+  "name": "Search",
+  "ability": "int",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "nature",
-  "name": "Nature",
-  "category": "adventuring",
-  "stat": "wsd"
+  "id": "sense_motive",
+  "name": "Sense Motive",
+  "ability": "wis",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "wandering",
-  "name": "Wandering",
-  "category": "adventuring",
-  "stat": "wsd"
+  "id": "sleight_of_hand",
+  "name": "Sleight of Hand",
+  "ability": "dex",
+  "trainedOnly": true,
+  "acp": true
  },
  {
-  "id": "acrobatics",
-  "name": "Acrobatics",
-  "category": "roguery",
-  "stat": "swi"
+  "id": "speak_language",
+  "name": "Speak Language",
+  "ability": "int",
+  "trainedOnly": true,
+  "acp": false
  },
  {
-  "id": "stealth",
-  "name": "Stealth",
-  "category": "roguery",
-  "stat": "swi"
+  "id": "spellcraft",
+  "name": "Spellcraft",
+  "ability": "int",
+  "trainedOnly": true,
+  "acp": false
  },
  {
-  "id": "lockstraps",
-  "name": "Locks & Traps",
-  "category": "roguery",
-  "stat": "wit"
+  "id": "spot",
+  "name": "Spot",
+  "ability": "wis",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "perception",
-  "name": "Perception",
-  "category": "roguery",
-  "stat": "wsd"
+  "id": "survival",
+  "name": "Survival",
+  "ability": "wis",
+  "trainedOnly": false,
+  "acp": false
  },
  {
-  "id": "deceive",
-  "name": "Deceive",
-  "category": "roguery",
-  "stat": "wit"
+  "id": "swim",
+  "name": "Swim",
+  "ability": "str",
+  "trainedOnly": false,
+  "acp": true
  },
  {
-  "id": "arcana",
-  "name": "Arcana",
-  "category": "lore",
-  "stat": "wit"
+  "id": "tumble",
+  "name": "Tumble",
+  "ability": "dex",
+  "trainedOnly": true,
+  "acp": true
  },
  {
-  "id": "charisma",
-  "name": "Charisma",
-  "category": "lore",
-  "stat": "bea"
+  "id": "use_magic_device",
+  "name": "Use Magic Device",
+  "ability": "cha",
+  "trainedOnly": true,
+  "acp": false
  },
  {
-  "id": "cultures",
-  "name": "Cultures",
-  "category": "lore",
-  "stat": "wit"
- },
- {
-  "id": "healer",
-  "name": "Healer",
-  "category": "lore",
-  "stat": "wsd"
- },
- {
-  "id": "songstales",
-  "name": "Songs & Tales",
-  "category": "lore",
-  "stat": "bea"
- },
- {
-  "id": "body",
-  "name": "Body",
-  "category": "body",
-  "stat": "for"
+  "id": "use_rope",
+  "name": "Use Rope",
+  "ability": "dex",
+  "trainedOnly": false,
+  "acp": false
  }
 ]

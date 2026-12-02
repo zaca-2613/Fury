@@ -1,21 +1,31 @@
 import type { Monster } from '../content/types';
 
-/** Challenge rating model (authored). A creature's or hero's power doubles every two levels, so a group's total power is a plain sum.
- *  ratio = foe power / party power. ratio 1 is roughly an even fight; the CR shown is the party's average level shifted by 2*log2(ratio). */
+/** Challenge model. The SRD says each +2 in CR doubles a creature's power, so a group's power is a plain sum of 2^(CR/2).
+ *  Fractional CRs (below 1) scale linearly into CR 1 so that a single creature's encounter level equals its CR. */
+const SQRT2 = Math.SQRT2;
+export const crPower = (cr: number) => (cr >= 1 ? Math.pow(2, cr / 2) : SQRT2 * Math.max(0.05, cr));
 export const levelPower = (level: number) => Math.pow(2, level / 2);
-export const monsterPower = (m: Pick<Monster, 'level' | 'heroic' | 'epic' | 'powerMult'>) => levelPower(m.level) * (m.epic ? 1.2 : m.heroic ? 1.1 : 1) * (m.powerMult ?? 1);
-/** Calibrated so an "Even" encounter is a fight the party wins most of the time with sensible play (heroes have gear and tactics; foes act on instinct). */
-export const PARTY_FACTOR = 0.7;
+export const monsterPower = (m: Pick<Monster, 'cr' | 'powerMult'>) => crPower(m.cr) * (m.powerMult ?? 1);
+/** Encounter level of a total power (the inverse of crPower for a single creature). */
+export const elOf = (power: number) => (power >= SQRT2 ? 2 * Math.log2(power) : Math.max(0, power / SQRT2));
+export const encounterLevel = (foes: Pick<Monster, 'cr' | 'powerMult'>[]) => elOf(foes.reduce((s, m) => s + monsterPower(m), 0));
+/** The SRD's standard encounter is EL = party level for four characters, so one hero is worth a quarter of a creature of their level.
+ *  Calibrated by simulation (tools/balance.ts) so that an "even" encounter is one the party wins most of the time with sensible play. */
+export const PARTY_FACTOR = 0.3;
 export const partyPower = (levels: number[]) => PARTY_FACTOR * levels.reduce((s, l) => s + levelPower(l), 0);
 export type ThreatLabel = 'Trivial' | 'Easy' | 'Even' | 'Hard' | 'Deadly' | 'Overwhelming';
-export interface Challenge { ratio: number; label: ThreatLabel; cr: number; avgLevel: number }
+export interface Challenge { ratio: number; label: ThreatLabel; cr: number; el: number; avgLevel: number }
 export const labelFor = (r: number): ThreatLabel => (r < 0.3 ? 'Trivial' : r < 0.6 ? 'Easy' : r < 1.25 ? 'Even' : r < 2 ? 'Hard' : r < 3.2 ? 'Deadly' : 'Overwhelming');
-export function challenge(foes: Pick<Monster, 'level' | 'heroic' | 'epic' | 'powerMult'>[], partyLevels: number[]): Challenge {
-  const avg = partyLevels.length ? partyLevels.reduce((a, b) => a + b, 0) / partyLevels.length : 1;
-  const ratio = foes.reduce((s, m) => s + monsterPower(m), 0) / Math.max(0.5, partyPower(partyLevels.length ? partyLevels : [1]));
-  return { ratio, label: labelFor(ratio), cr: Math.max(1, Math.round(avg + 2 * Math.log2(Math.max(0.05, ratio)))), avgLevel: Math.round(avg * 10) / 10 };
+export function challenge(foes: Pick<Monster, 'cr' | 'powerMult'>[], partyLevels: number[]): Challenge {
+  const avg = partyLevels.length ? partyLevels.reduce((a, b) => a + b, 0) / partyLevels.length : 1; const p = foes.reduce((s, m) => s + monsterPower(m), 0);
+  const ratio = p / Math.max(0.1, partyPower(partyLevels.length ? partyLevels : [1])); const el = elOf(p);
+  return { ratio, label: labelFor(ratio), cr: Math.max(0, Math.round(el)), el, avgLevel: Math.round(avg * 10) / 10 };
 }
-
+/** XP for a victory (SRD pacing: an encounter at the party's level is worth 300 x level in total, shared by the party). Easier fights pay less. */
+export function xpTotal(foes: Pick<Monster, 'cr' | 'powerMult'>[], partyLevels: number[]): number {
+  if (!foes.length) return 0; const el = encounterLevel(foes); const apl = partyLevels.reduce((a, b) => a + b, 0) / Math.max(1, partyLevels.length);
+  return Math.round(300 * el * Math.min(1, Math.pow(2, (el - apl) / 2 + 1)));
+}
 /** Encounter difficulty mix. The relative weights are normalized (the stated percentages sum to 90, so 60 becomes ~67% of encounters).
  *  ratio = foe power / party power; `much higher` encounters are built around a ranked creature (see ranks.ts). */
 export type EncounterBand = 'even' | 'lower' | 'muchLower' | 'higher' | 'muchHigher';

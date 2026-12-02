@@ -7,23 +7,23 @@ to `content/mypack`, trimming it down to what you want to add or change, and run
 
 | file | what it holds | provenance |
 |---|---|---|
-| `kins.json`, `cultures.json` | the 13 kins and 13 cultures | numbers imported from the Open00 SRD by `tools/import_srd.py`; descriptions original |
-| `skills.json`, `vocations.json` | 22 skills, 7 vocations | SRD numbers; descriptions original. Rank-to-bonus curve is **authored** (`rules/skills.ts`) |
-| `weapons.json`, `armor.json` | weapons; 31 armor pieces by slot (helm, torso, gloves, legs, boots, shield) | SRD rows where it lists them (body armor, helmets, greaves, gauntlets); other pieces, prices and half/full plate are **authored** |
-| `bestiary.json` | 62 creatures | **authored** (the SRD bestiary is not yet published), then HP/accuracy tuned by `tools/tune-bestiary.ts`; the untuned baseline is `_reference/bestiary.authored-baseline.json` |
-| `lores.json`, `spells.json` | 10 spell lores x 10 weaves | Aspects of Nature uses SRD spell names; effects and the other 9 lores are **authored** |
-| `items.json` | quality tiers, affixes per slot, trinket bases (belt, neck, ring, cloak), consumables, trade goods, **loot table** | **authored**, keyed to the SRD Treasure Value (1-5) |
-| `structures.json` | settlements, havens, sites, ferry landings and ports | **authored** (the SRD defines only Safe Haven results). Docks have weight 0 and are placed on shorelines by the world generator |
+| `races.json`, `classes.json`, `skills.json` | 7 races, 11 classes (tables for BAB, saves, spells per day and known), 36 skills | SRD tables parsed by `tools/srd35/classes.py`; races hand-transcribed; class proficiencies hand-coded from the class text |
+| `feats.json` | all 110 SRD feats with prerequisite and benefit text | parsed from the SRD; the 45 whose effects the engine implements are listed in `src/rules/feats.ts` |
+| `spells.json` | all 599 SRD spells for the six casting classes | parsed from the SRD; the 188 with effects are listed in `src/rules/spellbook.ts` |
+| `weapons.json`, `armor.json`, `goods.json` | 72 weapons, 18 armors and shields, adventuring gear | SRD equipment tables |
+| `magic-items.json` | enhancement bonuses, ability items, rings, cloaks, potions, skill items | priced with the SRD formulas |
+| `treasure.json` | treasure per encounter, the Treasure table by level, gems, art objects | SRD Treasure chapter |
+| `bestiary.json` | 389 creature stat blocks | parsed from the SRD monster chapters; the loader works out biomes, habitat, tags and eligibility |
+| `structures.json` | settlements, havens, sites, ferry landings and ports | **authored**. Docks have weight 0 and are placed on shorelines by the world generator |
 | `quests.json` | adventure-hook templates | **authored** |
 | `names.json` | name pools | **authored** |
 
-## Adapting new material later
-Drop reference documents into `content/_reference/` (ignored by the loader). Then ask for a pack to be synthesized from them: new monsters,
-spells, items, or quest templates are added as a new pack folder rather than editing `core`, so the originals stay intact.
+The SRD files are generated: edit the parsers in `tools/srd35/` and run `npm run build-content` rather than editing them by hand. See `tools/srd35/README.md`.
 
-## Schemas
-See `src/content/types.ts` for the TypeScript definitions. `npm run validate-content` checks every pack: required fields, id uniqueness,
-cross-references (spells to lores, monsters to biomes, vocations to lores, quest stage site types to structures).
+## Creatures and the world
+Creature environment text becomes biomes (cold -> tundra, hills -> mountain, marsh -> swamp, aquatic -> lakes and oceans, "any" -> all land); underground creatures appear in
+dungeons, ruins and lairs. `group` becomes `genotype` (the SRD creature type folded into ten groups) and drives sprites, quest templates and the "Raider / Beast / Undead" titles.
+A creature is eligible for random encounters unless it is planar-only, has no attacks, or needs a mechanic the game does not model (gaze, swallow whole, incorporeal).
 
 ## Quest template placeholders
 `{giver} {town} {town1} {monster} {genotype} {site0} {site1} {site2} {villain} {item} {relic} {role}`.
@@ -31,14 +31,4 @@ Stage `site` is a structure id (`lair`, `ruin`, `dungeon`, `oddity`, `camp`), `s
 Stage `monster` is `boss`, `minions`, or `none`. Optional `genotype` restricts the monster pool.
 
 ## License
-Powered by Open00. See `ruleset/LICENSE_NOTICE.md`. SRD prose is not reproduced; all descriptive text here is original.
-
-## Loot table (`items.json` -> `loot`)
-`categoryWeights` set how often each slot drops; `genotypeBias` multiplies those weights by creature type (undead drop jewelry, humanoids drop weapons and armor);
-`magicChanceByTV` and `maxAffixesByTV` set how often gear is magical and how many affixes it carries at Treasure Value 0-5; trinkets are always magical.
-An affix's `slots` list names the categories it can roll on: `weapon`, `shield`, `armor` (any armor piece), `helm`, `torso`, `gloves`, `legs`, `boots`, `trinket` (any trinket), `belt`, `neck`, `ring`, `cloak`.
-Affix mods: `cmb`, `def`, `hp`, `mp`, `tsr`, `wsr`, and `skill:<skillId>` (e.g. `skill:perception`, `skill:nature`, `skill:stealth`).
-
-### Drop scaling
-`loot.rolls`: gear rolls per fight = 1 + one per `perFoes` extra foes + 1 if the fight is 1.2x the party's strength (+1 more at 2x); each roll succeeds with `chanceBase + chancePerTier*tier + chancePerRatio*(ratio-1)`. `rankRolls` are guaranteed drops for alpha/boss/area/region leaders.
-`loot.smart`: `chance` of a party-aware roll, `needWeight` for slots where the hero's gear tier is behind, `skillWeight` favoring weapons for trained skills, and class dampeners for shields and weapons on casters.
+The SRD data is Open Game Content under OGL 1.0a; see `docs/OGL.md`. Authored files (structures, quests, names) are original.

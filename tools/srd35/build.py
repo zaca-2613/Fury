@@ -4,7 +4,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import classes, equipment, monsters, spells, treasure
 
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'content-d20')
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'content', 'core')
 
 # --- races (SRD 3.5 'Races' chapter, hand transcribed) ---
 RACES = [
@@ -28,14 +28,14 @@ RACES = [
 SIMPLE_ALL = 'simple'
 PROF = {
  'barbarian': {'weapons': ['simple', 'martial'], 'armor': ['light', 'medium'], 'shields': True, 'towerShield': False},
- 'bard': {'weapons': ['simple', 'longsword', 'rapier', 'sap', 'short_sword', 'shortbow', 'whip'], 'armor': ['light'], 'shields': True, 'towerShield': False},
+ 'bard': {'weapons': ['simple', 'longsword', 'rapier', 'sap', 'sword_short', 'shortbow', 'whip'], 'armor': ['light'], 'shields': True, 'towerShield': False},
  'cleric': {'weapons': ['simple'], 'armor': ['light', 'medium', 'heavy'], 'shields': True, 'towerShield': False},
  'druid': {'weapons': ['club', 'dagger', 'dart', 'quarterstaff', 'scimitar', 'sickle', 'shortspear', 'sling', 'spear'], 'armor': ['light', 'medium'], 'nonMetal': True, 'shields': True, 'woodenShieldsOnly': True, 'towerShield': False},
  'fighter': {'weapons': ['simple', 'martial'], 'armor': ['light', 'medium', 'heavy'], 'shields': True, 'towerShield': True},
- 'monk': {'weapons': ['club', 'crossbow_light', 'crossbow_heavy', 'dagger', 'handaxe', 'javelin', 'kama', 'nunchaku', 'quarterstaff', 'sai', 'shuriken', 'siangham', 'sling'], 'armor': [], 'shields': False, 'towerShield': False},
+ 'monk': {'weapons': ['club', 'crossbow_light', 'crossbow_heavy', 'dagger', 'handaxe', 'javelin', 'kama', 'nunchaku', 'quarterstaff', 'sai', 'shuriken_5', 'siangham', 'sling'], 'armor': [], 'shields': False, 'towerShield': False},
  'paladin': {'weapons': ['simple', 'martial'], 'armor': ['light', 'medium', 'heavy'], 'shields': True, 'towerShield': False},
  'ranger': {'weapons': ['simple', 'martial'], 'armor': ['light'], 'shields': True, 'towerShield': False},
- 'rogue': {'weapons': ['simple', 'crossbow_hand', 'rapier', 'sap', 'shortbow', 'short_sword'], 'armor': ['light'], 'shields': False, 'towerShield': False},
+ 'rogue': {'weapons': ['simple', 'crossbow_hand', 'rapier', 'sap', 'shortbow', 'sword_short'], 'armor': ['light'], 'shields': False, 'towerShield': False},
  'sorcerer': {'weapons': ['simple'], 'armor': [], 'shields': False, 'towerShield': False},
  'wizard': {'weapons': ['club', 'dagger', 'crossbow_heavy', 'crossbow_light', 'quarterstaff'], 'armor': [], 'shields': False, 'towerShield': False},
 }
@@ -61,6 +61,9 @@ def magic_items():
             out.append({'id': f'{sid(name)}_{b}', 'name': f'{name} +{b}', 'kind': 'ability', 'ability': ab, 'bonus': b, 'slot': slot, 'price': b * b * 1000, 'tier': t})
     for nm, heal, price in (('Cure light wounds', '1d8+1', 50), ('Cure moderate wounds', '2d8+3', 300), ('Cure serious wounds', '3d8+5', 750)):
         out.append({'id': f'potion_{sid(nm)}', 'name': f'Potion of {nm.lower()}', 'kind': 'potionHeal', 'heal': heal, 'price': price, 'tier': 'minor' if price < 300 else 'medium'})
+    for nm, kind, extra, slot, price in (('Eyes of the eagle', 'skill', {'skill': 'spot', 'bonus': 5}, 'helm', 2500), ('Cloak of elvenkind', 'skill', {'skill': 'hide', 'bonus': 5}, 'cloak', 2500), ('Boots of elvenkind', 'skill', {'skill': 'move_silently', 'bonus': 5}, 'boots', 2500),
+                                       ('Boots of striding and springing', 'speed', {'bonus': 10}, 'boots', 5500), ('Gloves of swimming and climbing', 'skill', {'skill': 'climb', 'bonus': 5}, 'gloves', 6250), ('Goggles of minute seeing', 'skill', {'skill': 'search', 'bonus': 5}, 'helm', 2500)):
+        out.append({'id': sid(nm), 'name': nm, 'kind': kind, 'slot': slot, 'price': price, 'tier': 'minor' if price <= 2500 else 'medium', **extra})
     return out
 
 def write(name, data):

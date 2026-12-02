@@ -1,58 +1,54 @@
-export type StatId = 'brn' | 'swi' | 'for' | 'wit' | 'wsd' | 'bea';
-export const STAT_IDS: StatId[] = ['brn', 'swi', 'for', 'wit', 'wsd', 'bea'];
+// Content types for the d20 SRD 3.5 ruleset (Open Game Content, OGL 1.0a; see docs/OGL.md).
+export type AbilityId = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+export const ABILITY_IDS: AbilityId[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+export const ABILITY_NAME: Record<AbilityId, string> = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export type BiomeId = 'forest' | 'swamp' | 'mountain' | 'desert' | 'tundra' | 'river' | 'lake' | 'ocean' | 'plains';
+/** Broad creature grouping used for sprites, quest templates and loot bias (derived from the SRD creature type). */
 export type Genotype = 'beast' | 'humanoid' | 'undead' | 'dragonkin' | 'vermin' | 'giant' | 'aberration' | 'spirit' | 'plant' | 'construct';
-export type DamageType = 'cut' | 'pierce' | 'impact' | 'fire' | 'cold' | 'grapple';
-export type ArmorType = 'NA' | 'LA' | 'MA' | 'HA';
-export type AttackTable = 'edged' | 'blunt' | 'missile' | 'unarmed' | 'bolt' | 'area';
+export type SaveId = 'fort' | 'ref' | 'will';
+export type DamageType = 'acid' | 'cold' | 'electricity' | 'fire' | 'sonic' | 'force' | 'negative' | 'positive' | 'physical';
 
-export interface Kin { id: string; name: string; stats: Record<StatId, number>; hp: number; mp: number; tsr: number; wsr: number; bonusPoints: number; wealthLevel: number; look: { skin: string; hair: string; scale: number }; size: string }
-export interface Culture { id: string; name: string; description: string; skillRanks: Record<string, number>; spellLoreRanks: number; wealthLevel: number }
-export interface Skill { id: string; name: string; category: string; stat: StatId | null }
-export interface Vocation { id: string; name: string; dp: Record<string, number>; mpGain: number; bonuses: Record<string, number>; choiceBonuses: number[]; lores: string[]; loreBonus: number; role: string; magic: boolean; desc: string }
-export interface Weapon { id: string; name: string; hands: 1 | 2; skill: string; clumsy: number; length: string; table: AttackTable; max: number; crit: DamageType; alt: string; range: number; qualities: string[] }
+export interface Race { id: string; name: string; size: 'Small' | 'Medium'; speed: number; abilityMods: Partial<Record<AbilityId, number>>; sprite: string; vision: 'normal' | 'lowlight' | 'darkvision'; traits: string[];
+  bonusFeat?: number; bonusSkillPerLevel?: number; armorSlowing?: boolean; immune?: string[]; saveBonus?: { vs: string; all: number }[]; attackVs?: { tag: string; bonus: number }[]; dodgeVs?: { tag: string; bonus: number }[];
+  skillBonus?: Record<string, number>; weaponProf?: string[]; thrownBonus?: number }
+export interface Skill { id: string; name: string; ability: AbilityId; trainedOnly: boolean; acp: boolean }
+export interface ClassProf { weapons: string[]; armor: string[]; shields: boolean; towerShield: boolean; nonMetal?: boolean; woodenShieldsOnly?: boolean }
+export interface ClassDef { id: string; name: string; hd: number; skillPoints: number; classSkills: string[]; bab: number[]; babFull: string[]; fort: number[]; ref: number[]; will: number[]; special: string[];
+  spellsPerDay: (number | null)[][] | null; spellsKnown: (number | null)[][] | null; profText: string; prof: ClassProf; casting?: { type: 'arcane' | 'divine'; ability: AbilityId; style: 'prepared' | 'spontaneous' } }
+export interface Feat { id: string; name: string; types: string[]; prereq: string; benefit: string; special: string }
+export interface SpellDef { id: string; name: string; school: string; levels: Record<string, number>; components: string; castTime: string; range: string; target: string; duration: string; save: string; sr: string; text: string }
+export interface Weapon { id: string; name: string; category: 'simple' | 'martial' | 'exotic'; type: 'melee' | 'ranged'; hands: 'light' | 'onehanded' | 'twohanded' | 'ranged'; cost: number; dmgS: string | null; dmgM: string | null; critRange: number; critMult: number; range: number; weight: string; dtype: 'S' | 'P' | 'B' | 'M'; dtypeText: string; reach: boolean; double: boolean; nonlethal: boolean }
+export interface Armor { id: string; name: string; kind: 'light' | 'medium' | 'heavy' | 'shield'; cost: number; ac: number; maxDex: number; acp: number; spellFail: number; speed30: number; speed20: number; weight: string }
+export interface Good { id: string; name: string; cost: number; weight: string }
 export type ArmorSlot = 'helm' | 'torso' | 'gloves' | 'legs' | 'boots';
 export type TrinketSlot = 'belt' | 'neck' | 'ring' | 'cloak';
-export interface Armor { id: string; name: string; slot: ArmorSlot | 'shield'; armorType: ArmorType; qualities: string[]; maxSwi: number; movePenalty: number; cmbPenalty: number; percPenalty: number; meleeDef: number; missileDef: number; price: number }
-export interface MonsterAttack { name: string; table: AttackTable; max: number; crit: DamageType }
-export interface Monster { id: string; name: string; genotype: Genotype; level: number; hp: number; def: number; armorType: ArmorType; cmb: number; attacks: MonsterAttack[]; tsr: number; wsr: number; biomes: BiomeId[]; habitat: 'land' | 'water' | 'air'; color: string; tags: string[]; heroic: boolean; epic: boolean; treasure: number; move: number;
-  /** Set on generated variants: the creature this was built from, its rank, and an extra power multiplier for challenge ratings. */ base?: string; rank?: 'alpha' | 'boss' | 'area' | 'region'; powerMult?: number }
-export interface LoreDef { id: string; name: string; stat: string; category: 'vocational' | 'common' | 'kin'; desc: string; origin: string }
-export type SpellEffect =
-  | { kind: 'bolt' | 'area'; dmgType: DamageType; max: number; /** per-spell damage tuning on top of the weave curve */ mult?: number }
-  | { kind: 'heal'; dice: [number, number]; cure: string[] }
-  | { kind: 'cure'; cure: string[] }
-  | { kind: 'revive'; hpPct: number }
-  | { kind: 'buff' | 'debuff'; stat: string; amount: number; rounds: number }
-  | { kind: 'condition'; cond: string; rounds: number }
-  | { kind: 'utility'; tag: string; value: number };
-export interface Spell { id: string; lore: string; weave: number; name: string; mp: number; target: 'self' | 'ally' | 'allies' | 'enemy' | 'enemies'; save: boolean; effect: SpellEffect; desc: string }
+export interface MagicItemDef { id: string; name: string; kind: 'weaponEnh' | 'armorEnh' | 'shieldEnh' | 'deflection' | 'resistance' | 'naturalArmor' | 'ability' | 'potionHeal' | 'skill' | 'speed'; bonus?: number; skill?: string; slot?: string; ability?: AbilityId; heal?: string; price: number; tier: 'minor' | 'medium' | 'major' }
+
+export interface MonsterAttack { name: string; enchant?: number; count: number; bonuses: number[]; kind: 'melee' | 'ranged'; touch: boolean; dice: string | null; mod: number; critRange: number; critMult: number; extra: string; auto?: boolean }
+export interface Monster {
+  id: string; name: string; size: string; type: string; genotype: Genotype; subtypes: string[]; hd: number; die: number; hdBonus: number; hp: number; init: number;
+  speed: { land: number; fly: number; swim: number; burrow: number; climb: number }; ac: number; touch: number; flat: number; natural: number; bab: number; grapple: number;
+  attack: MonsterAttack[]; fullAttack: MonsterAttack[]; reach: number; specialAttacks: string; specialQualities: string;
+  saves: { fort?: number; ref?: number; will?: number }; abilities: Partial<Record<AbilityId, number | null>>; skills: Record<string, number>; feats: string; environmentText: string;
+  env: { biomes: string[]; underground: boolean; aquatic: boolean; planar: boolean }; organization: string; cr: number; treasure: string; alignment: string; advancement: string;
+  dr: { amount: number; bypass: string } | null; sr: number; regen: number; fastHeal: number; resist: Record<string, number>; immune: string[]; tags: string[];
+  // normalized by the loader
+  biomes: BiomeId[]; underground: boolean; habitat: 'land' | 'water' | 'air'; color: string; eligible: boolean;
+  /** Set on generated variants: the creature this was built from, its rank, and a power multiplier for challenge ratings. */ base?: string; rank?: 'alpha' | 'boss' | 'area' | 'region'; powerMult?: number; extraHd?: number }
 export interface StructureDef { id: string; name: string; kind: 'settlement' | 'haven' | 'site' | 'dock'; tier: number; services: string[]; biomes: BiomeId[]; weight: number; color: string }
 export interface StageTemplate { kind: string; site: string; monster: 'boss' | 'minions' | 'none'; genotype?: Genotype; item?: string; text: string; reveal: string }
 export interface QuestTemplate { id: string; title: string; weight: number; minLevel: number; tropes: string[]; sources: string[]; rewardMult: number; summary: string; stages: StageTemplate[] }
-export interface ItemsDef {
-  qualities: { id: string; name: string; tv: number; weight: number; cmb: number; def: number; valueMult: number }[];
-  affixes: { id: string; kind: 'prefix' | 'suffix'; name: string; slots: string[]; minTV: number; mods: Record<string, number> }[];
-  trinkets: { id: string; name: string; slot: TrinketSlot }[];
-  loot: LootDef;
-  consumables: { id: string; name: string; kind: string; tv: number; price: number; heal?: number; cure?: string; mp?: number }[];
-  trade: { id: string; name: string; tv: number; gold: [number, number] }[];
-  wealthLevelGold: Record<string, number>;
-  tvByLevel: number[][];
-}
-export interface LootDef {
-  categoryWeights: Record<string, number>; gearChanceBase: number; gearChancePerTV: number; extraRollTV: number; magicChanceByTV: number[]; trinketAlwaysMagic: boolean;
-  maxAffixesByTV: number[]; consumableChance: number; tradeLowerTVChance: number; genotypeBias: Record<string, Record<string, number>>;
-  /** party-aware drops: chance a gear roll targets a slot the party is behind in, how strongly need counts, and class preferences */ smart: { chance: number; needWeight: number; casterShield: number; casterWeapon: number; skillWeight: number };
-  /** how many gear rolls a fight gives (more foes, harder fights and ranked leaders give more) and the chance of each */ rolls: { chanceBase: number; chancePerTier: number; chancePerRatio: number; minChance: number; maxChance: number; perFoes: number; rankRolls: Record<string, number>; rankGuaranteed: boolean };
+export interface TreasureTable { r: [number, number]; v: string }
+export interface TreasureDef {
+  perEncounter: Record<string, number>; levels: Record<string, { coins: TreasureTable[]; goods: TreasureTable[]; items: TreasureTable[] }>;
+  gems: { r: [number, number]; value: string; avg: number; examples: string }[]; art: { r: [number, number]; value: string; avg: number; examples: string }[]; mundane: { cat: string; r: [number, number]; text: string }[];
 }
 export interface NamesDef { first: Record<string, string[]>; last: string[]; placeA: string[]; placeB: string[]; tavern: string[]; villain: string[] }
 export interface PackManifest { id: string; name: string; version: string; priority: number }
 
 export interface Content {
   packs: PackManifest[];
-  kins: Record<string, Kin>; cultures: Record<string, Culture>; skills: Record<string, Skill>; vocations: Record<string, Vocation>;
-  weapons: Record<string, Weapon>; armor: Record<string, Armor>; monsters: Record<string, Monster>;
-  lores: Record<string, LoreDef>; spells: Record<string, Spell>; structures: Record<string, StructureDef>; quests: Record<string, QuestTemplate>;
-  items: ItemsDef; names: NamesDef;
+  races: Record<string, Race>; classes: Record<string, ClassDef>; skills: Record<string, Skill>; feats: Record<string, Feat>; spells: Record<string, SpellDef>;
+  weapons: Record<string, Weapon>; armor: Record<string, Armor>; goods: Record<string, Good>; magicItems: Record<string, MagicItemDef>; monsters: Record<string, Monster>;
+  structures: Record<string, StructureDef>; quests: Record<string, QuestTemplate>; treasure: TreasureDef; names: NamesDef;
 }

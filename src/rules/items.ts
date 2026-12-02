@@ -1,198 +1,184 @@
-import type { Content, Weapon, Armor } from '../content/types';
-import type { Item, Character, Party, EquipSlot } from './types';
-import { ARMOR_SLOTS } from './types';
-import type { Rng } from '../core/rng';
+import type { Armor, Content, MagicItemDef, Monster, Weapon } from '../content/types';
+import type { Character, EquipSlot, Item, Party } from './types';
+import { Rng } from '../core/rng';
+import { roll } from './dice';
+import { classOf, derive, proficientWith } from './character';
+import { encounterLevel } from './challenge';
 
-let uidCounter = 0;
-export const newUid = (rng: Rng) => `i${(uidCounter++).toString(36)}${rng.int(0, 1e6).toString(36)}`;
+let uidc = 1; const uid = (p = 'i') => `${p}${Date.now().toString(36)}${(uidc++).toString(36)}`;
+export const NON_LOOT_WEAPONS = /^(gauntlet|unarmed_strike|shield_|spiked_armor|spiked_shield|dagger_punching|axe_orc|flail_dire|hammer_gnome|sword_two|urgrosh|chain_spiked|crossbow_repeating|bolas|shuriken|sai|nunchaku|siangham|kama|waraxe|whip)/;
+const fmtGp = (n: number) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
+export const isCure = (id: string) => /^cure_|^heal(_mass)?$/.test(id);
 
-export const weaponPrice = (w: Weapon) => Math.round(4 * (w.max - 100) / 5 + (w.range ? 12 : 0) + 6);
-
-/** Loot categories: weapon, shield, the five armor slots, and the four trinket slots. */
-export type Category = 'weapon' | 'shield' | 'helm' | 'torso' | 'gloves' | 'legs' | 'boots' | 'belt' | 'neck' | 'ring' | 'cloak';
-export const CATEGORIES: Category[] = ['weapon', 'shield', 'helm', 'torso', 'gloves', 'legs', 'boots', 'belt', 'neck', 'ring', 'cloak'];
-export const itemCategory = (it: Item): Category | null => (it.kind === 'weapon' ? 'weapon' : it.kind === 'shield' ? 'shield' : (it.kind === 'armor' || it.kind === 'trinket') && it.slot ? (it.slot as Category) : null);
-const affixCats = (cat: Category) => new Set<string>([cat, ...(cat === 'weapon' || cat === 'shield' ? [] : ['helm', 'torso', 'gloves', 'legs', 'boots'].includes(cat) ? ['armor'] : ['trinket'])]);
-
-function applyAffixes(it: Item, content: Content, ids: string[]) {
-  for (const id of ids) {
-    const a = content.items.affixes.find((x) => x.id === id); if (!a) continue;
-    it.affixes.push(id);
-    for (const [k, v] of Object.entries(a.mods)) it.mods[k] = (it.mods[k] ?? 0) + v;
-    it.name = a.kind === 'prefix' ? `${a.name} ${it.name}` : `${it.name} ${a.name}`;
-    it.tv = Math.max(it.tv, a.minTV); it.value = Math.round(it.value * (1 + a.minTV));
-  }
+// ---------- construction ----------
+export function makeWeapon(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number } = {}): Item {
+  const w = content.weapons[baseId]; const e = o.enchant ?? 0; const mw = !!o.mw || e > 0;
+  return { uid: uid('w'), kind: 'weapon', baseId, name: `${e ? `+${e} ` : mw ? 'Masterwork ' : ''}${w.name}`, enchant: e || undefined, masterwork: mw || undefined, value: fmtGp(w.cost + (mw ? 300 : 0) + (e ? e * e * 2000 : 0)), ilvl: o.ilvl };
 }
-export function makeGear(content: Content, rng: Rng, kind: 'weapon' | 'armor' | 'shield', baseId: string, qualityId = 'standard', affixIds: string[] = []): Item {
-  const q = content.items.qualities.find((x) => x.id === qualityId) ?? content.items.qualities[1];
-  const base = kind === 'weapon' ? content.weapons[baseId] : content.armor[baseId];
-  if (!base) throw new Error(`unknown ${kind} ${baseId}`);
-  const price = kind === 'weapon' ? weaponPrice(base as Weapon) : (base as Armor).price;
-  const it: Item = { uid: newUid(rng), kind, baseId, name: `${q.name ? q.name + ' ' : ''}${base.name}`.trim(), quality: q.id, affixes: [], mods: {}, value: Math.max(1, Math.round(price * q.valueMult)), tv: q.tv };
-  if (kind === 'armor') it.slot = (base as Armor).slot as Item['slot'];
-  if (kind === 'weapon') it.mods.cmb = q.cmb; else it.mods.def = q.def;
-  applyAffixes(it, content, affixIds);
-  return it;
+export function makeArmor(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number } = {}): Item {
+  const a = content.armor[baseId]; const e = o.enchant ?? 0; const mw = !!o.mw || e > 0; const shield = a.kind === 'shield';
+  return { uid: uid('a'), kind: shield ? 'shield' : 'armor', slot: shield ? undefined : 'torso', baseId, name: `${e ? `+${e} ` : mw ? 'Masterwork ' : ''}${a.name}`, enchant: e || undefined, masterwork: mw || undefined, value: fmtGp(a.cost + (mw ? 150 : 0) + (e ? e * e * 1000 : 0)), ilvl: o.ilvl };
 }
-export function makeConsumable(content: Content, rng: Rng, id: string, qty = 1): Item {
-  const c = content.items.consumables.find((x) => x.id === id)!;
-  return { uid: newUid(rng), kind: 'consumable', baseId: id, name: c.name, affixes: [], mods: {}, value: c.price, tv: c.tv, qty };
+export function makeMagic(content: Content, def: MagicItemDef, ilvl?: number): Item {
+  const slot = def.slot as Item['slot'];
+  if (def.kind === 'potionHeal') return { uid: uid('p'), kind: 'consumable', baseId: def.id, name: def.name, magic: { kind: 'potionHeal', heal: def.heal }, value: def.price, qty: 1, ilvl };
+  return { uid: uid('m'), kind: 'trinket', slot, baseId: def.id, name: def.name, magic: { kind: def.kind, bonus: def.bonus, ability: def.ability, skill: def.skill }, value: def.price, ilvl };
 }
-export function makeTrinket(content: Content, rng: Rng, baseId: string, affixIds: string[] = []): Item {
-  const b = content.items.trinkets.find((t) => t.id === baseId)!;
-  const it: Item = { uid: newUid(rng), kind: 'trinket', baseId, slot: b.slot, name: b.name, affixes: [], mods: {}, value: 10, tv: 0 };
-  applyAffixes(it, content, affixIds); return it;
+export function makeGood(content: Content, id: string, qty = 1): Item { const g = content.goods[id]; return { uid: uid('g'), kind: 'consumable', baseId: id, name: g.name.replace(/ \((?:flask|vial|1-pint flask|empty)\)/i, ''), value: g.cost, qty }; }
+export const makeTrade = (name: string, value: number): Item => ({ uid: uid('t'), kind: 'trade', baseId: 'trade', name, value: fmtGp(value) });
+export function addToInventory(party: Party, it: Item) {
+  if (it.kind === 'consumable') { const e = party.inventory.find((i) => i.kind === 'consumable' && i.baseId === it.baseId); if (e) { e.qty = (e.qty ?? 1) + (it.qty ?? 1); return; } }
+  party.inventory.push(it);
+}
+export const itemQty = (it: Item) => it.qty ?? 1;
+export function usableConsumable(it: Item): 'heal' | 'thrown' | 'antitoxin' | 'light' | null {
+  if (it.kind !== 'consumable') return null; if (it.magic?.kind === 'potionHeal') return 'heal';
+  if (['alchemist_s_fire_flask', 'acid_flask', 'holy_water_flask', 'thunderstone', 'tanglefoot_bag'].includes(it.baseId)) return 'thrown'; if (it.baseId === 'antitoxin_vial') return 'antitoxin'; if (['sunrod', 'torch'].includes(it.baseId)) return 'light'; return null;
+}
+export const THROWN: Record<string, { dice: string; type: string; splash: number; undeadOnly?: boolean }> = { alchemist_s_fire_flask: { dice: '1d6', type: 'fire', splash: 1 }, acid_flask: { dice: '1d6', type: 'acid', splash: 1 }, holy_water_flask: { dice: '2d4', type: 'positive', splash: 1, undeadOnly: true }, thunderstone: { dice: '2d6', type: 'sonic', splash: 2 }, tanglefoot_bag: { dice: '0', type: 'none', splash: 0 } };
+
+// ---------- equipping ----------
+export function slotCandidates(it: Item): EquipSlot[] {
+  if (it.kind === 'weapon') return ['main', 'off']; if (it.kind === 'shield') return ['off']; if (it.kind === 'armor') return ['torso'];
+  if (it.kind === 'trinket') { const s = it.slot; return s === 'ring' ? ['ring1', 'ring2'] : s ? [s as EquipSlot] : []; } return [];
+}
+export const isTwoHanded = (content: Content, it?: Item) => !!it && it.kind === 'weapon' && content.weapons[it.baseId]?.hands === 'twohanded';
+/** Equip from the party pack. Returns an error message or null. */
+export function equipItem(content: Content, c: Character, party: Party, it: Item, slot?: EquipSlot): string | null {
+  const cands = slotCandidates(it); if (!cands.length) return 'That cannot be worn.'; let s = slot ?? cands[0]; if (!cands.includes(s)) return 'It does not go there.';
+  if (it.kind === 'trinket' && it.slot === 'ring' && !slot) s = !c.equip.ring1 ? 'ring1' : !c.equip.ring2 ? 'ring2' : 'ring1';
+  const w = it.kind === 'weapon' ? content.weapons[it.baseId] : undefined;
+  if (s === 'off' && w && (w.hands === 'twohanded' || w.hands === 'ranged' || w.double)) return 'That needs both hands.';
+  if (s === 'off' && isTwoHanded(content, c.equip.main)) { /* two-hander is stowed to make room */ }
+  const back = (x?: Item) => { if (x) addToInventory(party, x); };
+  party.inventory = party.inventory.filter((i) => i.uid !== it.uid);
+  if (it.kind === 'weapon' && s === 'main' && (w!.hands === 'twohanded' || w!.hands === 'ranged' || w!.double)) { back(c.equip.off); delete c.equip.off; }
+  if (s === 'off' && isTwoHanded(content, c.equip.main)) { back(c.equip.main); delete c.equip.main; }
+  back(c.equip[s]); c.equip[s] = it; return null;
+}
+export function unequip(c: Character, party: Party, slot: EquipSlot) { const it = c.equip[slot]; if (!it) return; delete c.equip[slot]; addToInventory(party, it); }
+export function whoCanUse(content: Content, c: Character, it: Item): { ok: boolean; note?: string } {
+  if (it.kind === 'weapon') { const w = content.weapons[it.baseId]; return proficientWith(c, w, content) ? { ok: true } : { ok: true, note: 'not proficient (-4 attack)' }; }
+  if (it.kind === 'armor' || it.kind === 'shield') { const cls = classOf(c, content); const a = content.armor[it.baseId]; const okArmor = a.kind === 'shield' ? cls.prof.shields : cls.prof.armor.includes(a.kind) || c.feats.includes(`armor_proficiency_${a.kind}`); return okArmor ? { ok: true } : { ok: true, note: 'not proficient (armor check penalty applies to attacks)' }; }
+  return { ok: true };
 }
 
-function pickAffixes(content: Content, rng: Rng, cat: Category, tv: number, count: number): string[] {
-  const cats = affixCats(cat);
-  let pool = content.items.affixes.filter((a) => a.minTV <= tv && a.slots.some((s) => cats.has(s)));
-  const out: string[] = []; const kinds = new Set<string>();
-  for (let i = 0; i < count && pool.length; i++) {
-    const a = rng.weighted(pool, (x) => 1 + x.minTV * 0.5); out.push(a.id); kinds.add(a.kind);
-    pool = pool.filter((x) => x.id !== a.id && !(x.kind === a.kind && kinds.has(x.kind)));
+// ---------- starting kit ----------
+const GOLD_START: Record<string, number> = { barbarian: 100, bard: 100, cleric: 125, druid: 50, fighter: 150, monk: 12, paladin: 150, ranger: 150, rogue: 125, sorcerer: 75, wizard: 75 };
+const MELEE1 = ['longsword', 'battleaxe', 'rapier', 'scimitar', 'sword_short', 'morningstar', 'mace_heavy', 'warhammer', 'flail', 'club', 'shortspear', 'quarterstaff', 'dagger'];
+const MELEE2 = ['greatsword', 'greataxe', 'glaive', 'halberd', 'quarterstaff', 'spear', 'longspear', 'greatclub'];
+const LIGHTS = ['sword_short', 'handaxe', 'mace_light', 'kukri', 'dagger', 'sickle', 'sap'];
+const BOWS = ['longbow', 'shortbow', 'crossbow_light', 'sling', 'crossbow_hand', 'dart', 'javelin'];
+const ARMORS = ['chainmail', 'scale_mail', 'chain_shirt', 'studded_leather', 'leather', 'padded'];
+export function defaultStyle(classId: string): NonNullable<Character['style']> { return ({ barbarian: 'twohand', fighter: 'blade', paladin: 'blade', cleric: 'blade', druid: 'blade', monk: 'blade', ranger: 'ranged', rogue: 'blade', bard: 'blade', sorcerer: 'ranged', wizard: 'blade' } as Record<string, NonNullable<Character['style']>>)[classId]; }
+/** Buy a kit that suits the class and chosen fighting style, within the class's starting gold; spare gold goes to the party purse. */
+export function startingKit(content: Content, rng: Rng, c: Character, party: Party, shared = false): number {
+  let gold = shared ? 0 : GOLD_START[c.classId] ?? 100; const cls = classOf(c, content); const style = c.style ?? defaultStyle(c.classId); const buy = (it: Item) => { gold -= it.value; return it; };
+  const can = (id: string) => content.weapons[id] && proficientWith(c, content.weapons[id], content) && !NON_LOOT_WEAPONS.test(id); const budget = () => (shared ? 1e9 : gold);
+  const pick = (ids: string[]) => ids.find((id) => can(id) && content.weapons[id].cost <= budget() * 0.6 || (can(id) && content.weapons[id].cost <= 5));
+  const caster = !!cls.casting && c.classId !== 'paladin' && c.classId !== 'ranger' && c.classId !== 'bard' && c.classId !== 'cleric' && c.classId !== 'druid';
+  // armor first (only what the class is proficient with)
+  const armorId = caster || c.classId === 'monk' ? undefined : ARMORS.find((id) => { const a = content.armor[id]; return (cls.prof.armor.includes(a.kind) || c.feats.includes(`armor_proficiency_${a.kind}`)) && !(cls.prof.nonMetal && /chain|scale|hide/.test(id) && id !== 'hide') && a.cost <= (shared ? 1e9 : gold * 0.55) && (style !== 'dual' || a.kind === 'light') && (c.classId !== 'ranger' || a.kind === 'light'); });
+  if (armorId) c.equip.torso = buy(makeArmor(content, armorId));
+  const shieldId = style === 'blade' && cls.prof.shields ? (cls.prof.woodenShieldsOnly ? 'shield_heavy_wooden' : ['shield_heavy_steel', 'shield_heavy_wooden', 'shield_light_wooden'].find((id) => content.armor[id].cost <= gold * 0.3)) : undefined;
+  let main: string | undefined, off: string | undefined;
+  if (style === 'twohand') main = pick(MELEE2); else if (style === 'ranged') main = pick(BOWS); else if (style === 'dual') { main = pick(LIGHTS); off = main; } else main = pick(MELEE1);
+  if (!main) main = pick(['quarterstaff', 'club', 'dagger', ...BOWS]) ?? 'dagger';
+  if (c.classId === 'rogue' && style === 'dual') { main = can('rapier') && content.weapons.rapier.cost <= gold * 0.5 ? 'rapier' : 'sword_short'; off = can('dagger') ? 'dagger' : 'sword_short'; }
+  c.equip.main = buy(makeWeapon(content, main)); if (off && content.weapons[off].hands === 'light' && content.weapons[main].hands !== 'twohanded') c.equip.off = buy(makeWeapon(content, off));
+  else if (shieldId && !isTwoHanded(content, c.equip.main) && content.weapons[main].hands !== 'ranged') c.equip.off = buy(makeArmor(content, shieldId));
+  // a backup: a bow for fighters in melee kits, a melee weapon for archers
+  const backup = style === 'ranged' ? pick(MELEE1) : cls.prof.weapons.some((w) => ['simple', 'martial'].includes(w)) || c.classId === 'rogue' || c.classId === 'ranger' ? pick(['shortbow', 'crossbow_light', 'sling', 'javelin']) : undefined;
+  if (backup && backup !== main && (shared || gold >= content.weapons[backup].cost)) addToInventory(party, buy(makeWeapon(content, backup)));
+  if (!shared && gold > 5) { const pots = Math.min(3, Math.floor(gold / 50)); if (pots > 0) { const d = Object.values(content.magicItems).find((m) => m.id === 'potion_cure_light_wounds'); if (d) { const p = makeMagic(content, d); p.qty = pots; gold -= pots * p.value; addToInventory(party, p); } } }
+  party.gold += Math.max(0, Math.round(gold)); void rng; return Math.max(0, Math.round(gold));
+}
+
+// ---------- treasure ----------
+const SRD_COIN: Record<string, number> = { cp: 0.01, sp: 0.1, gp: 1, pp: 10 };
+export const treasureMult = (t: string) => { const s = (t ?? '').toLowerCase(); return /^none/.test(s) ? 0 : /^no coins/.test(s) ? 0.5 : /triple/.test(s) ? 3 : /double/.test(s) ? 2 : /half/.test(s) ? 0.5 : /^1\/10/.test(s) ? 0.5 : /^standard|^\d+%/.test(s) ? 1 : 1; };
+const dice = (expr: string, rng: Rng) => { const m = expr.match(/^(\d+)d(\d+)$/); if (!m) return +expr || 0; let t = 0; for (let i = 0; i < +m[1]; i++) t += rng.int(1, +m[2]); return t; };
+const gpValue = (v: string, rng: Rng) => { const m = v.replace(/,/g, '').match(/^(\d+d\d+|\d+)(?:\s*x\s*(\d+))?\s*(cp|sp|gp|pp)?/); if (!m) return 0; return dice(m[1], rng) * (m[2] ? +m[2] : 1) * (SRD_COIN[m[3] ?? 'gp'] ?? 1); };
+const rowFor = <T extends { r: [number, number] }>(rows: T[], d100: number) => rows.find((r) => d100 >= r.r[0] && d100 <= r.r[1]);
+export interface Loot { gold: number; items: Item[]; /** what was rolled, for reports */ value: number }
+export interface LootCtx { party?: Party; cap?: number }
+/** Weapon base ids the party can use (their equipped and carried weapons' kinds, and what their classes are proficient with). */
+function partyWeapons(content: Content, party?: Party): string[] {
+  if (!party) return Object.values(content.weapons).filter((w) => !NON_LOOT_WEAPONS.test(w.id) && w.category !== 'exotic').map((w) => w.id); const ids = new Set<string>();
+  for (const m of party.members) { if (m.equip.main?.kind === 'weapon') ids.add(m.equip.main.baseId); if (m.equip.off?.kind === 'weapon') ids.add(m.equip.off.baseId);
+    for (const w of Object.values(content.weapons)) if (!NON_LOOT_WEAPONS.test(w.id) && proficientWith(m, w, content) && w.category !== 'exotic') { if (rngHash(m.id + w.id) % 5 === 0) ids.add(w.id); } }
+  for (const i of party.inventory) if (i.kind === 'weapon') ids.add(i.baseId); return [...ids].filter((id) => content.weapons[id]);
+}
+const rngHash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+function partyArmors(content: Content, party: Party | undefined, shield: boolean): string[] {
+  const all = Object.values(content.armor).filter((a) => (a.kind === 'shield') === shield); if (!party) return all.map((a) => a.id); const out = new Set<string>();
+  for (const m of party.members) { const cls = classOf(m, content); for (const a of all) if (shield ? cls.prof.shields : cls.prof.armor.includes(a.kind) && !(cls.prof.nonMetal && /chain|scale|splint|banded|plate|breast/.test(a.id))) out.add(a.id); }
+  return out.size ? [...out] : all.map((a) => a.id);
+}
+/** One piece of gear or a magic item for a given tier. */
+export function randomMagic(content: Content, rng: Rng, tier: 'minor' | 'medium' | 'major', ctx: LootCtx = {}, ilvl?: number): Item {
+  const pool = Object.values(content.magicItems).filter((m) => m.tier === tier && (!ctx.cap || m.price <= ctx.cap)); const defs = pool.length ? pool : Object.values(content.magicItems).filter((m) => m.tier === 'minor');
+  const w = (m: MagicItemDef) => (m.kind === 'weaponEnh' ? 3 : m.kind === 'armorEnh' || m.kind === 'shieldEnh' ? 2 : m.kind === 'potionHeal' ? 3 : 1.5);
+  const def = rng.weighted(defs, w);
+  if (def.kind === 'weaponEnh') { const id = rng.pick(partyWeapons(content, ctx.party)); return { ...makeWeapon(content, id, { enchant: def.bonus, ilvl }) }; }
+  if (def.kind === 'armorEnh') { const id = rng.pick(partyArmors(content, ctx.party, false)); return makeArmor(content, id, { enchant: def.bonus, ilvl }); }
+  if (def.kind === 'shieldEnh') { const id = rng.pick(partyArmors(content, ctx.party, true)); return makeArmor(content, id, { enchant: def.bonus, ilvl }); }
+  const it = makeMagic(content, def, ilvl); if (it.kind === 'consumable') it.qty = rng.int(1, 2); return it;
+}
+function randomMundane(content: Content, rng: Rng, ctx: LootCtx, ilvl: number): Item {
+  const r = rng.next();
+  if (r < 0.3) { const id = rng.pick(partyWeapons(content, ctx.party)); return makeWeapon(content, id, { mw: true, ilvl }); }
+  if (r < 0.5) { const shield = rng.chance(0.3); return makeArmor(content, rng.pick(partyArmors(content, ctx.party, shield)), { mw: true, ilvl }); }
+  if (r < 0.8) { const id = rng.pick(['alchemist_s_fire_flask', 'acid_flask', 'antitoxin_vial', 'holy_water_flask', 'thunderstone', 'sunrod']); const it = makeGood(content, id, rng.int(1, 4)); return it; }
+  return makeTrade(rng.pick(['Silver ewer', 'Fine carved flute', 'Set of artisan tools', 'Bolt of silk', 'Ornate belt buckle', 'Brass lantern', 'Illuminated prayer book', 'Engraved goblet', 'Climber\'s kit']), rng.int(30, 300) * (1 + ilvl / 6));
+}
+/** Roll the SRD Treasure table for one level (coins, goods, items). */
+export function rollTreasureRow(content: Content, rng: Rng, level: number, ctx: LootCtx = {}): Loot {
+  const lv = Math.max(1, Math.min(20, Math.round(level))); const row = content.treasure.levels[String(lv)]; const out: Loot = { gold: 0, items: [], value: 0 }; if (!row) return out;
+  const addMagic = (tier: 'minor' | 'medium' | 'major', n: number) => { for (let i = 0; i < n; i++) { const it = randomMagic(content, rng, tier, ctx, lv); out.items.push(it); out.value += it.value * itemQty(it); } };
+  const handle = (spec: string) => {
+    if (!spec || spec === '-') return; const mm = spec.match(/^(\d+d\d+|\d+)\s+(major|medium|minor|mundane)$/); if (mm) { const n = dice(mm[1], rng); if (mm[2] === 'mundane') for (let i = 0; i < n; i++) { const it = randomMundane(content, rng, ctx, lv); out.items.push(it); out.value += it.value * itemQty(it); } else addMagic(mm[2] as 'minor', n); return; }
+    const gm = spec.match(/^(\d+d\d+|\d+)\s+(gem|gems|art)/); if (gm) { const n = dice(gm[1], rng); const tbl = gm[2] === 'art' ? content.treasure.art : content.treasure.gems; for (let i = 0; i < n; i++) { const r = rowFor(tbl, rng.int(1, 100)); if (!r) continue; const v = Math.round(gpValue(r.value, rng)); const ex = r.examples.split(/;\s*/); const nm = rng.pick(ex).replace(/^\w/, (x) => x.toUpperCase()); out.items.push(makeTrade(gm[2] === 'art' ? nm : `${nm.split(',')[0]} (gem)`, v)); out.value += v; } return; }
+    const g = gpValue(spec, rng); out.gold += g; out.value += g;
+  };
+  for (const col of ['coins', 'goods', 'items'] as const) { const r = rowFor(row[col], rng.int(1, 100)); if (r) handle(r.v); }
+  out.gold = Math.round(out.gold); return out;
+}
+/** Loot for a won encounter: the SRD treasure rolls scaled by each creature's Treasure entry and by party size (the SRD assumes four). */
+export function encounterLoot(content: Content, rng: Rng, foes: Monster[], party: Party, partyLevels: number[]): Loot {
+  const el = Math.max(1, encounterLevel(foes)); const powers = foes.map((f) => Math.pow(2, f.cr / 2)); const tot = powers.reduce((a, b) => a + b, 0) || 1;
+  let mult = foes.reduce((s, f, i) => s + treasureMult(f.treasure) * powers[i], 0) / tot; const rank = Math.max(0, ...foes.map((f) => (f.rank === 'alpha' ? 0.5 : f.rank === 'boss' ? 1 : f.rank === 'area' ? 2 : f.rank === 'region' ? 3 : 0)));
+  mult = mult * (partyLevels.length / 4) + rank; const apl = partyLevels.reduce((a, b) => a + b, 0) / Math.max(1, partyLevels.length);
+  const cap = Math.max(1500, (content.treasure.perEncounter[String(Math.min(20, Math.round(apl) + 3))] ?? 3000) * 2.5); const out: Loot = { gold: 0, items: [], value: 0 };
+  let rolls = Math.floor(mult) + (rng.chance(mult - Math.floor(mult)) ? 1 : 0);
+  for (let i = 0; i < rolls; i++) { const l = rollTreasureRow(content, rng, el, { party, cap }); out.gold += l.gold; out.items.push(...l.items); out.value += l.value; }
+  if (!rolls || (!out.gold && !out.items.length)) { const cr = Math.max(...foes.map((f) => f.cr)); if (rng.chance(0.35)) { const v = Math.max(1, Math.round(4 * Math.max(0.5, cr) * foes.length ** 0.5)); out.items.push(makeTrade(rng.pick(['Pelt', 'Fangs', 'Hide', 'Claws', 'Scales', 'Trophy']) + ` (${foes[0].name})`, v)); out.value += v; } }
+  void rolls; return out;
+}
+/** Loot for a quest reward or cache at a given encounter level. */
+export function levelLoot(content: Content, rng: Rng, level: number, rolls: number, party: Party): Loot { const out: Loot = { gold: 0, items: [], value: 0 }; for (let i = 0; i < rolls; i++) { const l = rollTreasureRow(content, rng, level, { party, cap: 20000 }); out.gold += l.gold; out.items.push(...l.items); out.value += l.value; } return out; }
+export const budgetForLevel = (content: Content, level: number) => content.treasure.perEncounter[String(Math.max(1, Math.min(20, Math.round(level))))] ?? 300;
+
+// ---------- shops ----------
+export interface ShopOpts { tier: number; partyLevel: number; party: Party }
+/** Vendor stock: SRD gear and goods, with better and magical wares in bigger settlements. */
+export function shopStock(content: Content, rng: Rng, o: ShopOpts, n = 8): Item[] {
+  const out: Item[] = []; const cap = Math.max(1000, budgetForLevel(content, o.partyLevel + 2) * 2.2);
+  for (const id of ['torch', 'sunrod', 'antitoxin_vial', 'alchemist_s_fire_flask', 'acid_flask']) out.push(makeGood(content, id, 99));
+  if (o.tier >= 2) out.push(makeGood(content, 'healer_s_kit', 9), makeGood(content, 'holy_water_flask', 9), makeGood(content, 'thunderstone', 9));
+  const pots = Object.values(content.magicItems).filter((m) => m.kind === 'potionHeal' && m.price <= (o.tier >= 2 ? 800 : 100)); for (const p of pots) { const it = makeMagic(content, p); it.qty = 9; out.push(it); }
+  const weapons = Object.values(content.weapons).filter((w) => !NON_LOOT_WEAPONS.test(w.id) && (w.category === 'simple' || (o.tier >= 2 && w.category === 'martial') || (o.tier === 1 && rngHash(w.id) % 3 === 0 && w.category === 'martial')));
+  const armors = Object.values(content.armor).filter((a) => a.cost <= (o.tier === 1 ? 60 : o.tier === 2 ? 250 : 2000));
+  for (let i = 0; i < n; i++) {
+    const r = rng.next();
+    if (r < 0.4) out.push(makeWeapon(content, rng.pick(weapons).id, { mw: rng.chance(0.3 + 0.2 * o.tier), ilvl: o.partyLevel }));
+    else if (r < 0.7) out.push(makeArmor(content, rng.pick(armors).id, { mw: rng.chance(0.3), ilvl: o.partyLevel }));
+    else if (o.tier >= 2) out.push(randomMagic(content, rng, o.tier >= 3 && rng.chance(0.5) ? 'medium' : 'minor', { party: o.party, cap }, o.partyLevel));
+    else out.push(makeWeapon(content, rng.pick(weapons).id));
   }
   return out;
 }
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-/** Gear tier 1-5 from a creature or quest level: L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10-12 tier 4, L13+ tier 5. */
-export const gearTier = (level: number) => clamp(Math.ceil(level / 3), 1, 5);
-export interface LootCtx { party?: Party; member?: Character }
-const SLOT_OF: Record<Category, EquipSlot[]> = { weapon: ['main'], shield: ['off'], helm: ['helm'], torso: ['torso'], gloves: ['gloves'], legs: ['legs'], boots: ['boots'], belt: ['belt'], neck: ['neck'], ring: ['ring1', 'ring2'], cloak: ['cloak'] };
-const CASTERS = ['wizard', 'animist', 'sage'];
-/** 0 = this slot is up to date for the tier, 1 = empty or far behind. */
-function slotNeed(c: Character, cat: Category, tier: number): number {
-  if (cat === 'shield' && (c.equip.off?.kind === 'weapon')) return 0.1;
-  const worst = Math.min(...SLOT_OF[cat].map((s) => (c.equip[s] ? (c.equip[s]!.ilvl ?? 0) : -1)));
-  return worst < 0 ? 1 : clamp((tier - worst) / tier, 0, 1);
-}
-/** Pick a hero and a category the hero is behind in. */
-function smartCategory(content: Content, rng: Rng, party: Party, tier: number, genotypes: string[]): { cat: Category; member: Character } | null {
-  const alive = party.members.filter((m) => m.alive); if (!alive.length) return null; const member = rng.pick(alive); const L = content.items.loot;
-  const bias = (c: Category) => (genotypes.length ? genotypes.reduce((t, g) => t + (L.genotypeBias[g]?.[c] ?? 1), 0) / genotypes.length : 1);
-  const caster = CASTERS.includes(member.vocationId); const fighter = ['warrior', 'champion'].includes(member.vocationId);
-  const cat = rng.weighted(CATEGORIES, (c) => (L.categoryWeights[c] ?? 0) * bias(c) * (1 + L.smart.needWeight * slotNeed(member, c, tier)) * (c === 'shield' ? (fighter ? 1 : L.smart.casterShield) : c === 'weapon' ? (caster ? L.smart.casterWeapon : 1) : 1));
-  return { cat, member };
-}
-/** Pick from a price-sorted pool with a bell curve around the tier's price band, so higher tiers drop heavier pieces. */
-function pickByTier<T extends { price: number }>(rng: Rng, pool: T[], tier: number, extra: (t: T) => number = () => 1): T {
-  const sorted = [...pool].sort((a, b) => a.price - b.price); const n = sorted.length; const center = ((tier - 0.6) / 4.4) * (n - 1); const width = Math.max(1.2, n * 0.28);
-  return rng.weighted(sorted, (t) => (0.04 + Math.exp(-(((sorted.indexOf(t) - center) / width) ** 2))) * extra(t));
-}
-/** Create one item of a category at a gear tier (1-5). Armor and weapon weight rises with tier; quality and enchantment odds rise with tier; trinkets are always enchanted. */
-export function randomItem(content: Content, rng: Rng, tier: number, cat?: Category, genotypes: string[] = [], ctx: LootCtx = {}): Item {
-  const L = content.items.loot; tier = clamp(Math.round(tier), 1, 5); let member = ctx.member;
-  if (!cat && ctx.party && rng.chance(L.smart.chance)) { const sm = smartCategory(content, rng, ctx.party, tier, genotypes); if (sm) { cat = sm.cat; member = sm.member; } }
-  if (!cat) {
-    const w = (c: Category) => { const base = L.categoryWeights[c] ?? 0; if (!genotypes.length) return base; return base * (genotypes.reduce((s, g) => s + (L.genotypeBias[g]?.[c] ?? 1), 0) / genotypes.length); };
-    cat = rng.weighted(CATEGORIES, w);
-  }
-  const q = rng.weighted(content.items.qualities.filter((x) => x.tv <= tier), (x) => x.weight * (x.id === 'poor' ? 1 / (tier * tier) : x.id === 'high' ? 1 + 0.6 * (tier - 1) : x.id === 'superb' ? 0.8 * tier : 1));
-  const magic = rng.chance(L.magicChanceByTV[tier] ?? 0); const trinket = cat === 'belt' || cat === 'neck' || cat === 'ring' || cat === 'cloak';
-  const nAff = trinket && L.trinketAlwaysMagic ? Math.max(1, rng.int(1, L.maxAffixesByTV[tier] ?? 1)) : magic ? rng.int(1, Math.max(1, L.maxAffixesByTV[tier] ?? 1)) : 0;
-  let it: Item;
-  if (cat === 'weapon') {
-    const ws = Object.values(content.weapons).filter((w) => w.id !== 'fist').map((w) => ({ w, price: weaponPrice(w) })); const top = member ? Math.max(1, ...['blades', 'blunt', 'polearms', 'ranged', 'brawl'].map((k) => member!.ranks[k] ?? 0)) : 1;
-    const pick = pickByTier(rng, ws, tier, (x) => (member ? 0.25 + (L.smart.skillWeight * (member.ranks[x.w.skill] ?? 0)) / top : 1)); it = makeGear(content, rng, 'weapon', pick.w.id, q.id);
-  } else if (cat === 'shield') it = makeGear(content, rng, 'shield', pickByTier(rng, Object.values(content.armor).filter((a) => a.slot === 'shield'), tier).id, q.id);
-  else if (trinket) it = makeTrinket(content, rng, rng.pick(content.items.trinkets.filter((t) => t.slot === cat)).id);
-  else it = makeGear(content, rng, 'armor', pickByTier(rng, Object.values(content.armor).filter((a) => a.slot === cat), tier).id, q.id);
-  const ids = pickAffixes(content, rng, cat, tier, nAff); applyAffixes(it, content, ids); it.ilvl = tier;
-  return it;
-}
-/** @deprecated kept for callers that want "some gear". */
-export const randomGear = (content: Content, rng: Rng, tv: number, genotypes: string[] = []) => randomItem(content, rng, tv, undefined, genotypes);
-
-export interface LootPlan { tier: number; rolls: number; chance: number; guaranteed: number; genotypes: string[] }
-/** How much gear a fight yields: tier from the toughest foe's level; more rolls for bigger and harder fights; ranked leaders guarantee drops. */
-export function lootPlan(content: Content, foes: { level: number; genotype: string; rank?: string }[], ratio: number): LootPlan {
-  const R = content.items.loot.rolls; const tier = gearTier(Math.max(1, ...foes.map((f) => f.level))); const ranks = foes.map((f) => R.rankRolls[f.rank ?? ''] ?? 0); const top = Math.max(0, ...ranks);
-  return { tier, rolls: 1 + Math.floor((foes.length - 1) / R.perFoes) + (ratio >= 1.2 ? 1 : 0) + (ratio >= 2 ? 1 : 0), chance: clamp(R.chanceBase + R.chancePerTier * tier + R.chancePerRatio * (ratio - 1), R.minChance, R.maxChance), guaranteed: R.rankGuaranteed ? top : 0, genotypes: [...new Set(foes.map((f) => f.genotype))] };
-}
-/** Loot for a Treasure Value (SRD TV 1-5, for gold). Gear is rolled from the loot plan (or from the TV as a tier) and aimed at slots the party is behind in. */
-export function rollTreasure(content: Content, rng: Rng, tv: number, opts: { genotypes?: string[]; party?: Party; plan?: LootPlan } = {}): { gold: number; items: Item[]; tv: number } {
-  const L = content.items.loot; const items: Item[] = []; let gold = 0; const ctx: LootCtx = { party: opts.party };
-  const trade = content.items.trade.filter((t) => t.tv === tv || (t.tv === tv - 1 && rng.chance(L.tradeLowerTVChance)));
-  if (trade.length) { const t = rng.pick(trade); gold += rng.int(t.gold[0], t.gold[1]); }
-  const plan = opts.plan ?? { tier: tv, rolls: 1 + (tv >= L.extraRollTV ? 1 : 0), chance: L.gearChanceBase + L.gearChancePerTV * tv, guaranteed: 0, genotypes: opts.genotypes ?? [] };
-  for (let i = 0; i < plan.guaranteed; i++) items.push(randomItem(content, rng, Math.min(5, plan.tier + (i === 0 ? 0 : 0)), undefined, plan.genotypes, ctx));
-  for (let i = 0; i < plan.rolls; i++) if (rng.chance(plan.chance)) items.push(randomItem(content, rng, plan.tier, undefined, plan.genotypes, ctx));
-  const cons = content.items.consumables.filter((c) => c.tv <= tv && c.tv > 0);
-  if (cons.length && rng.chance(L.consumableChance)) items.push(makeConsumable(content, rng, rng.pick(cons).id, rng.int(1, 2)));
-  return { gold, items, tv };
-}
-export const tvForLevel = (content: Content, level: number, rng: Rng) => { const r = content.items.tvByLevel[Math.min(level - 1, content.items.tvByLevel.length - 1)] ?? [1, 2]; return rng.int(r[0], r[1]); };
-/** SRD Treasure rule: compare TV (reduced for party size) to Wealth Level. */
-export function applyTreasureToWL(party: Party, tv: number): void {
-  const eff = party.members.length > 6 ? tv - 1 : tv;
-  if (party.wl < eff) party.wl = eff; else if (party.wl === eff) party.wl += 1;
-  party.wl = Math.min(party.wl, 6);
-}
-export function addToInventory(party: Party, it: Item) {
-  if (it.kind === 'consumable') { const e = party.inventory.find((x) => x.baseId === it.baseId && x.kind === 'consumable'); if (e) { e.qty = (e.qty ?? 1) + (it.qty ?? 1); return; } }
-  party.inventory.push(it);
-}
-
-// ---------------- equipping ----------------
-export const isTwoHanded = (content: Content, it?: Item) => !!it && it.kind === 'weapon' && content.weapons[it.baseId]?.hands === 2;
-/** Slots an item can go in. */
-export function slotsFor(content: Content, it: Item): EquipSlot[] {
-  if (it.kind === 'weapon') return isTwoHanded(content, it) ? ['main'] : ['main', 'off'];
-  if (it.kind === 'shield') return ['off'];
-  if (it.kind === 'armor') return [it.slot as EquipSlot];
-  if (it.kind === 'trinket') return it.slot === 'ring' ? ['ring1', 'ring2'] : it.slot === 'neck' ? ['neck'] : [it.slot as EquipSlot];
-  return [];
-}
-export function equipItem(content: Content, c: Character, party: Party, it: Item, slot?: EquipSlot): string | null {
-  const cands = slotsFor(content, it); if (!cands.length) return 'That cannot be equipped.';
-  let target = slot && cands.includes(slot) ? slot : cands.find((s) => !c.equip[s]) ?? cands[0];
-  const take = (s: EquipSlot) => { const prev = c.equip[s]; if (prev) { party.inventory.push(prev); delete c.equip[s]; } };
-  if (it.kind === 'weapon' && target === 'off') { if (isTwoHanded(content, c.equip.main)) take('main'); if (content.weapons[it.baseId].range) return 'A ranged weapon cannot be wielded in the off hand.'; if (!c.equip.main) { target = 'main'; } }
-  if (it.kind === 'weapon' && isTwoHanded(content, it)) take('off');
-  if (it.kind === 'shield' && isTwoHanded(content, c.equip.main)) take('main');
-  take(target); c.equip[target] = it; party.inventory = party.inventory.filter((x) => x.uid !== it.uid); return null;
-}
-export function unequipSlot(c: Character, party: Party, slot: EquipSlot) { const it = c.equip[slot]; if (it) { party.inventory.push(it); delete c.equip[slot]; } }
-/** Convert saves from the old 4-slot layout. */
-export function migrateEquip(c: Character) {
-  const e = c.equip as Record<string, Item | undefined>;
-  if (e.weapon) { c.equip.main = e.weapon; delete e.weapon; }
-  if (e.armor) { const a = e.armor; a.slot = 'torso'; c.equip.torso = a; delete e.armor; }
-  if (e.shield) { c.equip.off = e.shield; delete e.shield; }
-  if (e.trinket) { const t = e.trinket; t.slot = t.slot ?? 'neck'; c.equip.neck = t; delete e.trinket; }
-}
-
-const COMBAT_SKILLS = ['blades', 'blunt', 'polearms', 'brawl', 'ranged'] as const; // tie-break order: melee first
-function weaponForSkill(skill: string, voc: string): string {
-  switch (skill) {
-    case 'blades': return ({ warrior: 'longsword', champion: 'arming', rogue: 'shortsword', dabbler: 'rapier' } as Record<string, string>)[voc] ?? 'dagger';
-    case 'blunt': return ({ warrior: 'heavymace', champion: 'heavymace', rogue: 'lightmace', dabbler: 'lightmace' } as Record<string, string>)[voc] ?? 'club';
-    case 'polearms': return 'shortspear';
-    case 'ranged': return CASTERS.includes(voc) ? 'sling' : 'shortbow';
-    default: return 'dagger';
-  }
-}
-/** Which weapons a new character starts with: one per combat skill they actually invested in (ranks beyond their culture's, plus vocation specialty picks), best first, max three. */
-export function startingWeapons(content: Content, c: Character): { primary: string; others: string[]; skills: string[] } {
-  const voc = content.vocations[c.vocationId]; const cul = content.cultures[c.cultureId];
-  const score = (id: string) => Math.max(0, (c.ranks[id] ?? 0) - (cul.skillRanks[id] ?? 0)) * 5 + Math.max(0, ...c.vocChoices.map((v, i) => (v === id ? voc.choiceBonuses[i] ?? 0 : 0)));
-  let picked = COMBAT_SKILLS.filter((id) => score(id) > 0).sort((a, b) => score(b) - score(a)).slice(0, 3) as string[];
-  if (!picked.length) picked = [COMBAT_SKILLS.slice().sort((a, b) => (c.ranks[b] ?? 0) - (c.ranks[a] ?? 0))[0]];
-  const ids: string[] = []; for (const sk of picked) { const w = weaponForSkill(sk, c.vocationId); if (!ids.includes(w)) ids.push(w); }
-  return { primary: ids[0], others: ids.slice(1), skills: picked };
-}
-export function startingKit(content: Content, rng: Rng, c: Character, party: Party) {
-  const wear: Record<string, string[]> = {
-    warrior: ['chainshirt', 'leather_cap', 'leather_gloves', 'leather_boots'], rogue: ['leather', 'leather_gloves', 'leather_boots'], wizard: ['shoes'], animist: ['furs', 'shoes'],
-    champion: ['boiled', 'leather_cap', 'leather_boots'], dabbler: ['leather', 'leather_boots'], sage: ['shoes'],
-  };
-  const style = ({ warrior: 'shield', champion: 'shield', rogue: 'dagger', dabbler: 'dagger' } as Record<string, string>)[c.vocationId];
-  const { primary, others } = startingWeapons(content, c); const pw = content.weapons[primary];
-  c.equip.main = makeGear(content, rng, 'weapon', primary);
-  const oneHandMelee = pw.hands === 1 && !pw.range;
-  if (style === 'shield') { const sh = makeGear(content, rng, 'shield', 'roundshield'); if (oneHandMelee) c.equip.off = sh; else addToInventory(party, sh); }
-  else if (style === 'dagger' && oneHandMelee && primary !== 'dagger') c.equip.off = makeGear(content, rng, 'weapon', 'dagger');
-  for (const w of wear[c.vocationId] ?? []) { const it = makeGear(content, rng, 'armor', w); c.equip[it.slot as EquipSlot] = it; }
-  for (const w of others) addToInventory(party, makeGear(content, rng, 'weapon', w));
-}
-export { ARMOR_SLOTS };
+export const sellPrice = (it: Item) => Math.max(0, Math.floor((it.kind === 'trade' ? it.value : it.value / 2) * itemQty(it)));
+export const buyPrice = (it: Item) => Math.max(1, Math.round(it.value * 1.0));
+export type { Weapon, Armor };
+void derive;

@@ -8,9 +8,9 @@ At runtime `src/quests/quests.ts` instantiates a template into a concrete `Quest
 2. **Template.** Chosen by weight, filtered by `source` and `minLevel`.
 3. **Locations.** Each stage asks the world generator for a real structure of the required type near the previous stage
    (never reused within a quest). If the world cannot supply one, the template is rejected and another is tried.
-4. **Encounters.** `boss` and `minions` are drawn from monsters native to the site's biome and habitat, near the quest level.
-   Counts grow with party size (escorts for bosses, more minions per member).
-5. **Rewards.** Gold = `40 * level^1.4 * rewardMult * stageMult * partyMult` (x1.5 stretch), XP similar, treasure value 1-5 (SRD Treasure Value).
+4. **Encounters.** `boss` and `minions` are drawn from SRD creatures native to the site's biome (underground creatures for dungeons, ruins and lairs), near the quest level.
+   Group size is chosen so the group's challenge matches the party's strength (see `src/rules/challenge.ts`).
+5. **Rewards.** Gold = half the SRD "Treasure Values per Encounter" figure for the quest level, times (stages + 1), scaled by party size / 4 and `rewardMult`. XP = 300 x level x (0.6 + 0.4 x stages), x1.4 for stretch hooks. On completion the party also rolls the SRD Treasure table at the quest level (twice for stretch hooks).
 6. **Chain reveal.** Stage 1 is marked on the map on accept. Each later stage stays hidden until the previous stage's `reveal` clue is delivered,
    which also lifts the fog around the next location.
 

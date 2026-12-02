@@ -1,46 +1,51 @@
-# Darkmaster Tiles
+# Fury's Playground
 
-Tile-based exploration RPG on the Open00 System (the rules engine behind Against the Darkmaster). Procedural, endless, seed-based world with fog of war.
+A tile-based exploration RPG on the **d20 System Reference Document 3.5** (Open Game Content, OGL 1.0a). Endless, seed-based world with fog of war, villages and cities,
+dungeons and lairs, ferries and ports, quest chains, a party of up to five, and grid combat using the SRD's rules.
 
 ## Run the playtest launcher (web)
 ```
 npm install
-npm run dev            # serves http://localhost:5173
+npm run dev              # serves http://localhost:5173
 npm run typecheck
-npm run validate-content
-npm run encounters     # encounter difficulty report
-npm run balance        # gear vs level combat matrix (slow)
-npm run progression    # a party fights up the levels, equipping only drops (add -- --shop to buy gear too)
-npm run spells         # spell power audit
-npm run smoke          # headless engine playthrough: chargen, battles, exploration, quest chain, save/load
+npm run validate-content # checks the SRD data and the spell/feat tables against each other
+npm run smoke            # headless playthrough: all 11 classes, every implemented spell, every random-encounter monster, quests, loot, saves
+npm run progression      # a party fights up the levels; loot only (add -- --shop to buy gear too; --size 3 --classes cleric,wizard,rogue)
+npm run balance          # win rate against groups at encounter level +0/+2/+4 for levels 1-14
+npm run encounters       # encounter difficulty mix report
+npm run spells           # which SRD spells are implemented, per class and spell level
+npm run build-content    # re-generate content/core from the SRD text (needs python3 and the SRD Markdown; see tools/srd35/README.md)
 ```
 On the title screen tick **Playtest tools** for quick-start parties at any level, a dev panel (backtick in the world view: teleport, reveal, spawn fights,
 balance simulator, hook report, JSON dumps) and save import/export.
 
 ## Standalone app (Windows / macOS)
 Electron wraps the same build: `npm run electron` (run locally), `npm run dist:win`, `npm run dist:mac` (electron-builder).
-Build each installer on its own OS (or CI runner); macOS DMGs need macOS. These installers have NOT been built or tested yet.
+Build each installer on its own OS (or CI runner); macOS DMGs need macOS. These installers have NOT been built or tested.
 
 ## Layout
-- `content/` data packs (see `content/README.md`): kins, cultures, vocations, bestiary, spells, items, structures, quest templates.
-- `src/rules/` dice, characters, items, combat, spells. `src/world/` terrain, structures, fog, encounters. `src/quests/` hooks. `src/game/` orchestration, save/load.
-- `src/render/` procedural tiles and sprites. `src/ui/` screens. `tools/` validators, SRD importer, simulators.
-- `docs/ADVENTURE_HOOKS.md` hook schema and generation.
+- `content/core/` data pack generated from the SRD (races, classes, skills, feats, spells, weapons, armor, goods, magic items, treasure tables, 389 creatures) plus authored structures, quest templates and names. See `content/README.md`.
+- `src/rules/` dice, tables, characters, feats, spells (`spellbook.ts`), items and treasure, units, combat, AI, challenge ratings and ranked creatures. `src/world/` terrain, structures, fog, encounters. `src/quests/` hooks. `src/game/` orchestration, detection, save/load.
+- `src/render/` procedural tiles and sprites. `src/ui/` screens. `tools/` validators, simulators and the SRD parsers in `tools/srd35/`.
+- `docs/OGL.md` the Open Game License and copyright notice. `docs/ADVENTURE_HOOKS.md` hook schema and generation.
 
-## Systems worth knowing
-- **Equipment:** main hand + off hand (shield, a second one-handed weapon, or empty for a two-handed weapon); helm, torso, gloves, legs, boots; belt, necklace, two rings, cloak. Dual wielding: both attacks take -20 (SRD).
-- **Encounters:** difficulty mix of 60 even / 10 easier / 5 much easier / 10 harder / 5 much harder (weights normalized, since they sum to 90). "Much harder" fights are built around a ranked creature: 75% alpha, 10% boss, 10% area boss, 5% region boss (weaker parties get a lower rank). Perception sets how far away you spot them and how much you learn; stealth and distance set your odds to slip away. `npm run encounters` prints the mix.
-- **Water:** lakes and oceans are impassable on foot. Ferry landings (lakes) and ports (oceans) sit on shorelines; each lists other docks on the same water with a price and travel time (ferries 8 tiles/day, ocean ships 15 tiles/day, authored). Crossings eat rations and can meet sea creatures. Quest generation prefers sites you can walk to, and every quest shows the distance, direction and travel time to its first objective, flagging objectives across water.
-- **Gear and balance:** `npm run balance` prints win rate and HP lost for a geared vs starter-kit party of five against five foes at +0/+1/+2 levels. Creature stats were tuned with `tools/tune-bestiary.ts` (authored baseline kept in `content/_reference/bestiary.authored-baseline.json`) so a reasonably geared party wins +1 fights almost always and +2 fights about three times in four.
-- **Items explain themselves:** every item lists its real stats (damage cap, armor type and Defense, penalties, enchantments in plain words). The Pack, shops and equipment slots also show what changes if a chosen hero wears it, using the same numbers as the character sheet.
-- **Loot:** gear tier follows the toughest foe's level (L1-3 tier 1, up to tier 5 at L13+). Bigger and harder fights roll more drops with a higher chance, and ranked leaders guarantee drops. 80% of rolls are aimed at slots the party is behind in (and weapons the hero is trained in). Enchantment odds and quality rise with tier. Tune it in `content/core/items.json` (`loot`).
-- **Spells:** battle-only spells (damage, conditions, debuffs, combat buffs), map-only spells (skill buffs, detections, scouting), and both (healing). Map buffs last half a day. `npm run spells` audits every spell's power per cast against a same-level creature.
-- **Weapons:** characters start with a weapon for each combat skill they invested in (a bow for Ranged, a sword for Blades, and so on). Drawing a weapon from the pack in battle costs your action if an enemy is adjacent, otherwise one step of movement.
-- **Food:** each living member eats a ration a day. Press F to forage (Nature + half Hunting, helped by terrain and party members; a quarter day; 1d4-1 rations plus skill bonuses).
+## The ruleset
+- **Characters:** the 7 SRD races and 11 core classes, levels 1-20, 36 skills, feats, 4d6 / standard array / 25-point buy ability scores. Hit points, saves, base attack bonus, spell slots and skill points follow the SRD class tables.
+- **Combat:** a 5-ft grid. A move action plus a standard action (or a full-round action such as a full attack or charge), iterative attacks, attacks of opportunity, 5-ft steps, flanking and sneak attack, critical threat ranges, damage reduction, energy resistance and immunity, spell resistance, saving throws, and the dying rules (bleed at 0 to -9, dead at -10). Creatures act by their SRD stat blocks.
+- **Spells:** 188 SRD spells are implemented (damage, healing, buffs, debuffs, conditions, save-or-die), plus map spells (detect magic, create food and water, find the path and more). Wizards, clerics, druids, paladins and rangers prepare spells (clerics can convert any slot to a cure spell); sorcerers and bards know a few and cast freely.
+- **Class features:** rage, sneak attack, smite evil, lay on hands, turn undead, bardic inspire courage, flurry of blows, favored enemy, fighter bonus feats, and the weapon, armor and shield proficiencies of every class.
+- **Encounters:** 389 SRD creatures are parsed; 255 appear in random encounters (the rest need rules the game does not model). Difficulty is measured in encounter levels (each +2 CR doubles power). The mix is 60 even / 10 easier / 5 much easier / 10 harder / 5 much harder (weights normalized, since they sum to 90). "Much harder" fights are built around a ranked creature (an SRD "advanced" version with extra Hit Dice): 75% alpha, 10% boss, 10% area boss, 5% region boss. Spot and Listen set how far away you notice them and how much you learn; Hide and Move Silently against their senses set your odds of slipping away.
+- **Treasure:** the SRD treasure tables by encounter level, scaled by each creature's Treasure entry and by party size; gems, art objects, masterwork gear and magic items priced by the SRD formulas. Starting wealth is the class average, spent on a kit that follows the fighting style you choose.
+- **Equipment:** main hand + off hand (shield, a second one-handed weapon, or empty for a two-handed weapon); helm, armor, gloves, legs, boots; belt, necklace, two rings, cloak. Items list their real stats and what changes if a chosen hero wears them.
+- **Water:** lakes and oceans are impassable on foot. Ferry landings (lakes) and ports (oceans) sit on shorelines; each lists other docks on the same water with a price and travel time. Crossings eat rations and can meet sea creatures.
+- **Food:** each living member eats a ration a day. Press F to forage (a quarter day): a Survival check against DC 10, adjusted by terrain, yields 1d4-1 rations plus one per 5 over the DC.
 
 ## Known simplifications
-- Attack/critical tables, the skill-rank curve and a flat +4 HP per level are authored, since the SRD does not publish numeric tables for them.
-- Combat is one action per turn on a grid, not the SRD's nine-phase round. 10 of 38 spell lores exist. Encumbrance, mounts and ships are not modeled.
-- Ocean and lakes are impassable except by ferry or port; rivers can be forded. Docks list at most 8 nearby destinations on the same body of water.
+- The SRD has no XP award table, encounter-level table or character wealth table. XP is 300 x EL (shared by the party, less for easy fights), pacing levels at about 13 even fights as the SRD suggests; encounter levels use 2^(CR/2); party strength is calibrated by simulation (`PARTY_FACTOR` in `src/rules/challenge.ts`).
+- Heroes have one class (no multiclassing, prestige classes, domains, familiars or animal companions). Level-ups are automatic from per-class priorities (skills, feats, spells); you choose at creation. Wizards, clerics, druids, rangers and paladins can prepare any implemented spell on their class list that they have slots for (no spellbook tracking or domain slots). 188 of 599 SRD spells are implemented; the rest are in the data but not offered.
+- Creatures keep their stat blocks, but spell-like abilities, gaze attacks, incorporeal creatures, swallow whole, trample and most special attacks beyond poison, paralysis, level drain, grab, constrict, breath weapons, regeneration and energy damage are not modeled, and creatures that rely on them are kept out of random encounters. Swarms attack automatically. Creatures die at 0 HP (heroes use the dying rules).
+- Diagonal moves cost 1.5 squares, no encumbrance, no ammunition tracking or reloading, a creature occupies one square regardless of size (its reach still applies), ranged attacks do not provoke attacks of opportunity, casting while threatened uses a concentration check instead of provoking.
+- Resting restores all hit points and spells (the SRD's slow healing is skipped). Raising the dead costs 150 gp per level at a temple.
 
-Darkmaster Tiles is an independent production and is not affiliated with Open Ended Games, Inc. It is published under the Powered by Open00 Third Party License. Powered by Open00 is a Open Ended Games, Inc copyright.
+## License
+Fury's Playground is an independent production, not affiliated with or endorsed by Wizards of the Coast. It uses the System Reference Document v3.5 (Open Game Content) under the Open Game License v1.0a; the license text and copyright notice are in `docs/OGL.md` and on the title screen. Product Identity named in the SRD is not used. Game code and authored content (structures, quest templates, names) are original.

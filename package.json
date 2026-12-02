@@ -1,8 +1,8 @@
 {
-  "name": "darkmaster-tiles",
+  "name": "furys-playground",
   "version": "0.1.0",
   "private": true,
-  "description": "Tile-based exploration RPG powered by Open00",
+  "description": "Fury's Playground: a tile-based exploration RPG on the d20 System Reference Document 3.5 (OGL)",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -17,11 +17,12 @@
     "encounters": "tsx tools/encounter-report.ts",
     "balance": "tsx tools/balance.ts",
     "progression": "tsx tools/progression.ts",
-    "spells": "tsx tools/spell-report.ts"
+    "spells": "tsx tools/spell-report.ts",
+    "build-content": "python3 tools/srd35/build.py"
   },
   "build": {
-    "appId": "dev.darkmaster.tiles",
-    "productName": "Darkmaster Tiles",
+    "appId": "dev.furys.playground",
+    "productName": "Fury's Playground",
     "files": [
       "dist/**",
       "electron/**",

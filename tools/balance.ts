@@ -1,54 +1,37 @@
-// Combat balance matrix: win rate of a 5-member party (warrior, rogue, wizard, animist, champion) against the SAME NUMBER of foes
-// at party level +0/+1/+2, with starter gear vs level-appropriate ("reasonably geared") equipment.  Usage: npm run balance [trials]
+// Combat balance matrix: win rate of a standard party (fighter, cleric, rogue, wizard, ranger) against a group of foes at a target encounter level,
+// at party levels 1-14, with the loot-and-shop gear the progression simulator would give. Usage: npm run balance [trials]
 import { loadNodeContent } from './nodeContent';
-import { Game } from '../src/game/game';
 import { Battle } from '../src/rules/combat';
 import { Rng } from '../src/core/rng';
-import { assignByPriority, autoDevelop, createCharacter, derive, finalizeCharacter, rollStatArray } from '../src/rules/character';
-import { startingKit, randomItem, gearTier, type Category } from '../src/rules/items';
-import { tryEquip, applyEquip } from './progression';
-import type { Character, EquipSlot, Item } from '../src/rules/types';
-import type { Content } from '../src/content/types';
+import { makeParty, STANDARD_PARTY } from '../src/rules/party';
+import { levelLoot } from '../src/rules/items';
+import { autoEquip } from '../src/rules/gear';
+import { derive, restSpells } from '../src/rules/character';
+import { aiTurn } from '../src/rules/ai';
+import { PARTY_FACTOR, challenge } from '../src/rules/challenge';
+import type { Party } from '../src/rules/types';
 
 const content = loadNodeContent(); const TRIALS = +(process.argv[2] ?? 30);
-const VOCS = ['warrior', 'rogue', 'wizard', 'animist', 'champion'];
-const KINS: Record<string, string> = { warrior: 'man', rogue: 'halfling', wizard: 'duskelf', animist: 'wildfolk', champion: 'highman' };
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-/** Best affix for a stat among those unlocked at this treasure value and slot. */
-function bestAffix(c: Content, cat: string[], tv: number, stat: string): string[] {
-  const pool = c.items.affixes.filter((a) => a.minTV <= tv && a.mods[stat] && a.slots.some((s) => cat.includes(s))); pool.sort((a, b) => (b.mods[stat] ?? 0) - (a.mods[stat] ?? 0)); return pool[0] ? [pool[0].id] : [];
+/** A party at a level with gear from treasure rolls that match what it would have found so far. */
+export function gearedParty(level: number, seed: number, size = 5): Party {
+  const rng = new Rng(seed); const p = makeParty(content, rng, STANDARD_PARTY.slice(0, size), level);
+  for (let l = 1; l < level; l++) { const t = levelLoot(content, rng, l, Math.round(13 * size / 4 / 3), p); p.gold += t.gold; p.inventory.push(...t.items); autoEquip(content, p); }
+  for (const c of p.members) { c.hp = derive(c, content).hpMax; restSpells(c, content); } return p;
 }
-/** What a party that has been looting and shopping at this level plausibly wears: for each slot, the best of four items rolled from the real loot generator
- *  at the previous level's gear tier (a party is always a little behind the newest drops). Later slots (rings, belt, necklace) come online with level. */
-export function gearUp(c: Content, ch: Character, level: number, rng: Rng) {
-  const tier = gearTier(Math.max(1, level - 1));
-  const plan: [Category, number][] = [['torso', 1], ['weapon', 1], ['shield', 2], ['helm', 2], ['boots', 3], ['gloves', 3], ['cloak', 3], ['legs', 4], ['ring', 4], ['belt', 5], ['neck', 7], ['ring', 8]];
-  for (const [cat, from] of plan) {
-    if (level < from) continue; let best: { it: Item; slot: EquipSlot; gain: number } | null = null;
-    for (let i = 0; i < 4; i++) { const it = randomItem(c, rng, tier, cat, [], { member: ch }); const r = tryEquip(null, ch, it); if (r && r.gain > 0.5 && (!best || r.gain > best.gain)) best = { it, slot: r.slot, gain: r.gain }; }
-    if (best) applyEquip(ch, best.it, best.slot);
+export function fight(level: number, deltaEl: number, trials = TRIALS, size = 5): { win: number; hurt: number; ratio: number } {
+  const pool = Object.values(content.monsters).filter((m) => m.eligible && m.habitat !== 'water' && !m.tags.includes('boss')); let wins = 0, hurt = 0, ratio = 0; let done = 0;
+  for (let t = 0; t < trials; t++) {
+    const rng = new Rng(t * 17 + level); const p = gearedParty(level, t * 31 + level, size); const levels = p.members.map((m) => m.level);
+    // pick the group (one kind, n creatures) whose challenge ratio is closest to the target
+    const target = Math.pow(2, deltaEl / 2); let best: { m: (typeof pool)[0]; n: number; err: number } | null = null;
+    for (const m of pool.filter((x) => Math.abs(x.cr - level) <= 6)) for (let n = 1; n <= 8; n++) { const err = Math.abs(Math.log(challenge(Array(n).fill(m), levels).ratio / target)); if (!best || err < best.err - 0.02 || (err < best.err + 0.02 && rng.chance(0.15))) best = { m, n, err }; }
+    if (!best) continue; const foes = Array(best.n).fill(best.m); ratio += challenge(foes, levels).ratio; done++;
+    const b = new Battle(content, p, foes, 'plains', rng, level); let g = 3000; while (!b.over && g-- > 0 && b.round < 60) { const u = b.current!; b.startTurn(u); if (!u.down && !b.over) aiTurn(b, u); b.endTurn(); }
+    if (b.over === 'party') wins++; hurt += 1 - b.units.filter((u) => u.char).reduce((s, u) => s + Math.max(0, u.hp), 0) / b.units.filter((u) => u.char).reduce((s, u) => s + u.hpMax, 0);
   }
-}
-export function party(level: number, geared: boolean, seed: number): Game {
-  const rng = new Rng(seed); const g = new Game(content, 'bal' + seed);
-  VOCS.forEach((v, i) => {
-    const ch = createCharacter({ name: v, kinId: KINS[v], cultureId: ['plains', 'city', 'fey', 'weald', 'noble'][i], vocationId: v, baseStats: assignByPriority(rollStatArray(rng), v), manSkill: 'perception', vocChoices: ['blades', 'ranged', 'blunt'], cultureLore: v === 'wizard' ? 'eldritchfire' : v === 'animist' ? 'healing' : undefined }, content, 'b' + i);
-    autoDevelop(ch, content); for (let l = 2; l <= level; l++) { ch.level = l; ch.pendingDP = { ...content.vocations[v].dp }; ch.lvlRanks = {}; autoDevelop(ch, content); }
-    if (i === 0) g.startParty(ch); else { g.party.members.push(ch); startingKit(content, rng, ch, g.party); }
-    if (geared) gearUp(content, ch, level, rng); finalizeCharacter(ch, content); const dv = derive(ch, content); ch.hp = dv.hpMax; ch.mp = dv.mpMax;
-  }); return g;
-}
-export function winRate(level: number, delta: number, geared: boolean, trials = TRIALS, count = 5): number { return fight(level, delta, geared, trials, count).win; }
-/** win = share of fights won; hurt = average share of the party's HP lost (a smoother measure than win rate). */
-export function fight(level: number, delta: number, geared: boolean, trials = TRIALS, count = 5): { win: number; hurt: number } {
-  const pool = Object.values(content.monsters).filter((m) => m.habitat !== 'water' && !m.tags.includes('boss')); const target = level + delta;
-  let cands = pool.filter((m) => m.level === target); if (!cands.length) { const best = Math.min(...pool.map((m) => Math.abs(m.level - target))); cands = pool.filter((m) => Math.abs(m.level - target) === best); } let wins = 0, hurt = 0;
-  for (let t = 0; t < trials; t++) { const g = party(level, geared, t * 17 + level); const m = cands[t % cands.length]; const b = new Battle(content, g.party, Array.from({ length: count }, () => m), 'plains', new Rng(t + 1000 * level), level);
-    let k = 0; while (!b.over && k++ < 120) b.advance(true); if (b.over === 'party') wins++; hurt += 1 - g.party.members.reduce((t, c) => t + Math.max(0, c.hp), 0) / g.party.members.reduce((t, c) => t + derive(c, content).hpMax, 0); }
-  return { win: wins / trials, hurt: hurt / trials };
+  return { win: wins / Math.max(1, done), hurt: hurt / Math.max(1, done), ratio: ratio / Math.max(1, done) };
 }
 if (process.argv[1]?.endsWith('balance.ts')) {
-  console.log(`win rate, 5 heroes vs 5 foes of party level +0/+1/+2 (${TRIALS} trials per cell)`);
-  console.log('level | starter gear (win/HP lost) +0, +1, +2 | geared +0, +1, +2');
-  for (const L of [2, 4, 7, 10, 13]) { const f = (g: boolean) => [0, 1, 2].map((d) => { const r = fight(L, d, g); return `${String(Math.round(100 * r.win)).padStart(3)}%/${r.hurt.toFixed(2)}`; }).join('  '); console.log(`L${String(L).padEnd(3)} |                ${f(false)} |        ${f(true)}`); }
+  console.log(`party factor ${PARTY_FACTOR}. win rate / share of party HP lost, 5 heroes vs one kind of foe at encounter level = party level +0, +2, +4 (${TRIALS} trials per cell)`);
+  for (const L of [1, 2, 4, 7, 10, 14]) console.log(`L${String(L).padEnd(3)}| ` + [0, 2, 4].map((d) => { const r = fight(L, d); return `${String(Math.round(100 * r.win)).padStart(3)}% / ${r.hurt.toFixed(2)} (ratio ${r.ratio.toFixed(1)})`; }).join('   '));
 }

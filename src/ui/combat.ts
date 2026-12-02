@@ -1,22 +1,30 @@
-import type { Content } from '../content/types';
-import { Battle, MOVE_TILES, type Unit } from '../rules/combat';
+import type { BiomeId, Content, SpellDef } from '../content/types';
+import { Battle, cheb, GH, GW } from '../rules/combat';
+import type { Unit } from '../rules/units';
 import { h, clear, bar, modal } from './dom';
-import { charSprite, monsterSprite, sizeOfMonster, drawSprite } from '../render/sprites';
+import { heroSprite, monsterSprite, sizeOfMonster, drawSprite } from '../render/sprites';
 import { biomeTile } from '../render/tiles';
-import type { BiomeId } from '../content/types';
-import { derive } from '../rules/character';
+import { castable, layOnHandsPool, musicUses, rageUses, smiteUses, turnUses } from '../rules/character';
+import { SPELLBOOK, effectLine } from '../rules/spellbook';
+import { usableConsumable } from '../rules/items';
+import { signed } from '../rules/dice';
+import { aiTurn } from '../rules/ai';
 
-const T = 54;
+const T = 52;
 export interface CombatOpts { content: Content; battle: Battle; biome: BiomeId; allowFlee: boolean; onEnd: (b: Battle) => void; autoStart?: boolean }
+type Mode = 'move' | 'charge' | { spell: SpellDef } | { item: string };
+const COND_ICON: Record<string, string> = { sleep: '💤', held: '⛓', dazed: '✦', stunned: '✦', slowed: '🐌', hasted: '⚡', frightened: '!', shaken: '~', blind: '🕶', entangled: '🕸', nauseated: '🤢', prone: '⬇', confused: '?', poisoned: '☣', charmed: '♥' };
 
 export function combatScreen(o: CombatOpts): HTMLElement {
   const { battle: b, content } = o;
-  const canvas = h('canvas', { width: b.w * T, height: b.h * T }); const ctx = canvas.getContext('2d')!;
+  const canvas = h('canvas', { width: GW * T, height: GH * T }); const ctx = canvas.getContext('2d')!;
   const logEl = h('div', { class: 'log', style: { height: '170px', width: '100%', borderRadius: '8px', border: '1px solid var(--line)' } });
-  const side = h('div', { class: 'col', style: { width: '330px' } }); const bar2 = h('div', { class: 'actions' });
+  const side = h('div', { class: 'col', style: { width: '340px' } }); const bar2 = h('div', { class: 'actions' });
   const root = h('div', { class: 'combat', style: { gap: '10px', padding: '10px' } }, h('div', { class: 'col grow', style: { alignItems: 'center', minWidth: 0 } }, canvas, logEl), side);
-  let mode: 'move' | { spell: string } | { item: string } = 'move'; let auto = !!o.autoStart; let busy = false; let ended = false; let logN = 0; let hover: { x: number; y: number } | null = null; let flash: { id: string; t: number } | null = null;
+  let mode: Mode = 'move'; let auto = !!o.autoStart; let busy = false; let ended = false; let logN = 0; let hover: { x: number; y: number } | null = null; let flash: { id: string; t: number } | null = null;
   const speed = () => (auto ? 120 : 320);
+  const spriteOf = (u: Unit) => (u.char ? heroSprite(u.char) : monsterSprite(u.mon!));
+  const targetKind = (sp: SpellDef) => b.spellTargetKind(sp);
 
   const draw = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -24,96 +32,96 @@ export function combatScreen(o: CombatOpts): HTMLElement {
     for (const k of b.blocked) { const [x, y] = k.split(',').map(Number); ctx.fillStyle = 'rgba(40,30,20,.85)'; ctx.fillRect(x * T + 6, y * T + 6, T - 12, T - 12); ctx.fillStyle = 'rgba(90,80,60,.9)'; ctx.fillRect(x * T + 10, y * T + 8, T - 22, T - 22); }
     ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; for (let x = 0; x <= b.w; x++) { ctx.beginPath(); ctx.moveTo(x * T, 0); ctx.lineTo(x * T, b.h * T); ctx.stroke(); } for (let y = 0; y <= b.h; y++) { ctx.beginPath(); ctx.moveTo(0, y * T); ctx.lineTo(b.w * T, y * T); ctx.stroke(); }
     const cur = b.current;
-    if (cur && cur.side === 'party' && !auto && !b.over) {
-      if (mode === 'move' && !cur.acted) { for (const k of b.reachable(cur, MOVE_TILES - cur.moved).keys()) { const [x, y] = k.split(',').map(Number); ctx.fillStyle = 'rgba(90,160,255,.25)'; ctx.fillRect(x * T, y * T, T, T); } }
-      for (const u of b.units) if (!u.dead && u.side === 'foe') { const ok = typeof mode === 'object' ? (('spell' in mode) ? (b.dist(cur, u) <= 8 && content.spells[mode.spell].target.startsWith('enem')) : false) : (!cur.acted && b.canAttack(cur, u)); if (ok) { ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 2, u.y * T + 2, T - 4, T - 4); } }
+    if (cur && cur.side === 'party' && !auto && !b.over && !busy) {
+      if (mode === 'move') { const left = b.moveLeft(cur); if (left > 0) for (const [k, c] of b.reachable(cur, left)) { const [x, y] = k.split(',').map(Number); ctx.fillStyle = c <= cur.speed - cur.moved + 1e-9 ? 'rgba(90,160,255,.25)' : 'rgba(255,200,90,.22)'; ctx.fillRect(x * T, y * T, T, T); } }
+      for (const u of b.units) if (!u.dead && !u.down && u.side === 'foe') { let ok = false; if (mode === 'move') ok = !cur.std && !cur.full && (cur.single?.ranged ? cheb(cur, u) <= (cur.single.range || 8) : cheb(cur, u) <= cur.reach); else if (mode === 'charge') ok = cheb(cur, u) >= 2 && cheb(cur, u) <= cur.speed * 2; else if ('spell' in mode) ok = targetKind(mode.spell) === 'enemy' || targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area'; if (ok) { ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 2, u.y * T + 2, T - 4, T - 4); } }
+      if (typeof mode === 'object' && 'spell' in mode && targetKind(mode.spell) === 'ally') for (const u of b.units) if (u.side === 'party' && !u.dead) { ctx.strokeStyle = '#5affa0'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 2, u.y * T + 2, T - 4, T - 4); }
     }
     for (const u of [...b.units].sort((a, z) => a.y - z.y)) {
-      if (u.dead) { ctx.globalAlpha = 0.35; }
-      const spr = u.char ? charSprite(content.kins[u.char.kinId], u.char.vocationId, u.char.portrait.accent) : monsterSprite(u.mon!); const sc = u.char ? 1 : sizeOfMonster(u.mon!);
-      const size = T * sc; const ox = (T - size) / 2;
-      if (u.dying > 0) ctx.globalAlpha = 0.5;
-      drawSprite(ctx, spr, u.x * T + ox, u.y * T + (T - size), size, u.side === 'foe');
-      ctx.globalAlpha = 1;
+      if (u.fled) continue; if (u.dead || u.down) ctx.globalAlpha = 0.35; const spr = spriteOf(u); const sc = u.char ? 1 : sizeOfMonster(u.mon!); const size = T * sc; const ox = (T - size) / 2;
+      drawSprite(ctx, spr, u.x * T + ox, u.y * T + (T - size), size, u.side === 'foe'); ctx.globalAlpha = 1;
       if (cur === u && !b.over) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 1, u.y * T + 1, T - 2, T - 2); }
       if (flash && flash.id === u.id && Date.now() - flash.t < 250) { ctx.fillStyle = 'rgba(255,60,40,.45)'; ctx.fillRect(u.x * T, u.y * T, T, T); }
-      if (!u.dead) {
-        ctx.fillStyle = '#000a'; ctx.fillRect(u.x * T + 4, u.y * T + T - 7, T - 8, 5); ctx.fillStyle = u.side === 'party' ? '#58b86a' : '#d4574a'; ctx.fillRect(u.x * T + 5, u.y * T + T - 6, Math.max(0, (T - 10) * (u.hp / u.hpMax)), 3);
-        if (u.conds.length || u.effects.length || u.dying > 0) { ctx.font = '10px sans-serif'; ctx.fillStyle = '#fff'; const s = (u.dying > 0 ? '☠' : '') + u.conds.map((c) => ({ stunned: '✦', held: '⛓', frightened: '!', bleeding: '🩸', poisoned: '☣' } as Record<string, string>)[c.id] ?? '·').join('') + (u.effects.length ? '▲' : ''); ctx.fillText(s, u.x * T + 4, u.y * T + 12); }
+      if (!u.dead && !(u.down && u.side === 'foe')) {
+        ctx.fillStyle = '#000a'; ctx.fillRect(u.x * T + 4, u.y * T + T - 7, T - 8, 5); ctx.fillStyle = u.side === 'party' ? '#58b86a' : '#d4574a'; ctx.fillRect(u.x * T + 5, u.y * T + T - 6, Math.max(0, (T - 10) * (Math.max(0, u.hp) / u.hpMax)), 3);
+        const icons = (u.hp < 0 ? '☠' : '') + u.conds.map((c) => COND_ICON[c.id] ?? '·').join('') + (u.raging ? '🔥' : '') + (u.effects.length ? '▲' : ''); if (icons) { ctx.font = '11px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(icons, u.x * T + 3, u.y * T + 12); }
       }
     }
     if (hover) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(hover.x * T + .5, hover.y * T + .5, T - 1, T - 1); }
   };
-  const unitCard = (u: Unit) => h('div', { class: 'card', style: { opacity: u.dead ? '.4' : '1', borderColor: b.current === u ? 'var(--gold)' : '' } },
-    h('div', { class: 'row' }, h('b', null, u.name), h('span', { class: 'dim small' }, `L${u.level}`), h('span', { class: 'grow' }), h('span', { class: 'small' }, `${Math.max(0, u.hp)}/${u.hpMax}`)), bar(u.hp, u.hpMax), u.char ? bar(u.mp, derive(u.char, content).mpMax, 'mp') : null,
+  const unitCard = (u: Unit) => h('div', { class: 'card', style: { opacity: u.dead || u.fled ? '.4' : '1', borderColor: b.current === u ? 'var(--gold)' : '' }, title: u.mon ? `${u.mon.name}: AC ${u.ac}, touch ${u.touch}, ${u.mon.type}` : '' },
+    h('div', { class: 'row' }, h('b', null, u.name), h('span', { class: 'dim small' }, u.char ? `L${u.level} ${content.classes[u.char.classId].name}` : `CR ${u.cr < 1 ? '1/' + Math.round(1 / u.cr) : Math.round(u.cr)}`), h('span', { class: 'grow' }), h('span', { class: 'small' }, `${u.hp}/${u.hpMax}${u.temp ? ' +' + u.temp : ''} · AC ${b.acOf(u, { melee: true })}`)), bar(Math.max(0, u.hp), u.hpMax),
     h('div', { class: 'small dim' }, [...u.conds.map((c) => c.id), ...u.effects.map((e) => `${e.source} ${e.amount > 0 ? '+' : ''}${e.amount} ${e.stat}`)].join(', ')));
   const refreshSide = () => {
     clear(side); const cur = b.current;
     side.append(h('h3', null, `Round ${b.round}`), ...b.units.filter((u) => u.side === 'party').map(unitCard), h('h3', null, 'Enemies'), ...b.units.filter((u) => u.side === 'foe').map(unitCard));
     clear(bar2);
-    if (cur && cur.side === 'party' && !auto && !b.over && !busy) {
-      const mk = (label: string, fn: () => void, dis = false, cls = '') => bar2.append(h('button', { class: cls, disabled: dis, onclick: fn }, label));
-      mk('🛡 Defend', () => { b.defend(cur); afterAct(); }, cur.acted);
-      mk('✋ Concentrate', () => { b.concentrate(cur); afterAct(); }, cur.acted || !cur.spells.length);
-      mk('✨ Spell', () => openSpells(cur), cur.acted || !cur.spells.length);
-      mk('🗡 Weapon', () => openWeapons(cur), !b.party.inventory.some((i) => i.kind === 'weapon') || (b.isEngaged(cur) ? cur.acted : cur.moved >= MOVE_TILES));
-      mk('🧪 Item', () => openItems(cur), cur.acted);
-      mk('⏭ End turn', () => { endPlayerTurn(); });
-      if (o.allowFlee) mk('🏃 Flee', () => { b.flee(cur); afterAct(); }, cur.acted, 'danger');
-      bar2.append(h('div', { class: 'small dim', style: { width: '100%' } }, mode === 'move' ? `Click a blue tile to move (${MOVE_TILES - cur.moved} left), or a red-outlined enemy to attack with ${cur.atk.name}.` : 'spell' in mode ? `Casting ${content.spells[mode.spell].name}: click a target. (Esc to cancel)` : 'Choose target.'));
+    if (cur && cur.side === 'party' && !auto && !b.over && !busy && !cur.down) {
+      const mk = (label: string, fn: () => void, dis = false, cls = '', title = '') => bar2.append(h('button', { class: cls, disabled: dis, title, onclick: fn }, label));
+      const c = cur.char!; const engaged = b.isEngaged(cur); const canStd = !cur.std && !cur.full && !b.incapacitated(cur);
+      mk('🛡 Defend', () => { b.defend(cur); afterAct(); }, !canStd, '', 'Total defense: +4 AC until your next turn');
+      mk('⚔ Charge', () => { mode = mode === 'charge' ? 'move' : 'charge'; full(); }, !canStd || cur.moved > 0, mode === 'charge' ? 'primary' : '', 'Move up to double speed and attack at +2 (AC -2)');
+      mk('✨ Spell', () => openSpells(cur), !canStd || !castable(c, content).length);
+      mk('🗡 Weapon', () => openWeapons(cur), !b.party.inventory.some((i) => i.kind === 'weapon'));
+      mk('🧪 Item', () => openItems(cur), !canStd);
+      if (rageUses(c)) mk(cur.raging ? '🔥 Raging' : '🔥 Rage', () => { b.rage(cur); full(); }, !!cur.raging || rageUses(c) - (c.res.rage ?? 0) <= 0, '', '+4 Str and Con (+2 attack and damage, temporary hit points), -2 AC');
+      if (smiteUses(c)) mk('☀ Smite evil', () => { b.smite(cur); full(); }, cur.smiting || smiteUses(c) - (c.res.smite ?? 0) <= 0);
+      if (layOnHandsPool(c)) mk(`🙌 Lay on hands (${layOnHandsPool(c) - (c.res.loh ?? 0)})`, () => { mode = { item: 'loh' }; full(); }, !canStd || layOnHandsPool(c) - (c.res.loh ?? 0) <= 0);
+      if (musicUses(c)) mk('🎵 Inspire courage', () => { b.inspireCourage(cur); afterAct(); }, !canStd || musicUses(c) - (c.res.music ?? 0) <= 0);
+      if (turnUses(c)) mk('✝ Turn undead', () => { if (!b.turnUndead(cur)) b.say('No undead in range.', 'info'); afterAct(); }, !canStd || turnUses(c) - (c.res.turn ?? 0) <= 0);
+      mk('⏭ End turn', () => endPlayerTurn());
+      if (o.allowFlee) mk('🏃 Flee', () => { b.flee(cur); afterAct(); }, !canStd, 'danger');
+      const left = b.moveLeft(cur);
+      bar2.append(h('div', { class: 'small dim', style: { width: '100%' } }, mode === 'move' ? `${cur.name}: ${cur.std || cur.full ? 'no standard action' : engaged || cur.moved ? 'attack = one strike (you have moved)' : 'click an enemy to full-attack'}; move ${Math.max(0, Math.round(left * 5))} ft left. Blue = move, amber = double move (uses your attack). Shift-click an adjacent square for a 5-ft step (no attacks of opportunity).` : mode === 'charge' ? 'Charge: click an enemy at least 2 squares away (Esc to cancel).' : 'spell' in mode ? `Casting ${mode.spell.name}: click ${targetKind(mode.spell) === 'ally' ? 'an ally' : targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area' ? 'the target square' : 'an enemy'}. (Esc to cancel)` : 'Choose a target (Esc to cancel).'));
     }
     side.append(bar2, h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: auto, onchange: (e: Event) => { auto = (e.target as HTMLInputElement).checked; pump(); } }), 'Auto-battle (AI plays all units)'));
   };
-  const syncLog = () => { while (logN < b.log.length) { const e = b.log[logN++]; logEl.append(h('div', { class: e.kind }, e.text)); if (e.unit && ['hit', 'crit'].includes(e.kind) && e.target) flash = { id: e.target, t: Date.now() }; } logEl.scrollTop = logEl.scrollHeight; };
+  const syncLog = () => { while (logN < b.log.length) { const e = b.log[logN++]; logEl.append(h('div', { class: e.kind }, e.text)); if (['hit', 'crit'].includes(e.kind) && e.target) flash = { id: e.target, t: Date.now() }; } logEl.scrollTop = logEl.scrollHeight; };
   const full = () => { syncLog(); draw(); refreshSide(); if (b.over && !ended) finish(); };
   const finish = () => {
-    ended = true; setTimeout(() => { draw(); }, 0);
-    const win = b.over === 'party';
-    const m = modal(win ? 'Victory!' : b.fled ? 'You escaped' : 'Defeat', h('div', null, win ? 'The foes are routed.' : b.fled ? 'The party slips away.' : 'The party has fallen…'), [{ label: 'Continue', cls: 'primary', onClick: () => o.onEnd(b) }], { narrow: true });
-    void m;
+    ended = true; setTimeout(() => { draw(); }, 0); const win = b.over === 'party';
+    modal(win ? 'Victory!' : b.fled ? 'You escaped' : 'Defeat', h('div', null, win ? 'The foes are routed.' : b.fled ? 'The party slips away.' : 'The party has fallen…'), [{ label: 'Continue', cls: 'primary', onClick: () => o.onEnd(b) }], { narrow: true });
   };
-  const afterAct = () => { mode = 'move'; full(); const cur = b.current; if (cur && cur.acted && !b.over) setTimeout(endPlayerTurn, 250); };
-  const endPlayerTurn = () => { if (busy || b.over) return; b.endTurn(); full(); pump(); };
+  const afterAct = () => { mode = 'move'; full(); const cur = b.current; if (cur && cur.std && cur.full && !b.over) setTimeout(endPlayerTurn, 250); };
+  const endPlayerTurn = () => { if (busy || b.over) return; mode = 'move'; b.endTurn(); full(); pump(); };
   const pump = async () => {
     if (busy) return; busy = true;
     try {
-      let guard = 400;
+      let guard = 600;
       while (!b.over && guard-- > 0) {
-        const u = b.current; if (!u) break;
-        if (u.side === 'foe' || auto) { b.aiTurn(u); full(); await new Promise((r) => setTimeout(r, speed())); if (b.over) break; b.endTurn(); full(); continue; }
-        b.startTurn(u); full(); if (b.over) break;
-        if (u.dead || u.dying > 0) { b.endTurn(); continue; }
-        if (b.has(u, 'stunned')) { b.say(`${u.name} is stunned and loses the turn.`, 'info'); full(); await new Promise((r) => setTimeout(r, 400)); b.endTurn(); continue; }
+        const u = b.current; if (!u) break; b.startTurn(u); full(); if (b.over) break;
+        if (u.dead || u.down || u.fled) { b.endTurn(); continue; }
+        if (u.side === 'foe' || auto) { aiTurn(b, u); full(); await new Promise((r) => setTimeout(r, speed())); if (b.over) break; b.endTurn(); full(); continue; }
+        if (b.incapacitated(u)) { b.say(`${u.name} cannot act.`, 'info'); full(); await new Promise((r) => setTimeout(r, 400)); b.endTurn(); continue; }
         break; // player's turn
       }
     } finally { busy = false; full(); }
   };
   const openSpells = (u: Unit) => {
-    const m = modal('Cast a spell', () => h('div', { class: 'col' }, u.spells.map((id) => content.spells[id]).sort((a, z) => a.weave - z.weave).map((sp) => h('div', { class: 'card row' }, h('b', null, `${sp.name}`), h('span', { class: 'dim small' }, `${content.lores[sp.lore].name} W${sp.weave} • ${sp.mp} MP • ${sp.target}`), h('span', { class: 'grow small dim' }, sp.desc), h('button', { disabled: u.mp < sp.mp, onclick: () => { m.close(); pickSpell(u, sp.id); } }, 'Cast')))), [{ label: 'Cancel' }]);
+    const list = castable(u.char!, content).filter((x) => SPELLBOOK[x.sp.id]);
+    const m = modal('Cast a spell', () => h('div', { class: 'col' }, list.map(({ sp, level, left }) => h('div', { class: 'card row' }, h('b', null, sp.name), h('span', { class: 'dim small' }, `L${level} • ${left} left • ${effectLine(SPELLBOOK[sp.id])}`), h('span', { class: 'grow small dim' }, `${sp.range}${sp.save && sp.save !== 'None' ? ' • save: ' + sp.save : ''}`), h('button', { disabled: left <= 0, onclick: () => { m.close(); pickSpell(u, sp); } }, 'Cast')))), [{ label: 'Cancel' }]);
   };
-  const pickSpell = (u: Unit, id: string) => {
-    const sp = content.spells[id];
-    if (sp.target === 'self') { b.cast(u, sp, u); afterAct(); return; }
-    if (sp.target === 'allies') { b.cast(u, sp, u); afterAct(); return; }
-    mode = { spell: id }; full();
-  };
+  const pickSpell = (u: Unit, sp: SpellDef) => { const k = targetKind(sp); if (k === 'self' || k === 'allies') { b.cast(u, sp); afterAct(); return; } mode = { spell: sp }; full(); };
   const openWeapons = (u: Unit) => {
-    const engaged = b.isEngaged(u); const ws = b.party.inventory.filter((i) => i.kind === 'weapon');
-    const m = modal('Switch weapon', () => h('div', { class: 'col' }, h('div', { class: 'small dim' }, engaged ? 'An enemy is adjacent: drawing a weapon uses your action.' : 'No enemy adjacent: drawing a weapon costs one step of movement.'),
-      ...ws.map((it) => { const w = b.content.weapons[it.baseId]; return h('div', { class: 'card row' }, h('b', null, it.name), h('span', { class: 'dim small' }, `${w.hands === 2 ? 'two-handed' : 'one-handed'}${w.range ? `, ranged ${w.range} m` : ', melee'} · ${b.content.skills[w.skill].name}`), h('span', { class: 'grow' }), h('button', { onclick: () => { m.close(); const err = b.switchWeapon(u, it); if (err) { b.say(err, 'info'); full(); } else afterAct(); } }, 'Draw')); })), [{ label: 'Cancel' }]);
+    const ws = b.party.inventory.filter((i) => i.kind === 'weapon');
+    const m = modal('Switch weapon', () => h('div', { class: 'col' }, h('div', { class: 'small dim' }, 'Drawing a weapon is a move action (a standard action if you have already moved). Quick Draw makes it free.'),
+      ...ws.map((it) => { const w = b.content.weapons[it.baseId]; return h('div', { class: 'card row' }, h('b', null, it.name), h('span', { class: 'dim small' }, `${w.dmgM} ${w.critRange < 20 ? w.critRange + '-20/' : ''}x${w.critMult}${w.range ? `, ranged ${w.range} ft` : ', melee'}`), h('span', { class: 'grow' }), h('button', { onclick: () => { m.close(); const err = b.switchWeapon(u, it); if (err) { b.say(err, 'info'); full(); } else afterAct(); } }, 'Draw')); })), [{ label: 'Cancel' }]);
   };
   const openItems = (u: Unit) => {
-    const items = b.party.inventory.filter((i) => i.kind === 'consumable' && content.items.consumables.find((c) => c.id === i.baseId && (c.heal || c.cure || c.mp)));
-    const m = modal('Use an item', () => h('div', { class: 'col' }, items.length ? items.map((it) => h('div', { class: 'card row' }, h('b', null, `${it.name} ×${it.qty ?? 1}`), h('span', { class: 'grow' }), b.units.filter((x) => x.side === 'party' && b.dist(u, x) <= 1 && (!x.dead || false)).map((t) => h('button', { class: 'small', onclick: () => { m.close(); b.useItem(u, it, t); afterAct(); } }, t.name)))) : h('div', { class: 'dim' }, 'No usable items. (Targets must be adjacent.)')), [{ label: 'Cancel' }]);
+    const items = b.party.inventory.filter((i) => usableConsumable(i) === 'heal' || usableConsumable(i) === 'thrown' || usableConsumable(i) === 'antitoxin');
+    const m = modal('Use an item', () => h('div', { class: 'col' }, items.length ? items.map((it) => { const k = usableConsumable(it); const tg = k === 'thrown' ? b.units.filter((x) => x.side === 'foe' && !x.dead && !x.down && cheb(u, x) <= 6) : b.units.filter((x) => x.side === 'party' && cheb(u, x) <= 1 && !x.dead);
+      return h('div', { class: 'card row' }, h('b', null, `${it.name} ×${it.qty ?? 1}`), h('span', { class: 'small dim' }, k === 'thrown' ? 'thrown at an enemy within 30 ft' : 'on an adjacent ally'), h('span', { class: 'grow' }), tg.map((t) => h('button', { class: 'small', onclick: () => { m.close(); b.useItem(u, it, t); afterAct(); } }, t.name))); }) : h('div', { class: 'dim' }, 'No usable items.')), [{ label: 'Cancel' }]);
   };
   const cellOf = (e: MouseEvent) => { const r = canvas.getBoundingClientRect(); return { x: Math.floor(((e.clientX - r.left) / r.width) * b.w), y: Math.floor(((e.clientY - r.top) / r.height) * b.h) }; };
   canvas.addEventListener('mousemove', (e) => { hover = cellOf(e); draw(); });
   canvas.addEventListener('click', (e) => {
-    const cur = b.current; if (!cur || cur.side !== 'party' || auto || busy || b.over) return; const { x, y } = cellOf(e); const t = b.at(x, y);
-    if (typeof mode === 'object' && 'spell' in mode) { const sp = content.spells[mode.spell]; if (t && ((t.side !== cur.side) === sp.target.startsWith('enem') || (t.side === cur.side && !sp.target.startsWith('enem')))) { if (b.cast(cur, sp, t)) afterAct(); else { b.say('Cannot cast that there.', 'info'); full(); } } return; }
-    if (t && t.side === 'foe') { if (b.attack(cur, t)) afterAct(); else if (!cur.acted) { b.say(`${t.name} is out of reach.`, 'info'); full(); } return; }
-    if (!t && b.moveTo(cur, x, y)) full();
+    const cur = b.current; if (!cur || cur.side !== 'party' || auto || busy || b.over) return; const { x, y } = cellOf(e); const t = b.unitAt({ x, y });
+    if (typeof mode === 'object' && 'spell' in mode) { const sp = mode.spell; const k = targetKind(sp); const ok = k === 'ally' ? t && t.side === 'party' : k === 'enemy' ? t && t.side === 'foe' : true; if (!ok) { b.say('Pick a valid target.', 'info'); full(); return; } if (b.cast(cur, sp, k === 'point' || k === 'area' ? { x, y } : t)) afterAct(); else { b.say('Cannot cast that there (out of range?).', 'info'); full(); } return; }
+    if (typeof mode === 'object' && 'item' in mode) { if (t && t.side === 'party' && b.layOnHands(cur, t)) afterAct(); else { b.say('Pick an adjacent ally.', 'info'); mode = 'move'; full(); } return; }
+    if (mode === 'charge') { if (t && t.side === 'foe') { if (b.charge(cur, t)) afterAct(); else { b.say('Cannot charge there (needs a clear path of at least 2 squares).', 'info'); full(); } } return; }
+    if (t && t.side === 'foe') { if (b.attack(cur, t)) afterAct(); else if (!cur.std) { b.say(`${t.name} is out of reach: move closer first.`, 'info'); full(); } return; }
+    if (!t) { if (e.shiftKey) { if (b.fiveStep(cur, x, y)) full(); return; } if (b.moveTo(cur, x, y)) full(); }
   });
   window.addEventListener('keydown', function esc(e) { if (!root.isConnected) { window.removeEventListener('keydown', esc); return; } if (e.key === 'Escape') { mode = 'move'; full(); } });
-  full(); pump(); return root;
+  full(); pump(); void signed; return root;
 }
