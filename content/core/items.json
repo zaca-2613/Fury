@@ -6,7 +6,7 @@
    "tv": 0,
    "weight": 20,
    "cmb": -5,
-   "def": -5,
+   "def": -3,
    "valueMult": 0.5
   },
   {
@@ -23,8 +23,8 @@
    "name": "Fine",
    "tv": 1,
    "weight": 25,
-   "cmb": 5,
-   "def": 5,
+   "cmb": 6,
+   "def": 2,
    "valueMult": 3
   },
   {
@@ -32,8 +32,8 @@
    "name": "Superb",
    "tv": 3,
    "weight": 8,
-   "cmb": 10,
-   "def": 10,
+   "cmb": 12,
+   "def": 4,
    "valueMult": 8
   }
  ],
@@ -109,7 +109,7 @@
    ],
    "minTV": 1,
    "mods": {
-    "def": 3
+    "def": 2
    }
   },
   {
@@ -122,7 +122,7 @@
    ],
    "minTV": 2,
    "mods": {
-    "def": 5
+    "def": 4
    }
   },
   {
@@ -135,7 +135,7 @@
    ],
    "minTV": 3,
    "mods": {
-    "def": 10
+    "def": 6
    }
   },
   {
@@ -148,7 +148,7 @@
    ],
    "minTV": 4,
    "mods": {
-    "def": 15,
+    "def": 9,
     "tsr": 10
    }
   },
@@ -426,7 +426,7 @@
    ],
    "minTV": 1,
    "mods": {
-    "def": 3
+    "def": 2
    }
   },
   {
@@ -438,7 +438,7 @@
    ],
    "minTV": 2,
    "mods": {
-    "def": 5,
+    "def": 3,
     "tsr": 5
    }
   }

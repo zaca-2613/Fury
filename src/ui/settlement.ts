@@ -9,26 +9,27 @@ import { h, modal, rerender, toast, type ModalHandle } from './dom';
 import { itemLabel, questLine } from './sheets';
 import { charSprite } from '../render/sprites';
 import { derive } from '../rules/character';
+import { offset, fmtDays } from '../game/geo';
 
 export interface Host { game: Game; refresh(): void; fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; spotted?: boolean; auto?: boolean }): void }
 
 const BLURB: Record<string, string> = {
   village: 'Smoke curls from a handful of cottages. Farmers eye your weapons warily, then nod.', town: 'Market stalls crowd a cobbled square beneath a stone watchtower.', city: 'Walls, towers and a thousand voices. The Adventure Guild banner hangs over the main gate.',
   haven: 'A hidden refuge where weary travelers are welcome and the air feels gentle.', ruin: 'Broken columns and toppled arches; something moves between the stones.', dungeon: 'Stairs descend into darkness. Cold air breathes from below.',
-  lair: 'Bones litter the ground. Claw marks score the rock around a dark den.', oddity: 'An unnatural stillness hangs over this place.', camp: 'A handful of tents, a cookfire and a friendly face or two.',
+  lair: 'Bones litter the ground. Claw marks score the rock around a dark den.', oddity: 'An unnatural stillness hangs over this place.', camp: 'A handful of tents, a cookfire and a friendly face or two.', ferry: 'A weathered pier, a flat-bottomed ferry and a ferryman who has seen every kind of passenger.', port: 'Gulls wheel over crowded quays. Ships creak at anchor and sailors haggle over cargo.',
 };
 
 function hookCard(host: Host, q: Quest, m: ModalHandle, accept = true) {
   const g = host.game; const stages = q.stages;
-  return h('div', { class: 'card col' }, h('div', { class: 'row' }, questLine(g, q), h('span', { class: 'grow' }), accept ? h('button', { class: 'primary small', onclick: () => { g.accept(q); host.refresh(); toast(`Accepted: ${q.title}`); rerender(m); } }, 'Accept') : null),
-    h('div', { class: 'small' }, q.summary), h('div', { class: 'small dim' }, `Posted by ${q.giver}. ${stages[0].text}`), h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g · ${q.rewards.xp} XP · treasure TV${q.rewards.tv}`),
+  return h('div', { class: 'card col' }, h('div', { class: 'row' }, questLine(g, q), h('span', { class: 'grow' }), accept ? h('button', { class: 'primary small', onclick: () => { const d = g.questDistance(q); g.accept(q); host.refresh(); toast(`Accepted: ${q.title}. First objective, ${d.text}.`, 5000); rerender(m); } }, 'Accept') : null),
+    h('div', { class: 'small' }, q.summary), h('div', { class: 'small dim' }, `Posted by ${q.giver}. ${stages[0].text}`), (() => { const d = g.questDistance(q); return h('div', { class: 'small ' + (d.byWater ? 'red' : 'blue') }, `📍 First objective, ${d.text}.`); })(), h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g · ${q.rewards.xp} XP · treasure TV${q.rewards.tv}`),
     q.tier === 'stretch' ? h('div', { class: 'small purple' }, 'A stretch contract: well beyond your current level. Return when ready or bring friends.') : null);
 }
 
 export function enterStructure(host: Host, s: Structure) {
   const g = host.game; g.world.state(s).visited = true;
   const qa = g.questAt(s);
-  if (s.def.kind === 'settlement') {
+  if (s.def.kind === 'settlement' || s.def.kind === 'dock') {
     const claimed = g.claimQuests(s); if (claimed.length) { claimed.forEach((c) => g.say(c)); host.refresh(); }
     return settlementModal(host, s, claimed);
   }
@@ -57,12 +58,19 @@ export function runStage(host: Host, q: Quest) {
 
 function settlementModal(host: Host, s: Structure, claimed: string[]) {
   const g = host.game; const has = (x: string) => s.def.services.includes(x); let tab = 'Overview'; let vtab: 'buy' | 'sell' = 'buy';
-  const tabs = ['Overview', ...(has('tavern') ? ['Tavern'] : []), ...(has('board') ? ['Board'] : []), ...(has('guild') ? ['Guild'] : []), ...(has('vendor') ? ['Shop'] : []), ...(has('trainer') ? ['Trainer'] : []), ...(s.def.tier >= 2 ? ['Temple'] : [])];
+  const tabs = ['Overview', ...(has('passage') ? ['Passage'] : []), ...(has('tavern') ? ['Tavern'] : []), ...(has('board') ? ['Board'] : []), ...(has('guild') ? ['Guild'] : []), ...(has('vendor') ? ['Shop'] : []), ...(has('trainer') ? ['Trainer'] : []), ...(s.def.kind === 'settlement' && s.def.tier >= 2 ? ['Temple'] : [])];
   const m = modal(`${s.name} — ${s.def.name}`, (m) => {
     const nav = h('div', { class: 'tabs' }, tabs.map((t) => h('button', { class: t === tab ? 'on' : '', onclick: () => { tab = t; rerender(m); } }, t)), h('span', { class: 'grow' }), h('span', { class: 'gold' }, `${g.party.gold} gold`));
     let body: HTMLElement;
     const sb = stageButtons(host, s, m);
     if (tab === 'Overview') body = h('div', { class: 'col' }, h('div', { class: 'dim' }, BLURB[s.type]), claimed.length ? h('div', { class: 'card' }, claimed.map((c) => h('div', { class: 'green' }, c))) : null, ...sb, h('div', { class: 'small dim' }, `Services: ${s.def.services.join(', ')}. Region level ~${s.level}.`));
+    else if (tab === 'Passage') {
+      const routes = g.world.dockRoutes(s);
+      body = h('div', { class: 'col' }, h('div', { class: 'dim' }, `${s.type === 'port' ? 'Ships sail from here across the open sea' : 'The ferry crosses the lake'} to other ${s.type === 'port' ? 'ports' : 'landings'} on the same water. The party eats on the way, and sea creatures may attack.`),
+        ...(routes.length ? routes.map((r) => { const q = g.passageQuote(s, r); const walk = g.world.walkable(s, r.dock); return h('div', { class: 'card row' }, h('div', { class: 'grow' }, h('b', null, r.dock.name), h('div', { class: 'small dim' }, `${r.steps} tiles by water · ${fmtDays(q.days)} · ${Math.round(r.dist)} tiles ${offset(s, r.dock).dir}`), h('div', { class: 'small ' + (walk === false ? 'green' : 'dim') }, walk === false ? 'No overland route: only reachable by water' : walk === true ? 'Also reachable on foot' : 'Overland route unknown')),
+          h('button', { class: 'primary', disabled: g.party.gold < q.cost, onclick: () => { const res = g.sail(s, r); host.refresh(); m.close(); modal('Voyage', h('div', null, res.text), [res.encounter ? { label: '⚔ Fight', cls: 'danger', onClick: () => host.fight(res.encounter!.foes, { flee: true }) } : { label: 'Continue', cls: 'primary' }, ...(res.encounter ? [{ label: 'Continue' }] : [])], { narrow: true }); } }, `Sail ${q.cost}g`)); })
+          : [h('div', { class: 'dim' }, 'No other landing on this water is within reach. Try the next shore along the coast.')]));
+    }
     else if (tab === 'Tavern') {
       const rumors = g.offers(s, 'tavern'); const rec = has('recruit') ? g.recruitsAt(s) : [];
       body = h('div', { class: 'col' }, h('div', { class: 'row card' }, h('div', { class: 'grow' }, h('b', null, g.content.names.tavern[(s.x + s.y * 3 & 0xff) % g.content.names.tavern.length]), h('div', { class: 'small dim' }, `A room and hot meal: ${g.innCost()} gold. Restores HP and MP.`)), h('button', { disabled: g.party.gold < g.innCost(), onclick: () => { toast(g.rest(true)); host.refresh(); rerender(m); } }, 'Stay the night')),

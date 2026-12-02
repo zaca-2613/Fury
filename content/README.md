@@ -10,10 +10,10 @@ to `content/mypack`, trimming it down to what you want to add or change, and run
 | `kins.json`, `cultures.json` | the 13 kins and 13 cultures | numbers imported from the Open00 SRD by `tools/import_srd.py`; descriptions original |
 | `skills.json`, `vocations.json` | 22 skills, 7 vocations | SRD numbers; descriptions original. Rank-to-bonus curve is **authored** (`rules/skills.ts`) |
 | `weapons.json`, `armor.json` | weapons; 31 armor pieces by slot (helm, torso, gloves, legs, boots, shield) | SRD rows where it lists them (body armor, helmets, greaves, gauntlets); other pieces, prices and half/full plate are **authored** |
-| `bestiary.json` | 62 creatures | **authored** (the SRD bestiary is not yet published) |
+| `bestiary.json` | 62 creatures | **authored** (the SRD bestiary is not yet published), then HP/accuracy tuned by `tools/tune-bestiary.ts`; the untuned baseline is `_reference/bestiary.authored-baseline.json` |
 | `lores.json`, `spells.json` | 10 spell lores x 10 weaves | Aspects of Nature uses SRD spell names; effects and the other 9 lores are **authored** |
 | `items.json` | quality tiers, affixes per slot, trinket bases (belt, neck, ring, cloak), consumables, trade goods, **loot table** | **authored**, keyed to the SRD Treasure Value (1-5) |
-| `structures.json` | settlements, havens, sites | **authored** (the SRD defines only Safe Haven results) |
+| `structures.json` | settlements, havens, sites, ferry landings and ports | **authored** (the SRD defines only Safe Haven results). Docks have weight 0 and are placed on shorelines by the world generator |
 | `quests.json` | adventure-hook templates | **authored** |
 | `names.json` | name pools | **authored** |
 

@@ -27,7 +27,10 @@ function fbm(seed: number, x: number, y: number, oct = 4): number {
   return s / n;
 }
 
-export interface Structure { key: string; def: StructureDef; type: string; x: number; y: number; name: string; level: number; seed: number }
+export interface Structure { key: string; def: StructureDef; type: string; x: number; y: number; name: string; level: number; seed: number; /** docks only: the kind of water they serve */ water?: 'lake' | 'ocean' }
+export interface DockRoute { dock: Structure; steps: number; dist: number }
+const nk = (x: number, y: number) => (x + 32768) * 65536 + (y + 32768);
+const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export interface SiteState { cleared?: boolean; looted?: boolean; visited?: boolean; stage?: number }
 export interface Tile { biome: BiomeId; elev: number; structure?: Structure }
 
@@ -99,21 +102,74 @@ export class World {
       for (let tries = 0; tries < 6 && !out; tries++) {
         const x = gx * CELL + rng.int(1, CELL - 2), y = gy * CELL + rng.int(1, CELL - 2); const b = this.biomeAt(x, y);
         if (WATER.includes(b)) continue;
-        const defs = Object.values(this.content.structures).filter((s) => s.biomes.includes(b));
+        const defs = Object.values(this.content.structures).filter((s) => s.kind !== 'dock' && s.biomes.includes(b));
         if (!defs.length) continue;
         const def = rng.weighted(defs, (s) => s.weight);
         out = this.makeStructure(def, x, y, rng);
       }
     }
+    if (!out || out.def.kind !== 'settlement') { const dock = this.dockInCell(gx, gy); if (dock) out = dock; } // shoreline cells may get a ferry landing or port in place of a wild site; settlements are kept
     this.cellCache.set(k, out); return out;
   }
-  private makeStructure(def: StructureDef, x: number, y: number, rng: Rng): Structure {
+  /** A ferry landing (lakes) or port (oceans) on a shore tile of this cell, if any. */
+  private dockInCell(gx: number, gy: number): Structure | null {
+    const rng = rngAt(this.seed + 4242, gx, gy); if (!rng.chance(0.4)) return null;
+    for (let t = 0; t < 40; t++) {
+      const x = gx * CELL + rng.int(1, CELL - 2), y = gy * CELL + rng.int(1, CELL - 2); const b = this.biomeAt(x, y);
+      if (WATER.includes(b) || b === 'river' || b === 'mountain') continue;
+      const water = this.shoreWater(x, y); if (!water) continue;
+      if (water === 'lake' && this.waterBody(x, y, 'lake', 40).size < 40) continue; // ponds do not get ferries
+      return this.makeStructure(this.content.structures[water === 'lake' ? 'ferry' : 'port'], x, y, rng, water);
+    }
+    return null;
+  }
+  /** The lake or ocean touching this land tile (4-neighbour), preferring ocean. */
+  shoreWater(x: number, y: number): 'lake' | 'ocean' | null {
+    let lake = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const b = this.biomeAt(x + dx, y + dy); if (b === 'ocean') return 'ocean'; if (b === 'lake') lake = true; } return lake ? 'lake' : null;
+  }
+  /** Water tiles of one body (lake or ocean) reachable from a shore tile, capped. Returns the tile set and the BFS step count to each. */
+  waterBody(x: number, y: number, type: 'lake' | 'ocean', cap: number): Map<number, number> {
+    const seen = new Map<number, number>(); const q: [number, number, number][] = [];
+    for (const [dx, dy] of DIRS8) { const nx = x + dx, ny = y + dy; if (this.biomeAt(nx, ny) === type && !seen.has(nk(nx, ny))) { seen.set(nk(nx, ny), 1); q.push([nx, ny, 1]); } }
+    for (let i = 0; i < q.length && seen.size < cap; i++) { const [cx, cy, d] = q[i]; for (const [dx, dy] of DIRS8) { const nx = cx + dx, ny = cy + dy, k = nk(nx, ny); if (!seen.has(k) && this.biomeAt(nx, ny) === type) { seen.set(k, d + 1); q.push([nx, ny, d + 1]); } } }
+    return seen;
+  }
+  private routeCache = new Map<string, DockRoute[]>();
+  /** Other docks on the same body of water (up to 8, nearest first), with sailing distance in tiles. */
+  dockRoutes(dock: Structure): DockRoute[] {
+    const hit = this.routeCache.get(dock.key); if (hit) return hit;
+    const type = dock.water ?? 'lake'; const body = this.waterBody(dock.x, dock.y, type, type === 'ocean' ? 16000 : 6000); const out: DockRoute[] = [];
+    for (const s of this.structuresNear(dock.x, dock.y, 170)) {
+      if (s.def.kind !== 'dock' || s.key === dock.key || s.water !== type) continue; let best = Infinity;
+      for (const [dx, dy] of DIRS8) { const d = body.get(nk(s.x + dx, s.y + dy)); if (d !== undefined && d < best) best = d; }
+      if (best < Infinity) out.push({ dock: s, steps: Math.max(1, Math.round(Math.max(best + 1, Math.hypot(s.x - dock.x, s.y - dock.y)))), dist: Math.hypot(s.x - dock.x, s.y - dock.y) });
+    }
+    out.sort((a, b) => a.steps - b.steps); const res = out.slice(0, 8); this.routeCache.set(dock.key, res); return res;
+  }
+  private reachCache = new Map<string, { set: Set<number>; complete: boolean }>();
+  /** Land tiles walkable from a start tile (bounded). `complete` is false when the search hit its size cap, so absence from the set proves nothing. */
+  landReach(x: number, y: number, box = 140, cap = 26000): { set: Set<number>; complete: boolean } {
+    const key = `${x},${y}`; const hit = this.reachCache.get(key); if (hit) return hit;
+    const set = new Set<number>([nk(x, y)]); const q: number[] = [x, y]; let complete = true;
+    for (let i = 0; i < q.length; i += 2) {
+      if (set.size >= cap) { complete = false; break; } const cx = q[i], cy = q[i + 1];
+      for (const [dx, dy] of DIRS8) { const nx = cx + dx, ny = cy + dy, k = nk(nx, ny); if (set.has(k) || Math.abs(nx - x) > box || Math.abs(ny - y) > box) continue; if (!this.passable(nx, ny)) continue; set.add(k); q.push(nx, ny); }
+    }
+    for (let i = 0; i < q.length; i += 2) if (Math.abs(q[i] - x) >= box || Math.abs(q[i + 1] - y) >= box) { complete = false; break; }
+    if (this.reachCache.size > 16) this.reachCache.delete(this.reachCache.keys().next().value!); const r = { set, complete }; this.reachCache.set(key, r); return r;
+  }
+  /** true = reachable on foot, false = provably cut off by water, null = unknown (search limits). */
+  walkable(from: { x: number; y: number }, to: { x: number; y: number }): boolean | null {
+    const r = this.landReach(from.x, from.y); if (r.set.has(nk(to.x, to.y))) return true; return r.complete && Math.abs(to.x - from.x) <= 140 && Math.abs(to.y - from.y) <= 140 ? false : null;
+  }
+  private makeStructure(def: StructureDef, x: number, y: number, rng: Rng, water?: 'lake' | 'ocean'): Structure {
     const A = this.content.names.placeA, B = this.content.names.placeB;
     let name = `${rng.pick(A)}${rng.pick(B)}`;
     if (def.kind === 'site') name = { ruin: `Ruins of ${name}`, dungeon: `${name} Deeps`, lair: `${rng.pick(A)} ${rng.pick(['Den', 'Nest', 'Burrow', 'Hollow', 'Warren'])}`, oddity: `The ${rng.pick(['Whispering', 'Weeping', 'Standing', 'Hollow', 'Glass', 'Sleeping'])} ${rng.pick(['Stones', 'Tree', 'Pool', 'Obelisk', 'Statue', 'Well'])}`, camp: `${name} Camp` }[def.id] ?? name;
     if (def.kind === 'haven') name = `${name} Haven`;
+    if (def.kind === 'dock') name = def.id === 'ferry' ? `${name} Ferry` : `Port ${name}`;
     const lvl = this.regionLevel(x, y);
-    return { key: `${x},${y}`, def, type: def.id, x, y, name, level: Math.max(1, lvl + (def.id === 'dungeon' ? 2 : def.id === 'lair' ? 1 : 0)), seed: hash3(this.seed, x, y, 99) };
+    return { key: `${x},${y}`, def, type: def.id, x, y, name, level: Math.max(1, lvl + (def.id === 'dungeon' ? 2 : def.id === 'lair' ? 1 : 0)), seed: hash3(this.seed, x, y, 99), water };
   }
   structureAt(x: number, y: number): Structure | null {
     const s = this.structureAtCell(Math.floor(x / CELL), Math.floor(y / CELL));
@@ -175,6 +231,7 @@ export class World {
     const b = this.biomeAt(x, y); const aw = this.adjacentWater(x, y);
     return Object.values(this.content.monsters).filter((m) => (m.habitat === 'water' ? b !== 'desert' && (m.biomes.includes(b) || (aw !== null && m.biomes.includes(aw))) : m.biomes.includes(b)));
   }
+  waterCandidates(type: 'lake' | 'ocean'): Monster[] { return Object.values(this.content.monsters).filter((m) => m.habitat === 'water' && m.biomes.includes(type)); }
   monsterPool(x: number, y: number, level: number): Monster[] {
     const all = this.monsterCandidates(x, y);
     let pool = all.filter((m) => m.level >= level - 2 && m.level <= level + 1);
@@ -182,7 +239,7 @@ export class World {
     return pool.length ? pool : all;
   }
 }
-export interface EncounterOpts { levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
+export interface EncounterOpts { levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** restrict to sea creatures of this water type (voyages) */ water?: 'lake' | 'ocean'; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
 type Cand = { m: Monster; n: number; err: number };
 function bestCount(m: Monster, P: number, target: number, avg: number): Cand {
   const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : 6; let best = { n: 1, err: Infinity };
@@ -207,7 +264,7 @@ function rankedGroup(cands: Monster[], P: number, avg: number, rank: RankId, rng
 export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, opts: EncounterOpts = {}): Monster[] {
   const levels = opts.levels ?? Array.from({ length: Math.max(1, partySize) }, () => partyLevel);
   const P = partyPower(levels); const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
-  const all = world.monsterCandidates(x, y); if (!all.length) return [];
+  const all = opts.water ? world.waterCandidates(opts.water) : world.monsterCandidates(x, y); if (!all.length) return [];
   let band = opts.band;
   if (!band && opts.target === undefined) band = rng.weighted(Object.keys(ENCOUNTER_MIX) as EncounterBand[], (k) => ENCOUNTER_MIX[k].weight);
   if (opts.out) opts.out.band = band;

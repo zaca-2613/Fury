@@ -49,7 +49,9 @@ function findSite(world: World, near: { x: number; y: number }, type: string, rn
     const r1 = minR, r2 = maxR + step * 25;
     const cand = world.structuresNear(near.x, near.y, r2).filter((s) => !used.has(s.key) && Math.hypot(s.x - near.x, s.y - near.y) >= r1 &&
       (type === 'settlement' ? ['village', 'town', 'city'].includes(s.type) : s.type === type) && !world.state(s).cleared);
-    if (cand.length) return rngIn.pick(cand);
+    // prefer sites reachable on foot; fall back to any (ferries and ports link the rest)
+    const land = cand.filter((s) => world.walkable(near, s) !== false);
+    if (land.length) return rngIn.pick(land); if (cand.length && step >= 2) return rngIn.pick(cand);
   }
   void level; return null;
 }

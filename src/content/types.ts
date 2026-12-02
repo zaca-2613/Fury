@@ -27,7 +27,7 @@ export type SpellEffect =
   | { kind: 'condition'; cond: string; rounds: number }
   | { kind: 'utility'; tag: string; value: number };
 export interface Spell { id: string; lore: string; weave: number; name: string; mp: number; target: 'self' | 'ally' | 'allies' | 'enemy' | 'enemies'; save: boolean; effect: SpellEffect; desc: string }
-export interface StructureDef { id: string; name: string; kind: 'settlement' | 'haven' | 'site'; tier: number; services: string[]; biomes: BiomeId[]; weight: number; color: string }
+export interface StructureDef { id: string; name: string; kind: 'settlement' | 'haven' | 'site' | 'dock'; tier: number; services: string[]; biomes: BiomeId[]; weight: number; color: string }
 export interface StageTemplate { kind: string; site: string; monster: 'boss' | 'minions' | 'none'; genotype?: Genotype; item?: string; text: string; reveal: string }
 export interface QuestTemplate { id: string; title: string; weight: number; minLevel: number; tropes: string[]; sources: string[]; rewardMult: number; summary: string; stages: StageTemplate[] }
 export interface ItemsDef {

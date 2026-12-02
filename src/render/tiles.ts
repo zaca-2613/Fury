@@ -90,6 +90,8 @@ const STRUCT: Record<string, SPaint> = {
   dungeon: (g) => { r(g, '#4a4458', 2, 6, 28, 22); r(g, '#38334a', 2, 6, 28, 3); g.fillStyle = '#0c0a12'; g.beginPath(); g.moveTo(9, 28); g.lineTo(9, 14); g.quadraticCurveTo(16, 4, 23, 14); g.lineTo(23, 28); g.closePath(); g.fill(); r(g, '#6a6480', 12, 24, 8, 2); r(g, '#5a5470', 13, 21, 6, 2); r(g, '#4a4460', 14, 18, 4, 2); r(g, '#ff6a3a', 5, 16, 2, 3); r(g, '#ff6a3a', 25, 16, 2, 3); },
   lair: (g) => { g.fillStyle = '#2a1410'; g.beginPath(); g.ellipse(16, 22, 14, 8, 0, 0, 7); g.fill(); g.fillStyle = '#0a0404'; g.beginPath(); g.ellipse(16, 22, 8, 5, 0, 0, 7); g.fill(); r(g, '#e8e0cc', 4, 20, 2, 5); r(g, '#e8e0cc', 25, 22, 3, 3); r(g, '#e8e0cc', 21, 12, 5, 2); circle(g, '#e8e0cc', 8, 14, 3); r(g, '#222', 7, 13, 1, 1); r(g, '#222', 9, 13, 1, 1); r(g, '#ff3a3a', 13, 21, 2, 2); r(g, '#ff3a3a', 18, 21, 2, 2); },
   oddity: (g) => { circle(g, 'rgba(210,120,255,.35)', 16, 16, 14); tri(g, '#7a4ac0', 11, 2, 10, 26); tri(g, '#b07aff', 14, 6, 4, 14); r(g, '#e8c8ff', 15, 10, 2, 8); for (const [x, y] of [[5, 6], [26, 9], [7, 24], [25, 25]]) r(g, '#f0d8ff', x, y, 2, 2); },
+  ferry: (g) => { r(g, '#2f7f8f', 0, 17, 32, 15); r(g, '#4cb3c4', 2, 22, 6, 1); r(g, '#4cb3c4', 20, 27, 8, 1); r(g, '#8a5a2a', 0, 14, 12, 5); for (let i = 0; i < 4; i++) r(g, '#6a421e', 2 + i * 3, 14, 1, 5); r(g, '#5a3a1e', 3, 8, 2, 7); r(g, '#5a3a1e', 9, 8, 2, 7); r(g, '#d9b98a', 3, 6, 8, 3); g.fillStyle = '#7a4a22'; g.beginPath(); g.moveTo(14, 21); g.lineTo(30, 21); g.lineTo(27, 27); g.lineTo(17, 27); g.closePath(); g.fill(); r(g, '#5a3a1e', 21, 12, 1, 9); tri(g, '#f2e9d0', 22, 12, 7, 8); r(g, '#3a2a1a', 15, 20, 14, 1); },
+  port: (g) => { r(g, '#17335f', 0, 18, 32, 14); r(g, '#4b7bb8', 3, 24, 8, 1); r(g, '#4b7bb8', 22, 28, 7, 1); r(g, '#9aa0aa', 0, 12, 32, 7); r(g, '#7a808a', 0, 12, 32, 2); r(g, '#8a5a2a', 2, 6, 6, 6); r(g, '#6a421e', 2, 8, 6, 1); r(g, '#8a5a2a', 9, 8, 5, 4); r(g, '#3a3a4a', 24, 3, 4, 9); r(g, '#c33', 24, 1, 4, 3); g.fillStyle = '#4a3020'; g.beginPath(); g.moveTo(12, 22); g.lineTo(30, 22); g.lineTo(27, 29); g.lineTo(15, 29); g.closePath(); g.fill(); r(g, '#3a2a1a', 20, 6, 2, 16); tri(g, '#f2e9d0', 14, 7, 6, 14); tri(g, '#e0d0b0', 22, 8, 7, 13); r(g, '#c33', 19, 4, 4, 2); },
   camp: (g) => { tri(g, '#c9885a', 3, 12, 14, 14); tri(g, '#7a9ac9', 16, 14, 13, 12); r(g, '#2a1a10', 9, 21, 3, 5); r(g, '#3a2a1a', 11, 27, 10, 2); tri(g, '#ff9a2a', 12, 20, 6, 8); tri(g, '#ffe27a', 14, 23, 3, 5); },
 };
 const structAtlas = new Map<string, HTMLCanvasElement>();
@@ -98,7 +100,7 @@ export function structureTile(type: string, color = '#fff'): HTMLCanvasElement {
   if (!c) {
     const [cv, g] = mk(); (STRUCT[type] ?? STRUCT.oddity)(g);
     // coloured badge so structure kinds are distinguishable at a glance, independent of biome
-    circle(g, 'rgba(0,0,0,.65)', 26, 26, 6.5); circle(g, color, 26, 26, 5); g.fillStyle = '#111'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(({ village: 'V', town: 'T', city: 'C', haven: 'H', ruin: 'R', dungeon: 'D', lair: 'L', oddity: '?', camp: 'c' } as Record<string, string>)[type] ?? '•', 26, 26.5);
+    circle(g, 'rgba(0,0,0,.65)', 26, 26, 6.5); circle(g, color, 26, 26, 5); g.fillStyle = '#111'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(({ village: 'V', town: 'T', city: 'C', haven: 'H', ruin: 'R', dungeon: 'D', lair: 'L', oddity: '?', camp: 'c', ferry: 'F', port: 'P' } as Record<string, string>)[type] ?? '•', 26, 26.5);
     c = cv; structAtlas.set(type, c);
   }
   return c;

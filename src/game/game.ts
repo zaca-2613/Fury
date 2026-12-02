@@ -1,7 +1,8 @@
 import type { Content, Monster, StatId } from '../content/types';
 import { Rng, hash3, hashString, live } from '../core/rng';
 import type { Character, Item, Party } from '../rules/types';
-import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure } from '../world/world';
+import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure, type DockRoute } from '../world/world';
+import { offset, walkDays, fmtDays } from './geo';
 import { createCharacter, finalizeCharacter, autoDevelop, grantXp, derive, skillBonus, assignByPriority, rollStatArray, knownSpells, forbiddenVocations } from '../rules/character';
 import { addToInventory, applyTreasureToWL, equipItem, makeConsumable, makeGear, migrateEquip, randomItem, rollTreasure, startingKit, tvForLevel } from '../rules/items';
 import { detectDistance, describeThreat, evadeChance, partyPerception, partyStealth, type Threat } from './detect';
@@ -154,11 +155,39 @@ export class Game {
       else { const tv = tvForLevel(this.content, this.partyLevel, this.rng); const t = rollTreasure(this.content, this.rng, Math.max(1, tv - 1)); return { kind: 'cache', text: 'You stumble on a forgotten cache.', gold: t.gold, items: t.items }; }
     }
     const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
-    const foes = pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels });
+    return this.monsterEncounter(pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels }), this.world.biomeAt(x, y), night);
+  }
+  /** Wrap a foe list with what the party can perceive: distance, threat estimate, evade odds. */
+  monsterEncounter(foes: Monster[], biome: import('../content/types').BiomeId, night = false): Extract<Encounter, { kind: 'monster' }> {
+    const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
     const per = partyPerception(this.party, this.content), ste = partyStealth(this.party, this.content);
-    const dist = detectDistance(this.world.biomeAt(x, y), per, foes, this.rng, night); const threat = describeThreat(foes, levels, per);
+    const dist = detectDistance(biome, per, foes, this.rng, night); const threat = describeThreat(foes, levels, per);
     return { kind: 'monster', foes, dist, perception: per, stealth: ste, evade: evadeChance(dist, ste, foes), threat, spotted: true,
       text: foes.length ? `${night ? 'In the dark, you' : 'You'} notice something ${dist} m away.` : 'The road is quiet.' };
+  }
+  // ---------- ferries and ports ----------
+  /** Price and duration of a crossing. Authored speeds: ferries 80 km/day (8 tiles), ocean ships 150 km/day (15 tiles); one tile is 10 km. The SRD's rowing boat (40) would make a lake crossing slower than walking. */
+  passageQuote(dock: Structure, r: DockRoute): { cost: number; days: number } {
+    const port = dock.type === 'port'; const days = Math.max(0.25, Math.round(((r.steps * 10) / (port ? 150 : 80)) * 4) / 4);
+    const cost = Math.max(1, this.party.members.filter((m) => m.alive).length) * Math.max(port ? 4 : 2, Math.round(r.steps * (port ? 1.2 : 0.8))); return { cost, days };
+  }
+  /** Pay for passage, travel (eating rations on the way), and maybe meet sea monsters on the crossing. */
+  sail(dock: Structure, r: DockRoute): { ok: boolean; text: string; encounter?: Extract<Encounter, { kind: 'monster' }> } {
+    const q = this.passageQuote(dock, r); if (this.party.gold < q.cost) return { ok: false, text: `Passage costs ${q.cost} gold.` };
+    this.party.gold -= q.cost; this.advanceTime(q.days); this.pos = { x: r.dock.x, y: r.dock.y }; this.world.reveal(r.dock.x, r.dock.y, this.vision + 2); this.steps++;
+    this.say(`Sailed from ${dock.name} to ${r.dock.name} (${fmtDays(q.days)}, ${q.cost}g).`);
+    let encounter: Extract<Encounter, { kind: 'monster' }> | undefined;
+    if (dock.water && this.rng.chance(Math.min(0.35, 0.03 + 0.05 * q.days))) {
+      const levels = this.party.members.filter((m) => m.alive).map((m) => m.level); const foes = pickEncounter(this.world, r.dock.x, r.dock.y, this.partyLevel, this.partySize, this.rng, { levels, water: dock.water });
+      if (foes.length) encounter = this.monsterEncounter(foes, dock.water);
+    }
+    return { ok: true, text: `You arrive at ${r.dock.name} after ${fmtDays(q.days)}.${encounter ? ' Something stirs in the water as you land…' : ''}`, encounter };
+  }
+  /** How far away a quest's current objective is, in plain words, and whether water lies in the way. */
+  questDistance(q: Quest, from: { x: number; y: number } = this.pos): { text: string; dist: number; byWater: boolean } {
+    const st = q.stages[Math.min(q.stage, q.stages.length - 1)]; const o = offset(from, st); const walk = this.world.walkable(from, st);
+    const text = `${st.siteName}: ${o.dist} tiles ${o.dir}, ${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; across water: take a ferry or port' : ''}`;
+    return { text, dist: o.dist, byWater: walk === false };
   }
   nearestSettlement(): Structure | null {
     const s = this.world.structuresNear(this.pos.x, this.pos.y, 60).filter((x) => ['village', 'town', 'city'].includes(x.type)).sort((a, b) => Math.hypot(a.x - this.pos.x, a.y - this.pos.y) - Math.hypot(b.x - this.pos.x, b.y - this.pos.y));
@@ -236,7 +265,7 @@ export class Game {
   }
 
   // ---------- quests ----------
-  accept(q: Quest) { q.state = 'active'; q.stages[0].discovered = true; this.quests.push(q); this.world.reveal(q.stages[0].x, q.stages[0].y, 3); this.say(`Quest accepted: ${q.title}.`); }
+  accept(q: Quest) { const d = this.questDistance(q); q.state = 'active'; q.stages[0].discovered = true; this.quests.push(q); this.world.reveal(q.stages[0].x, q.stages[0].y, 3); this.say(`Quest accepted: ${q.title}. First objective: ${d.text}.`); }
   abandon(q: Quest) { q.state = 'failed'; this.say(`Quest abandoned: ${q.title}.`); }
   offers(s: Structure, source: QuestSource): Quest[] {
     const key = `${s.key}:${source}`; const c = this.hookCache[key];

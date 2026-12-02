@@ -7,7 +7,7 @@ import { equipItem } from './items';
 
 // ============ Attack resolution (attack/critical tables are AUTHORED; SRD does not publish numeric tables) ============
 const TABLE_K: Record<AttackTable, number> = { edged: 0.135, blunt: 0.13, missile: 0.125, unarmed: 0.09, bolt: 0.15, area: 0.12 };
-const ARMOR_MULT: Record<ArmorType, number> = { NA: 1, LA: 0.85, MA: 0.7, HA: 0.55 };
+const ARMOR_MULT: Record<ArmorType, number> = { NA: 1, LA: 0.82, MA: 0.64, HA: 0.48 };
 const CRIT_SHIFT: Record<ArmorType, number> = { NA: 0, LA: 10, MA: 20, HA: 30 };
 const SEVERITIES = ['sup', 'lig', 'mod', 'gri', 'let'] as const;
 export type Severity = (typeof SEVERITIES)[number];

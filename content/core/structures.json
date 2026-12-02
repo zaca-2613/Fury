@@ -165,5 +165,46 @@
   ],
   "weight": 3,
   "color": "#b88a4a"
+ },
+ {
+  "id": "ferry",
+  "name": "Ferry Landing",
+  "kind": "dock",
+  "tier": 1,
+  "services": [
+   "passage"
+  ],
+  "biomes": [
+   "plains",
+   "forest",
+   "swamp",
+   "mountain",
+   "desert",
+   "tundra"
+  ],
+  "weight": 0,
+  "color": "#5ec8d8"
+ },
+ {
+  "id": "port",
+  "name": "Port",
+  "kind": "dock",
+  "tier": 2,
+  "services": [
+   "passage",
+   "tavern",
+   "vendor",
+   "board"
+  ],
+  "biomes": [
+   "plains",
+   "forest",
+   "swamp",
+   "mountain",
+   "desert",
+   "tundra"
+  ],
+  "weight": 0,
+  "color": "#4a80e0"
  }
 ]

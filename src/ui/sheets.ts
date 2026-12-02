@@ -74,7 +74,7 @@ export function journal(game: Game, onChange: () => void): ModalHandle {
       ...act.map((q) => h('div', { class: 'card col' }, h('div', { class: 'row' }, questLine(game, q), h('span', { class: 'grow' }), q.state === 'ready' ? h('span', { class: 'green' }, `Ready: return to ${q.originName}`) : null, h('button', { class: 'small danger', onclick: () => { game.abandon(q); onChange(); rerender(m); } }, 'Abandon')),
         h('div', { class: 'small dim' }, `From ${q.giver} of ${q.originName}. ${q.summary}`), h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g, ${q.rewards.xp} XP, treasure TV${q.rewards.tv}`),
         ...q.stages.map((s, i) => { const dx = s.x - game.pos.x, dy = s.y - game.pos.y; const dist = Math.round(Math.hypot(dx, dy)); const dir = `${dy < -dist / 3 ? 'N' : dy > dist / 3 ? 'S' : ''}${dx < -dist / 3 ? 'W' : dx > dist / 3 ? 'E' : ''}`;
-          return h('div', { class: 'small', style: { opacity: s.done ? '.5' : '1' } }, `${s.done ? '✔' : i === q.stage ? '▶' : '·'} ${s.discovered || s.done ? s.text : '??? (find the next clue)'}${i === q.stage && s.discovered && !s.done ? `  — ${s.siteName} (${dist} tiles ${dir || 'here'})` : ''}`); }))),
+          return h('div', { class: 'small', style: { opacity: s.done ? '.5' : '1' } }, `${s.done ? '✔' : i === q.stage ? '▶' : '·'} ${s.discovered || s.done ? s.text : '??? (find the next clue)'}${i === q.stage && s.discovered && !s.done ? `  — ${s.siteName} (${dist} tiles ${dir || 'here'}${game.world.walkable(game.pos, s) === false ? ', across water: ferry or port' : ''})` : ''}`); }))),
       done.length ? h('h3', null, 'Completed') : null, ...done.map((q) => h('div', { class: 'small dim' }, `✔ ${q.title}`)));
   }, [{ label: 'Close' }]); return m;
 }

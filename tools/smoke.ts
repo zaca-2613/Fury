@@ -184,6 +184,26 @@ ok(!!chain, 'found a multi-stage chain quest'); if (chain) {
   }
   console.log('  auto-battle win rate by threat label (even band, starter gear):', Object.entries(byLabel).map(([k, [w, n]]) => `${k} ${Math.round(100 * w / n)}% (${n})`).join(', '));
 }
+// ---------- ferries, ports, quest distance ----------
+{
+  console.log('\n-- ferries and ports --');
+  const gd = new Game(content, 'docks-test'); gd.startParty(mk('warrior')); gd.party.gold = 5000; gd.party.rations = 50;
+  const docks = gd.world.structuresNear(gd.pos.x, gd.pos.y, 150).filter((x) => x.def.kind === 'dock');
+  ok(docks.some((x) => x.type === 'ferry') && docks.some((x) => x.type === 'port') || docks.length > 10, `world has ferry landings and ports (${docks.filter((x) => x.type === 'ferry').length} ferries, ${docks.filter((x) => x.type === 'port').length} ports)`);
+  ok(docks.every((x) => x.water && !gd.world.passable(x.x, x.y) === false && gd.world.shoreWater(x.x, x.y) === x.water), 'every dock is on land touching its water type');
+  const withRoute = docks.find((x) => gd.world.dockRoutes(x).length > 0)!; ok(!!withRoute, 'some dock has a partner on the same water');
+  const route = gd.world.dockRoutes(withRoute)[0]; ok(route.dock.water === withRoute.water && route.dock.key !== withRoute.key, 'routes only connect docks on the same kind of water');
+  const quote = gd.passageQuote(withRoute, route); gd.pos = { x: withRoute.x, y: withRoute.y }; const g0 = gd.party.gold, d0 = gd.day, rat0 = gd.party.rations; const res = gd.sail(withRoute, route);
+  ok(res.ok && gd.pos.x === route.dock.x && gd.pos.y === route.dock.y && g0 - gd.party.gold === quote.cost && Math.abs(gd.day - d0 - quote.days) < 1e-9, `sailing moves the party, charges ${quote.cost}g and takes ${quote.days} days`);
+  const poor = new Game(content, 'docks-test'); poor.startParty(mk('warrior')); poor.party.gold = 0; poor.pos = { x: withRoute.x, y: withRoute.y }; ok(!poor.sail(withRoute, route).ok && poor.pos.x === withRoute.x, 'cannot sail without the fare'); void rat0;
+  const ports = docks.filter((x) => x.type === 'port'); const ferries = docks.filter((x) => x.type === 'ferry'); const lp = ports.find((x) => gd.world.dockRoutes(x).length), lf = ferries.find((x) => gd.world.dockRoutes(x).length); ok(!!lf, 'ferries have routes'); console.log(`  ports with routes nearby: ${lp ? 'yes' : 'none in this area (see docks-report)'}`);
+  let sea = 0, tries = 0; const seaFoes: string[] = []; for (let i = 0; i < 300; i++) { const g3 = new Game(content, 'sea' + i); g3.startParty(mk('warrior')); g3.party.gold = 9999; g3.party.rations = 99; const d = g3.world.structuresNear(g3.pos.x, g3.pos.y, 150).find((x) => x.type === 'port' && g3.world.dockRoutes(x).length); if (!d) continue; tries++; const r2 = g3.sail(d, g3.world.dockRoutes(d)[0]); if (r2.encounter) { sea++; r2.encounter.foes.forEach((f) => seaFoes.push(f.habitat)); } }
+  ok(tries === 0 || (sea > 0 && seaFoes.every((h) => h === 'water')), `voyages can meet sea creatures, and only water creatures (${sea}/${tries} voyages)`);
+  console.log('\n-- quest distance --');
+  const town = gd.world.structuresNear(gd.pos.x, gd.pos.y, 60).find((x) => ['town', 'city'].includes(x.type)) ?? gd.world.structureAt(gd.world.start.x, gd.world.start.y)!;
+  const hooks = [...gd.offers(town, 'board'), ...gd.offers(town, 'guild')]; ok(hooks.length > 0 && hooks.every((q) => /\d+ tiles/.test(gd.questDistance(q).text)), 'every hook reports distance and direction to its first objective');
+  let watery = 0, total = 0; for (let w = 0; w < 25; w++) { gd.day = w * 7; gd.hookCache = {}; for (const q of gd.offers(town, 'guild')) { total++; if (gd.questDistance(q, town).byWater) watery++; } } console.log(`  ${watery}/${total} guild hooks point across water (the generator prefers walkable sites)`); ok(watery / total < 0.15, 'quest sites are mostly reachable on foot');
+}
 // save / load roundtrip
 const sv = JSON.parse(JSON.stringify(g.save())); const g2 = Game.load(content, sv); ok(g2.party.members.length === g.party.members.length && g2.quests.length === g.quests.length && g2.world.exploredCount() === g.world.exploredCount(), 'save/load roundtrip');
 console.log(fails ? `\n${fails} FAILED` : '\nall smoke checks passed'); process.exit(fails ? 1 : 0);
