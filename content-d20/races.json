@@ -1,0 +1,240 @@
+[
+ {
+  "id": "human",
+  "name": "Human",
+  "size": "Medium",
+  "speed": 30,
+  "abilityMods": {},
+  "sprite": "man",
+  "vision": "normal",
+  "bonusFeat": 1,
+  "bonusSkillPerLevel": 1,
+  "traits": [
+   "1 extra feat at 1st level",
+   "4 extra skill points at 1st level and 1 extra skill point at each additional level"
+  ]
+ },
+ {
+  "id": "dwarf",
+  "name": "Dwarf",
+  "size": "Medium",
+  "speed": 20,
+  "abilityMods": {
+   "con": 2,
+   "cha": -2
+  },
+  "sprite": "dwarf",
+  "vision": "darkvision",
+  "armorSlowing": false,
+  "saveBonus": [
+   {
+    "vs": "poison",
+    "all": 2
+   },
+   {
+    "vs": "spell",
+    "all": 2
+   }
+  ],
+  "attackVs": [
+   {
+    "tag": "orc",
+    "bonus": 1
+   },
+   {
+    "tag": "goblinoid",
+    "bonus": 1
+   }
+  ],
+  "dodgeVs": [
+   {
+    "tag": "giant",
+    "bonus": 4
+   }
+  ],
+  "skillBonus": {
+   "appraise": 0,
+   "craft": 0
+  },
+  "traits": [
+   "Darkvision 60 ft.",
+   "Stonecunning",
+   "Speed not reduced by armor or load",
+   "+2 on saves against poison, spells and spell-like abilities",
+   "+1 attack against orcs and goblinoids",
+   "+4 dodge against giants"
+  ]
+ },
+ {
+  "id": "elf",
+  "name": "Elf",
+  "size": "Medium",
+  "speed": 30,
+  "abilityMods": {
+   "dex": 2,
+   "con": -2
+  },
+  "sprite": "duskelf",
+  "vision": "lowlight",
+  "immune": [
+   "sleep"
+  ],
+  "saveBonus": [
+   {
+    "vs": "enchantment",
+    "all": 2
+   }
+  ],
+  "skillBonus": {
+   "listen": 2,
+   "search": 2,
+   "spot": 2
+  },
+  "weaponProf": [
+   "longsword",
+   "rapier",
+   "longbow",
+   "longbow_composite",
+   "shortbow",
+   "shortbow_composite"
+  ],
+  "traits": [
+   "Low-light vision",
+   "Immune to sleep",
+   "+2 on saves against enchantment",
+   "+2 Listen, Search and Spot",
+   "Proficient with longsword, rapier, longbow and shortbow"
+  ]
+ },
+ {
+  "id": "gnome",
+  "name": "Gnome",
+  "size": "Small",
+  "speed": 20,
+  "abilityMods": {
+   "con": 2,
+   "str": -2
+  },
+  "sprite": "halfling",
+  "vision": "lowlight",
+  "saveBonus": [
+   {
+    "vs": "illusion",
+    "all": 2
+   }
+  ],
+  "attackVs": [
+   {
+    "tag": "kobold",
+    "bonus": 1
+   },
+   {
+    "tag": "goblinoid",
+    "bonus": 1
+   }
+  ],
+  "dodgeVs": [
+   {
+    "tag": "giant",
+    "bonus": 4
+   }
+  ],
+  "skillBonus": {
+   "listen": 2,
+   "craft": 0
+  },
+  "traits": [
+   "Small size",
+   "Low-light vision",
+   "+2 on saves against illusions",
+   "+1 attack against kobolds and goblinoids",
+   "+4 dodge against giants",
+   "+2 Listen"
+  ]
+ },
+ {
+  "id": "half_elf",
+  "name": "Half-Elf",
+  "size": "Medium",
+  "speed": 30,
+  "abilityMods": {},
+  "sprite": "halfelf",
+  "vision": "lowlight",
+  "immune": [
+   "sleep"
+  ],
+  "saveBonus": [
+   {
+    "vs": "enchantment",
+    "all": 2
+   }
+  ],
+  "skillBonus": {
+   "listen": 1,
+   "search": 1,
+   "spot": 1,
+   "diplomacy": 2,
+   "gather_information": 2
+  },
+  "traits": [
+   "Low-light vision",
+   "Immune to sleep",
+   "+2 on saves against enchantment",
+   "+1 Listen, Search and Spot",
+   "+2 Diplomacy and Gather Information"
+  ]
+ },
+ {
+  "id": "half_orc",
+  "name": "Half-Orc",
+  "size": "Medium",
+  "speed": 30,
+  "abilityMods": {
+   "str": 2,
+   "int": -2,
+   "cha": -2
+  },
+  "sprite": "halforc",
+  "vision": "darkvision",
+  "traits": [
+   "Darkvision 60 ft.",
+   "Orc blood"
+  ]
+ },
+ {
+  "id": "halfling",
+  "name": "Halfling",
+  "size": "Small",
+  "speed": 20,
+  "abilityMods": {
+   "dex": 2,
+   "str": -2
+  },
+  "sprite": "halfling",
+  "vision": "normal",
+  "saveBonus": [
+   {
+    "vs": "all",
+    "all": 1
+   },
+   {
+    "vs": "fear",
+    "all": 2
+   }
+  ],
+  "thrownBonus": 1,
+  "skillBonus": {
+   "climb": 2,
+   "jump": 2,
+   "move_silently": 2,
+   "listen": 2
+  },
+  "traits": [
+   "Small size",
+   "+1 on all saves",
+   "+2 on saves against fear",
+   "+1 attack with thrown weapons and slings",
+   "+2 Climb, Jump, Listen and Move Silently"
+  ]
+ }
+]

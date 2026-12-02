@@ -1,0 +1,164 @@
+[
+ {
+  "id": "backpack_empty",
+  "name": "Backpack (empty)",
+  "cost": 2.0,
+  "weight": "2 lb.1"
+ },
+ {
+  "id": "bedroll",
+  "name": "Bedroll",
+  "cost": 0.1,
+  "weight": "5 lb.1"
+ },
+ {
+  "id": "grappling_hook",
+  "name": "Grappling hook",
+  "cost": 1.0,
+  "weight": "4 lb."
+ },
+ {
+  "id": "lantern_hooded",
+  "name": "Lantern, hooded",
+  "cost": 7.0,
+  "weight": "2 lb."
+ },
+ {
+  "id": "oil_1_pint_flask",
+  "name": "Oil (1-pint flask)",
+  "cost": 0.1,
+  "weight": "1 lb."
+ },
+ {
+  "id": "rope_hempen_50_ft",
+  "name": "Rope, hempen (50 ft.)",
+  "cost": 1.0,
+  "weight": "10 lb."
+ },
+ {
+  "id": "signal_whistle",
+  "name": "Signal whistle",
+  "cost": 0.8,
+  "weight": "-"
+ },
+ {
+  "id": "tent",
+  "name": "Tent",
+  "cost": 10.0,
+  "weight": "20 lb.1"
+ },
+ {
+  "id": "torch",
+  "name": "Torch",
+  "cost": 0.01,
+  "weight": "1 lb."
+ },
+ {
+  "id": "waterskin",
+  "name": "Waterskin",
+  "cost": 1.0,
+  "weight": "4 lb.1"
+ },
+ {
+  "id": "whetstone",
+  "name": "Whetstone",
+  "cost": 0.02,
+  "weight": "1 lb."
+ },
+ {
+  "id": "acid_flask",
+  "name": "Acid (flask)",
+  "cost": 10.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "alchemist_s_fire_flask",
+  "name": "Alchemist's fire (flask)",
+  "cost": 20.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "antitoxin_vial",
+  "name": "Antitoxin (vial)",
+  "cost": 50.0,
+  "weight": "-"
+ },
+ {
+  "id": "holy_water_flask",
+  "name": "Holy water (flask)",
+  "cost": 25.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "sunrod",
+  "name": "Sunrod",
+  "cost": 2.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "tanglefoot_bag",
+  "name": "Tanglefoot bag",
+  "cost": 50.0,
+  "weight": "4 lb."
+ },
+ {
+  "id": "thunderstone",
+  "name": "Thunderstone",
+  "cost": 30.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "artisan_s_tools",
+  "name": "Artisan's tools",
+  "cost": 5.0,
+  "weight": "5 lb."
+ },
+ {
+  "id": "climber_s_kit",
+  "name": "Climber's kit",
+  "cost": 80.0,
+  "weight": "5 lb.1"
+ },
+ {
+  "id": "disguise_kit",
+  "name": "Disguise kit",
+  "cost": 50.0,
+  "weight": "8 lb.1"
+ },
+ {
+  "id": "healer_s_kit",
+  "name": "Healer's kit",
+  "cost": 50.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "holy_symbol_wooden",
+  "name": "Holy symbol, wooden",
+  "cost": 1.0,
+  "weight": "-"
+ },
+ {
+  "id": "holy_symbol_silver",
+  "name": "Holy symbol, silver",
+  "cost": 25.0,
+  "weight": "1 lb."
+ },
+ {
+  "id": "musical_instrument_common",
+  "name": "Musical instrument, common",
+  "cost": 5.0,
+  "weight": "3 lb.1"
+ },
+ {
+  "id": "spell_component_pouch",
+  "name": "Spell component pouch",
+  "cost": 5.0,
+  "weight": "2 lb."
+ },
+ {
+  "id": "thieves_tools",
+  "name": "Thieves' tools",
+  "cost": 30.0,
+  "weight": "1 lb."
+ }
+]

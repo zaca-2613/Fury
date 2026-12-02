@@ -1,0 +1,461 @@
+[
+ {
+  "id": "weapon_plus_1",
+  "name": "+1 weapon",
+  "kind": "weaponEnh",
+  "bonus": 1,
+  "price": 2300,
+  "tier": "minor"
+ },
+ {
+  "id": "armor_plus_1",
+  "name": "+1 armor",
+  "kind": "armorEnh",
+  "bonus": 1,
+  "price": 1150,
+  "tier": "minor"
+ },
+ {
+  "id": "shield_plus_1",
+  "name": "+1 shield",
+  "kind": "shieldEnh",
+  "bonus": 1,
+  "price": 1150,
+  "tier": "minor"
+ },
+ {
+  "id": "weapon_plus_2",
+  "name": "+2 weapon",
+  "kind": "weaponEnh",
+  "bonus": 2,
+  "price": 8300,
+  "tier": "medium"
+ },
+ {
+  "id": "armor_plus_2",
+  "name": "+2 armor",
+  "kind": "armorEnh",
+  "bonus": 2,
+  "price": 4150,
+  "tier": "medium"
+ },
+ {
+  "id": "shield_plus_2",
+  "name": "+2 shield",
+  "kind": "shieldEnh",
+  "bonus": 2,
+  "price": 4150,
+  "tier": "medium"
+ },
+ {
+  "id": "weapon_plus_3",
+  "name": "+3 weapon",
+  "kind": "weaponEnh",
+  "bonus": 3,
+  "price": 18300,
+  "tier": "medium"
+ },
+ {
+  "id": "armor_plus_3",
+  "name": "+3 armor",
+  "kind": "armorEnh",
+  "bonus": 3,
+  "price": 9150,
+  "tier": "medium"
+ },
+ {
+  "id": "shield_plus_3",
+  "name": "+3 shield",
+  "kind": "shieldEnh",
+  "bonus": 3,
+  "price": 9150,
+  "tier": "medium"
+ },
+ {
+  "id": "weapon_plus_4",
+  "name": "+4 weapon",
+  "kind": "weaponEnh",
+  "bonus": 4,
+  "price": 32300,
+  "tier": "major"
+ },
+ {
+  "id": "armor_plus_4",
+  "name": "+4 armor",
+  "kind": "armorEnh",
+  "bonus": 4,
+  "price": 16150,
+  "tier": "major"
+ },
+ {
+  "id": "shield_plus_4",
+  "name": "+4 shield",
+  "kind": "shieldEnh",
+  "bonus": 4,
+  "price": 16150,
+  "tier": "major"
+ },
+ {
+  "id": "weapon_plus_5",
+  "name": "+5 weapon",
+  "kind": "weaponEnh",
+  "bonus": 5,
+  "price": 50300,
+  "tier": "major"
+ },
+ {
+  "id": "armor_plus_5",
+  "name": "+5 armor",
+  "kind": "armorEnh",
+  "bonus": 5,
+  "price": 25150,
+  "tier": "major"
+ },
+ {
+  "id": "shield_plus_5",
+  "name": "+5 shield",
+  "kind": "shieldEnh",
+  "bonus": 5,
+  "price": 25150,
+  "tier": "major"
+ },
+ {
+  "id": "ring_protection_1",
+  "name": "Ring of protection +1",
+  "kind": "deflection",
+  "bonus": 1,
+  "slot": "ring",
+  "price": 2000,
+  "tier": "minor"
+ },
+ {
+  "id": "cloak_resistance_1",
+  "name": "Cloak of resistance +1",
+  "kind": "resistance",
+  "bonus": 1,
+  "slot": "cloak",
+  "price": 1000,
+  "tier": "minor"
+ },
+ {
+  "id": "amulet_natural_armor_1",
+  "name": "Amulet of natural armor +1",
+  "kind": "naturalArmor",
+  "bonus": 1,
+  "slot": "neck",
+  "price": 2000,
+  "tier": "minor"
+ },
+ {
+  "id": "ring_protection_2",
+  "name": "Ring of protection +2",
+  "kind": "deflection",
+  "bonus": 2,
+  "slot": "ring",
+  "price": 8000,
+  "tier": "medium"
+ },
+ {
+  "id": "cloak_resistance_2",
+  "name": "Cloak of resistance +2",
+  "kind": "resistance",
+  "bonus": 2,
+  "slot": "cloak",
+  "price": 4000,
+  "tier": "medium"
+ },
+ {
+  "id": "amulet_natural_armor_2",
+  "name": "Amulet of natural armor +2",
+  "kind": "naturalArmor",
+  "bonus": 2,
+  "slot": "neck",
+  "price": 8000,
+  "tier": "medium"
+ },
+ {
+  "id": "ring_protection_3",
+  "name": "Ring of protection +3",
+  "kind": "deflection",
+  "bonus": 3,
+  "slot": "ring",
+  "price": 18000,
+  "tier": "medium"
+ },
+ {
+  "id": "cloak_resistance_3",
+  "name": "Cloak of resistance +3",
+  "kind": "resistance",
+  "bonus": 3,
+  "slot": "cloak",
+  "price": 9000,
+  "tier": "medium"
+ },
+ {
+  "id": "amulet_natural_armor_3",
+  "name": "Amulet of natural armor +3",
+  "kind": "naturalArmor",
+  "bonus": 3,
+  "slot": "neck",
+  "price": 18000,
+  "tier": "medium"
+ },
+ {
+  "id": "ring_protection_4",
+  "name": "Ring of protection +4",
+  "kind": "deflection",
+  "bonus": 4,
+  "slot": "ring",
+  "price": 32000,
+  "tier": "major"
+ },
+ {
+  "id": "cloak_resistance_4",
+  "name": "Cloak of resistance +4",
+  "kind": "resistance",
+  "bonus": 4,
+  "slot": "cloak",
+  "price": 16000,
+  "tier": "major"
+ },
+ {
+  "id": "amulet_natural_armor_4",
+  "name": "Amulet of natural armor +4",
+  "kind": "naturalArmor",
+  "bonus": 4,
+  "slot": "neck",
+  "price": 32000,
+  "tier": "major"
+ },
+ {
+  "id": "ring_protection_5",
+  "name": "Ring of protection +5",
+  "kind": "deflection",
+  "bonus": 5,
+  "slot": "ring",
+  "price": 50000,
+  "tier": "major"
+ },
+ {
+  "id": "cloak_resistance_5",
+  "name": "Cloak of resistance +5",
+  "kind": "resistance",
+  "bonus": 5,
+  "slot": "cloak",
+  "price": 25000,
+  "tier": "major"
+ },
+ {
+  "id": "amulet_natural_armor_5",
+  "name": "Amulet of natural armor +5",
+  "kind": "naturalArmor",
+  "bonus": 5,
+  "slot": "neck",
+  "price": 50000,
+  "tier": "major"
+ },
+ {
+  "id": "belt_of_giant_strength_2",
+  "name": "Belt of giant strength +2",
+  "kind": "ability",
+  "ability": "str",
+  "bonus": 2,
+  "slot": "belt",
+  "price": 4000,
+  "tier": "minor"
+ },
+ {
+  "id": "gloves_of_dexterity_2",
+  "name": "Gloves of Dexterity +2",
+  "kind": "ability",
+  "ability": "dex",
+  "bonus": 2,
+  "slot": "gloves",
+  "price": 4000,
+  "tier": "minor"
+ },
+ {
+  "id": "belt_of_incredible_constitution_2",
+  "name": "Belt of incredible Constitution +2",
+  "kind": "ability",
+  "ability": "con",
+  "bonus": 2,
+  "slot": "belt",
+  "price": 4000,
+  "tier": "minor"
+ },
+ {
+  "id": "headband_of_intellect_2",
+  "name": "Headband of intellect +2",
+  "kind": "ability",
+  "ability": "int",
+  "bonus": 2,
+  "slot": "helm",
+  "price": 4000,
+  "tier": "minor"
+ },
+ {
+  "id": "periapt_of_wisdom_2",
+  "name": "Periapt of Wisdom +2",
+  "kind": "ability",
+  "ability": "wis",
+  "bonus": 2,
+  "slot": "neck",
+  "price": 4000,
+  "tier": "minor"
+ },
+ {
+  "id": "cloak_of_charisma_2",
+  "name": "Cloak of Charisma +2",
+  "kind": "ability",
+  "ability": "cha",
+  "bonus": 2,
+  "slot": "cloak",
+  "price": 4000,
+  "tier": "minor"
+ },
+ {
+  "id": "belt_of_giant_strength_4",
+  "name": "Belt of giant strength +4",
+  "kind": "ability",
+  "ability": "str",
+  "bonus": 4,
+  "slot": "belt",
+  "price": 16000,
+  "tier": "medium"
+ },
+ {
+  "id": "gloves_of_dexterity_4",
+  "name": "Gloves of Dexterity +4",
+  "kind": "ability",
+  "ability": "dex",
+  "bonus": 4,
+  "slot": "gloves",
+  "price": 16000,
+  "tier": "medium"
+ },
+ {
+  "id": "belt_of_incredible_constitution_4",
+  "name": "Belt of incredible Constitution +4",
+  "kind": "ability",
+  "ability": "con",
+  "bonus": 4,
+  "slot": "belt",
+  "price": 16000,
+  "tier": "medium"
+ },
+ {
+  "id": "headband_of_intellect_4",
+  "name": "Headband of intellect +4",
+  "kind": "ability",
+  "ability": "int",
+  "bonus": 4,
+  "slot": "helm",
+  "price": 16000,
+  "tier": "medium"
+ },
+ {
+  "id": "periapt_of_wisdom_4",
+  "name": "Periapt of Wisdom +4",
+  "kind": "ability",
+  "ability": "wis",
+  "bonus": 4,
+  "slot": "neck",
+  "price": 16000,
+  "tier": "medium"
+ },
+ {
+  "id": "cloak_of_charisma_4",
+  "name": "Cloak of Charisma +4",
+  "kind": "ability",
+  "ability": "cha",
+  "bonus": 4,
+  "slot": "cloak",
+  "price": 16000,
+  "tier": "medium"
+ },
+ {
+  "id": "belt_of_giant_strength_6",
+  "name": "Belt of giant strength +6",
+  "kind": "ability",
+  "ability": "str",
+  "bonus": 6,
+  "slot": "belt",
+  "price": 36000,
+  "tier": "major"
+ },
+ {
+  "id": "gloves_of_dexterity_6",
+  "name": "Gloves of Dexterity +6",
+  "kind": "ability",
+  "ability": "dex",
+  "bonus": 6,
+  "slot": "gloves",
+  "price": 36000,
+  "tier": "major"
+ },
+ {
+  "id": "belt_of_incredible_constitution_6",
+  "name": "Belt of incredible Constitution +6",
+  "kind": "ability",
+  "ability": "con",
+  "bonus": 6,
+  "slot": "belt",
+  "price": 36000,
+  "tier": "major"
+ },
+ {
+  "id": "headband_of_intellect_6",
+  "name": "Headband of intellect +6",
+  "kind": "ability",
+  "ability": "int",
+  "bonus": 6,
+  "slot": "helm",
+  "price": 36000,
+  "tier": "major"
+ },
+ {
+  "id": "periapt_of_wisdom_6",
+  "name": "Periapt of Wisdom +6",
+  "kind": "ability",
+  "ability": "wis",
+  "bonus": 6,
+  "slot": "neck",
+  "price": 36000,
+  "tier": "major"
+ },
+ {
+  "id": "cloak_of_charisma_6",
+  "name": "Cloak of Charisma +6",
+  "kind": "ability",
+  "ability": "cha",
+  "bonus": 6,
+  "slot": "cloak",
+  "price": 36000,
+  "tier": "major"
+ },
+ {
+  "id": "potion_cure_light_wounds",
+  "name": "Potion of cure light wounds",
+  "kind": "potionHeal",
+  "heal": "1d8+1",
+  "price": 50,
+  "tier": "minor"
+ },
+ {
+  "id": "potion_cure_moderate_wounds",
+  "name": "Potion of cure moderate wounds",
+  "kind": "potionHeal",
+  "heal": "2d8+3",
+  "price": 300,
+  "tier": "medium"
+ },
+ {
+  "id": "potion_cure_serious_wounds",
+  "name": "Potion of cure serious wounds",
+  "kind": "potionHeal",
+  "heal": "3d8+5",
+  "price": 750,
+  "tier": "medium"
+ }
+]

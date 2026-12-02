@@ -1,0 +1,2145 @@
+{
+ "perEncounter": {
+  "1": 300,
+  "11": 7500,
+  "2": 600,
+  "12": 9800,
+  "3": 900,
+  "13": 13000,
+  "4": 1200,
+  "14": 17000,
+  "5": 1600,
+  "15": 22000,
+  "6": 2000,
+  "16": 28000,
+  "7": 2600,
+  "17": 36000,
+  "8": 3400,
+  "18": 47000,
+  "9": 4500,
+  "19": 61000,
+  "10": 5800,
+  "20": 80000
+ },
+ "levels": {
+  "1": {
+   "coins": [
+    {
+     "r": [
+      1,
+      14
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      15,
+      29
+     ],
+     "v": "1d6 x 1,000 cp"
+    },
+    {
+     "r": [
+      30,
+      52
+     ],
+     "v": "1d8 x 100 sp"
+    },
+    {
+     "r": [
+      53,
+      95
+     ],
+     "v": "2d8 x 10 gp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d4 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      90
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      91,
+      95
+     ],
+     "v": "1 gem"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      71
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      72,
+      95
+     ],
+     "v": "1 mundane"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1 minor"
+    }
+   ]
+  },
+  "2": {
+   "coins": [
+    {
+     "r": [
+      1,
+      13
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      14,
+      23
+     ],
+     "v": "1d10 x 1,000 cp"
+    },
+    {
+     "r": [
+      24,
+      43
+     ],
+     "v": "2d10 x 100 sp"
+    },
+    {
+     "r": [
+      44,
+      95
+     ],
+     "v": "4d10 x 10 gp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "2d8 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      81
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      82,
+      95
+     ],
+     "v": "1d3 gems"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d3 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      49
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      50,
+      85
+     ],
+     "v": "1 mundane"
+    },
+    {
+     "r": [
+      86,
+      100
+     ],
+     "v": "1 minor"
+    }
+   ]
+  },
+  "3": {
+   "coins": [
+    {
+     "r": [
+      1,
+      11
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      12,
+      21
+     ],
+     "v": "2d10 x 1,000 cp"
+    },
+    {
+     "r": [
+      22,
+      41
+     ],
+     "v": "4d8 x 100 sp"
+    },
+    {
+     "r": [
+      42,
+      95
+     ],
+     "v": "1d4 x 100 gp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d10 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      77
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      78,
+      95
+     ],
+     "v": "1d3 gems"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d3 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      49
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      50,
+      79
+     ],
+     "v": "1d3 mundane"
+    },
+    {
+     "r": [
+      80,
+      100
+     ],
+     "v": "1 minor"
+    }
+   ]
+  },
+  "4": {
+   "coins": [
+    {
+     "r": [
+      1,
+      11
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      12,
+      21
+     ],
+     "v": "3d10 x 1,000 cp"
+    },
+    {
+     "r": [
+      22,
+      41
+     ],
+     "v": "4d12 x 1,000 sp"
+    },
+    {
+     "r": [
+      42,
+      95
+     ],
+     "v": "1d6 x 100 gp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d8 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      70
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      71,
+      95
+     ],
+     "v": "1d4 gems"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d3 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      42
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      43,
+      62
+     ],
+     "v": "1d4 mundane"
+    },
+    {
+     "r": [
+      63,
+      100
+     ],
+     "v": "1 minor"
+    }
+   ]
+  },
+  "5": {
+   "coins": [
+    {
+     "r": [
+      1,
+      10
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      11,
+      19
+     ],
+     "v": "1d4 x 10,000 cp"
+    },
+    {
+     "r": [
+      20,
+      38
+     ],
+     "v": "1d6 x 1,000 sp"
+    },
+    {
+     "r": [
+      39,
+      95
+     ],
+     "v": "1d8 x 100 gp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d10 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      60
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      61,
+      95
+     ],
+     "v": "1d4 gems"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d4 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      57
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      58,
+      67
+     ],
+     "v": "1d4 mundane"
+    },
+    {
+     "r": [
+      68,
+      100
+     ],
+     "v": "1d3 minor"
+    }
+   ]
+  },
+  "6": {
+   "coins": [
+    {
+     "r": [
+      1,
+      10
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      11,
+      18
+     ],
+     "v": "1d6 x 10,000 cp"
+    },
+    {
+     "r": [
+      19,
+      37
+     ],
+     "v": "1d8 x 1,000 sp"
+    },
+    {
+     "r": [
+      38,
+      95
+     ],
+     "v": "1d10 x 100 gp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1d12 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      56
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      57,
+      92
+     ],
+     "v": "1d4 gems"
+    },
+    {
+     "r": [
+      93,
+      100
+     ],
+     "v": "1d4 art"
+    },
+    {
+     "r": [
+      100,
+      100
+     ],
+     "v": "1 medium"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      54
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      55,
+      59
+     ],
+     "v": "1d4 mundane"
+    },
+    {
+     "r": [
+      60,
+      99
+     ],
+     "v": "1d3 minor"
+    }
+   ]
+  },
+  "7": {
+   "coins": [
+    {
+     "r": [
+      1,
+      11
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      12,
+      18
+     ],
+     "v": "1d10 x 10,000 cp"
+    },
+    {
+     "r": [
+      19,
+      35
+     ],
+     "v": "1d12 x 1,000 sp"
+    },
+    {
+     "r": [
+      36,
+      93
+     ],
+     "v": "2d6 x 100 gp"
+    },
+    {
+     "r": [
+      94,
+      100
+     ],
+     "v": "3d4 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      48
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      49,
+      88
+     ],
+     "v": "1d4 gems"
+    },
+    {
+     "r": [
+      89,
+      100
+     ],
+     "v": "1d4 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      51
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      52,
+      97
+     ],
+     "v": "1d3 minor"
+    },
+    {
+     "r": [
+      98,
+      100
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "8": {
+   "coins": [
+    {
+     "r": [
+      1,
+      10
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      11,
+      15
+     ],
+     "v": "1d12 x 10,000 cp"
+    },
+    {
+     "r": [
+      16,
+      29
+     ],
+     "v": "2d6 x 1,000 sp"
+    },
+    {
+     "r": [
+      30,
+      87
+     ],
+     "v": "2d8 x 100 gp"
+    },
+    {
+     "r": [
+      88,
+      100
+     ],
+     "v": "3d6 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      45
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      46,
+      85
+     ],
+     "v": "1d6 gems"
+    },
+    {
+     "r": [
+      86,
+      100
+     ],
+     "v": "1d4 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      48
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      49,
+      96
+     ],
+     "v": "1d4 minor"
+    },
+    {
+     "r": [
+      97,
+      100
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "9": {
+   "coins": [
+    {
+     "r": [
+      1,
+      10
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      11,
+      15
+     ],
+     "v": "2d6 x 10,000 cp"
+    },
+    {
+     "r": [
+      16,
+      29
+     ],
+     "v": "2d8 x 1,000 sp"
+    },
+    {
+     "r": [
+      30,
+      85
+     ],
+     "v": "5d4 x 100 gp"
+    },
+    {
+     "r": [
+      86,
+      100
+     ],
+     "v": "2d12 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      40
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      41,
+      80
+     ],
+     "v": "1d8 gems"
+    },
+    {
+     "r": [
+      81,
+      100
+     ],
+     "v": "1d4 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      43
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      44,
+      91
+     ],
+     "v": "1d4 minor"
+    },
+    {
+     "r": [
+      92,
+      100
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "10": {
+   "coins": [
+    {
+     "r": [
+      1,
+      10
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      11,
+      24
+     ],
+     "v": "2d10 x 1,000 sp"
+    },
+    {
+     "r": [
+      25,
+      79
+     ],
+     "v": "6d4 x 100 gp"
+    },
+    {
+     "r": [
+      80,
+      100
+     ],
+     "v": "5d6 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      35
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      36,
+      79
+     ],
+     "v": "1d8 gems"
+    },
+    {
+     "r": [
+      80,
+      100
+     ],
+     "v": "1d6 art"
+    },
+    {
+     "r": [
+      100,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      40
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      41,
+      88
+     ],
+     "v": "1d4 minor"
+    },
+    {
+     "r": [
+      89,
+      99
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "11": {
+   "coins": [
+    {
+     "r": [
+      1,
+      8
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      9,
+      14
+     ],
+     "v": "3d10 x 1,000 sp"
+    },
+    {
+     "r": [
+      15,
+      75
+     ],
+     "v": "4d8 x 100 gp"
+    },
+    {
+     "r": [
+      76,
+      100
+     ],
+     "v": "4d10 x 10 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      24
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      25,
+      74
+     ],
+     "v": "1d10 gems"
+    },
+    {
+     "r": [
+      75,
+      100
+     ],
+     "v": "1d6 art"
+    },
+    {
+     "r": [
+      99,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      31
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      32,
+      84
+     ],
+     "v": "1d4 minor"
+    },
+    {
+     "r": [
+      85,
+      98
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "12": {
+   "coins": [
+    {
+     "r": [
+      1,
+      8
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      9,
+      14
+     ],
+     "v": "3d12 x 1,000 sp"
+    },
+    {
+     "r": [
+      15,
+      75
+     ],
+     "v": "1d4 x 1,000 gp"
+    },
+    {
+     "r": [
+      76,
+      100
+     ],
+     "v": "1d4 x 100 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      17
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      18,
+      70
+     ],
+     "v": "1d10 gems"
+    },
+    {
+     "r": [
+      71,
+      100
+     ],
+     "v": "1d8 art"
+    },
+    {
+     "r": [
+      98,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      27
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      28,
+      82
+     ],
+     "v": "1d6 minor"
+    },
+    {
+     "r": [
+      83,
+      97
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "13": {
+   "coins": [
+    {
+     "r": [
+      1,
+      8
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      9,
+      75
+     ],
+     "v": "1d4 x 1,000 gp"
+    },
+    {
+     "r": [
+      76,
+      100
+     ],
+     "v": "1d10 x 100 pp"
+    },
+    {
+     "r": [
+      96,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      11
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      12,
+      66
+     ],
+     "v": "1d12 gems"
+    },
+    {
+     "r": [
+      67,
+      100
+     ],
+     "v": "1d10 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      19
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      20,
+      73
+     ],
+     "v": "1d6 minor"
+    },
+    {
+     "r": [
+      74,
+      95
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "14": {
+   "coins": [
+    {
+     "r": [
+      1,
+      8
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      9,
+      75
+     ],
+     "v": "1d6 x 1,000 gp"
+    },
+    {
+     "r": [
+      76,
+      100
+     ],
+     "v": "1d12 x 100 pp"
+    },
+    {
+     "r": [
+      93,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      11
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      12,
+      66
+     ],
+     "v": "2d8 gems"
+    },
+    {
+     "r": [
+      67,
+      100
+     ],
+     "v": "2d6 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      19
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      20,
+      58
+     ],
+     "v": "1d6 minor"
+    },
+    {
+     "r": [
+      59,
+      92
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "15": {
+   "coins": [
+    {
+     "r": [
+      1,
+      3
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      4,
+      74
+     ],
+     "v": "1d8 x 1,000 gp"
+    },
+    {
+     "r": [
+      75,
+      100
+     ],
+     "v": "3d4 x 100 pp"
+    },
+    {
+     "r": [
+      91,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      9
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      10,
+      65
+     ],
+     "v": "2d10 gems"
+    },
+    {
+     "r": [
+      66,
+      100
+     ],
+     "v": "2d8 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      11
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      12,
+      46
+     ],
+     "v": "1d10 minor"
+    },
+    {
+     "r": [
+      47,
+      90
+     ],
+     "v": "1 medium"
+    }
+   ]
+  },
+  "16": {
+   "coins": [
+    {
+     "r": [
+      1,
+      3
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      4,
+      74
+     ],
+     "v": "1d12 x 1,000 gp"
+    },
+    {
+     "r": [
+      75,
+      100
+     ],
+     "v": "3d4 x 100 pp"
+    },
+    {
+     "r": [
+      91,
+      100
+     ],
+     "v": "1 major"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      7
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      8,
+      64
+     ],
+     "v": "4d6 gems"
+    },
+    {
+     "r": [
+      65,
+      100
+     ],
+     "v": "2d10 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      40
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      41,
+      46
+     ],
+     "v": "1d10 minor"
+    },
+    {
+     "r": [
+      47,
+      90
+     ],
+     "v": "1d3 medium"
+    }
+   ]
+  },
+  "17": {
+   "coins": [
+    {
+     "r": [
+      1,
+      3
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      4,
+      68
+     ],
+     "v": "3d4 x 1,000 gp"
+    },
+    {
+     "r": [
+      69,
+      100
+     ],
+     "v": "2d10 x 100 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      4
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      5,
+      63
+     ],
+     "v": "4d8 gems"
+    },
+    {
+     "r": [
+      64,
+      100
+     ],
+     "v": "3d8 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      33
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      34,
+      83
+     ],
+     "v": "1d3 medium"
+    },
+    {
+     "r": [
+      84,
+      100
+     ],
+     "v": "1 major"
+    }
+   ]
+  },
+  "18": {
+   "coins": [
+    {
+     "r": [
+      1,
+      2
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      3,
+      65
+     ],
+     "v": "3d6 x 1,000 gp"
+    },
+    {
+     "r": [
+      66,
+      100
+     ],
+     "v": "5d4 x 100 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      4
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      5,
+      54
+     ],
+     "v": "3d12 gems"
+    },
+    {
+     "r": [
+      55,
+      100
+     ],
+     "v": "3d10 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      24
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      25,
+      80
+     ],
+     "v": "1d4 medium"
+    },
+    {
+     "r": [
+      81,
+      100
+     ],
+     "v": "1 major"
+    }
+   ]
+  },
+  "19": {
+   "coins": [
+    {
+     "r": [
+      1,
+      2
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      3,
+      65
+     ],
+     "v": "3d8 x 1,000 gp"
+    },
+    {
+     "r": [
+      66,
+      100
+     ],
+     "v": "3d10 x 100 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      3
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      4,
+      50
+     ],
+     "v": "6d6 gems"
+    },
+    {
+     "r": [
+      51,
+      100
+     ],
+     "v": "6d6 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      4
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      5,
+      70
+     ],
+     "v": "1d4 medium"
+    },
+    {
+     "r": [
+      71,
+      100
+     ],
+     "v": "1 major"
+    }
+   ]
+  },
+  "20": {
+   "coins": [
+    {
+     "r": [
+      1,
+      2
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      3,
+      65
+     ],
+     "v": "4d8 x 1,000 gp"
+    },
+    {
+     "r": [
+      66,
+      100
+     ],
+     "v": "4d10 x 100 pp"
+    }
+   ],
+   "goods": [
+    {
+     "r": [
+      1,
+      2
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      3,
+      38
+     ],
+     "v": "4d10 gems"
+    },
+    {
+     "r": [
+      39,
+      100
+     ],
+     "v": "7d6 art"
+    }
+   ],
+   "items": [
+    {
+     "r": [
+      1,
+      25
+     ],
+     "v": "-"
+    },
+    {
+     "r": [
+      26,
+      65
+     ],
+     "v": "1d4 medium"
+    },
+    {
+     "r": [
+      66,
+      100
+     ],
+     "v": "1d3 major"
+    }
+   ]
+  }
+ },
+ "gems": [
+  {
+   "r": [
+    1,
+    25
+   ],
+   "value": "4d4 gp",
+   "avg": 10,
+   "examples": "Banded, eye, or moss agate; azurite; blue quartz; hematite; lapis lazuli; malachite; obsidian; rhodochrosite; tiger eye turquoise; freshwater (irregular) pearl"
+  },
+  {
+   "r": [
+    26,
+    50
+   ],
+   "value": "2d4 x 10 gp",
+   "avg": 50,
+   "examples": "Bloodstone; carnelian; chalcedony; chrysoprase; citrine; iolite, jasper; moonstone; onyx; peridot; rock crystal (clear quartz); sard; sardonyx; rose, smoky, or star rose quartz; zircon"
+  },
+  {
+   "r": [
+    51,
+    70
+   ],
+   "value": "4d4 x 10 gp",
+   "avg": 100,
+   "examples": "Amber; amethyst; chrysoberyl; coral; red or brown-green garnet; jade; jet; white, golden, pink, or silver pearl; red spinel, red-brown or deep green spinel; tourmaline"
+  },
+  {
+   "r": [
+    71,
+    90
+   ],
+   "value": "2d4 x 100 gp",
+   "avg": 500,
+   "examples": "Alexandrite; aquamarine; violet garnet; black pearl; deep blue spinel; golden yellow topaz"
+  },
+  {
+   "r": [
+    91,
+    99
+   ],
+   "value": "4d4 x 100 gp",
+   "avg": 1000,
+   "examples": "Emerald; white, black, or fire opal; blue sapphire; fiery yellow or rich purple corundum; blue or black star sapphire; star ruby"
+  },
+  {
+   "r": [
+    100,
+    100
+   ],
+   "value": "2d4 x 1,000 gp",
+   "avg": 5000,
+   "examples": "Clearest bright green emerald; blue-white, canary, pink, brown, or blue diamond; jacinth"
+  }
+ ],
+ "art": [
+  {
+   "r": [
+    1,
+    10
+   ],
+   "value": "1d10 x 10 gp",
+   "avg": 55,
+   "examples": "Silver ewer; carved bone or ivory statuette; finely wrought small gold bracelet"
+  },
+  {
+   "r": [
+    11,
+    25
+   ],
+   "value": "3d6 x 10 gp",
+   "avg": 105,
+   "examples": "Cloth of gold vestments; black velvet mask with numerous citrines; silver chalice with lapis lazuli gems"
+  },
+  {
+   "r": [
+    26,
+    40
+   ],
+   "value": "1d6 x 100 gp",
+   "avg": 350,
+   "examples": "Large well-done wool tapestry; brass mug with jade inlays"
+  },
+  {
+   "r": [
+    41,
+    50
+   ],
+   "value": "1d10 x 100 gp",
+   "avg": 550,
+   "examples": "Silver comb with moonstones; silver-plated steel longsword with jet jewel in hilt"
+  },
+  {
+   "r": [
+    51,
+    60
+   ],
+   "value": "2d6 x 100 gp",
+   "avg": 700,
+   "examples": "Carved harp of exotic wood with ivory inlay and zircon gems; solid gold idol (10 lb.)"
+  },
+  {
+   "r": [
+    61,
+    70
+   ],
+   "value": "3d6 x 100 gp",
+   "avg": 1050,
+   "examples": "Gold dragon comb with red garnet eye; gold and topaz bottle stopper cork; ceremonial electrum dagger with a star ruby in the pommel"
+  },
+  {
+   "r": [
+    71,
+    80
+   ],
+   "value": "4d6 x 100 gp",
+   "avg": 1400,
+   "examples": "Eyepatch with mock eye of sapphire and moonstone; fire opal pendant on a fine gold chain; old masterpiece painting"
+  },
+  {
+   "r": [
+    81,
+    85
+   ],
+   "value": "5d6 x 100 gp",
+   "avg": 1750,
+   "examples": "Embroidered silk and velvet mantle with numerous moonstones; sapphire pendant on gold chain"
+  },
+  {
+   "r": [
+    86,
+    90
+   ],
+   "value": "1d4 x 1,000 gp",
+   "avg": 2500,
+   "examples": "Embroidered and bejeweled glove; jeweled anklet; gold music box"
+  },
+  {
+   "r": [
+    91,
+    95
+   ],
+   "value": "1d6 x 1,000 gp",
+   "avg": 3500,
+   "examples": "Golden circlet with four aquamarines; a string of small pink pearls (necklace)"
+  },
+  {
+   "r": [
+    96,
+    99
+   ],
+   "value": "2d4 x 1,000 gp",
+   "avg": 5000,
+   "examples": "Jeweled gold crown; jeweled electrum ring"
+  },
+  {
+   "r": [
+    100,
+    100
+   ],
+   "value": "2d6 x 1,000 gp",
+   "avg": 7000,
+   "examples": "Gold and ruby ring; gold cup set with emeralds"
+  }
+ ],
+ "mundane": [
+  {
+   "cat": "Alchemical item",
+   "r": [
+    1,
+    12
+   ],
+   "text": "Alchemist's fire (1d4 flasks, 20 gp each)"
+  },
+  {
+   "cat": "Alchemical item",
+   "r": [
+    13,
+    24
+   ],
+   "text": "Acid (2d4 flasks, 10 gp each)"
+  },
+  {
+   "cat": "Alchemical item",
+   "r": [
+    25,
+    36
+   ],
+   "text": "Smokesticks (1d4 sticks, 20 gp each)"
+  },
+  {
+   "cat": "Alchemical item",
+   "r": [
+    37,
+    48
+   ],
+   "text": "Holy water (1d4 flasks, 25 gp each)"
+  },
+  {
+   "cat": "Alchemical item",
+   "r": [
+    49,
+    62
+   ],
+   "text": "Antitoxin (1d4 doses, 50 gp each)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    75,
+    88
+   ],
+   "text": "Tanglefoot bags (1d4 bags, 50 gp each)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    89,
+    100
+   ],
+   "text": "Thunderstones (1d4 stones, 30 gp each)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    18,
+    50
+   ],
+   "text": "Armor (roll d%: 01-10 = Small, 11-100 = Medium)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    1,
+    12
+   ],
+   "text": "Chain shirt (100 gp)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    13,
+    18
+   ],
+   "text": "Masterwork studded leather (175 gp)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    19,
+    26
+   ],
+   "text": "Breastplate (200 gp)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    27,
+    34
+   ],
+   "text": "Banded mail (250 gp)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    35,
+    54
+   ],
+   "text": "Half-plate (600 gp)"
+  },
+  {
+   "cat": "Everburning torch",
+   "r": [
+    55,
+    80
+   ],
+   "text": "Full plate (1,500 gp)"
+  },
+  {
+   "cat": "Darkwood",
+   "r": [
+    1,
+    50
+   ],
+   "text": "Buckler (205 gp)"
+  },
+  {
+   "cat": "Darkwood",
+   "r": [
+    51,
+    100
+   ],
+   "text": "Shield (257 gp)"
+  },
+  {
+   "cat": "Masterwork shield",
+   "r": [
+    1,
+    17
+   ],
+   "text": "Buckler (165 gp)"
+  },
+  {
+   "cat": "Masterwork shield",
+   "r": [
+    18,
+    40
+   ],
+   "text": "Light wooden shield (153 gp)"
+  },
+  {
+   "cat": "Masterwork shield",
+   "r": [
+    41,
+    60
+   ],
+   "text": "Light steel shield (159 gp)"
+  },
+  {
+   "cat": "Masterwork shield",
+   "r": [
+    61,
+    83
+   ],
+   "text": "Heavy wooden shield (157 gp)"
+  },
+  {
+   "cat": "Masterwork shield",
+   "r": [
+    84,
+    100
+   ],
+   "text": "Heavy steel shield (170 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    1,
+    3
+   ],
+   "text": "Backpack, empty (2 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    4,
+    6
+   ],
+   "text": "Crowbar (2 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    7,
+    11
+   ],
+   "text": "Lantern, bullseye (12 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    12,
+    16
+   ],
+   "text": "Lock, simple (20 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    17,
+    21
+   ],
+   "text": "Lock, average (40 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    22,
+    28
+   ],
+   "text": "Lock, good (80 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    29,
+    35
+   ],
+   "text": "Lock, superior (150 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    36,
+    40
+   ],
+   "text": "Manacles, masterwork (50 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    41,
+    43
+   ],
+   "text": "Mirror, small steel (10 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    44,
+    46
+   ],
+   "text": "Rope, silk (50 ft.) (10 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    47,
+    53
+   ],
+   "text": "Spyglass (1,000 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    54,
+    58
+   ],
+   "text": "Artisan's tools, masterwork (55 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    59,
+    63
+   ],
+   "text": "Climber's kit (80 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    64,
+    68
+   ],
+   "text": "Disguise kit (50 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    69,
+    73
+   ],
+   "text": "Healer's kit (50 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    74,
+    77
+   ],
+   "text": "Holy symbol, silver (25 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    78,
+    81
+   ],
+   "text": "Hourglass (25 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    82,
+    88
+   ],
+   "text": "Magnifying glass (100 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    89,
+    95
+   ],
+   "text": "Musical instrument, masterwork (100 gp)"
+  },
+  {
+   "cat": "Tools and gear",
+   "r": [
+    96,
+    100
+   ],
+   "text": "Thieves' tools, masterwork (50 gp)"
+  }
+ ]
+}
