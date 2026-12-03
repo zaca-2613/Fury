@@ -66,12 +66,17 @@ def magic_items():
         out.append({'id': sid(nm), 'name': nm, 'kind': kind, 'slot': slot, 'price': price, 'tier': 'minor' if price <= 2500 else 'medium', **extra})
     return out
 
+# skills with no role in this game (removed from the pack)
+REMOVED_SKILLS = {'disguise', 'forgery', 'handle_animal', 'ride', 'sleight_of_hand', 'speak_language', 'use_magic_device'}
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name), 'w') as f: json.dump(data, f, indent=1, ensure_ascii=False); f.write('\n')
 
 def main():
     sk = classes.parse_skills(); cl = classes.parse_classes(sk)
+    sk = [x for x in sk if x['id'] not in REMOVED_SKILLS]
+    for c in cl: c['classSkills'] = [x for x in c['classSkills'] if x not in REMOVED_SKILLS]
     for c in cl:
         c['prof'] = PROF[c['id']]
         if c['id'] in CASTING: c['casting'] = dict(zip(('type', 'ability', 'style'), CASTING[c['id']]))

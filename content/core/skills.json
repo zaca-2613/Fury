@@ -63,13 +63,6 @@
   "acp": false
  },
  {
-  "id": "disguise",
-  "name": "Disguise",
-  "ability": "cha",
-  "trainedOnly": false,
-  "acp": false
- },
- {
   "id": "escape_artist",
   "name": "Escape Artist",
   "ability": "dex",
@@ -77,24 +70,10 @@
   "acp": true
  },
  {
-  "id": "forgery",
-  "name": "Forgery",
-  "ability": "int",
-  "trainedOnly": false,
-  "acp": false
- },
- {
   "id": "gather_information",
   "name": "Gather Information",
   "ability": "cha",
   "trainedOnly": false,
-  "acp": false
- },
- {
-  "id": "handle_animal",
-  "name": "Handle Animal",
-  "ability": "cha",
-  "trainedOnly": true,
   "acp": false
  },
  {
@@ -168,13 +147,6 @@
   "acp": false
  },
  {
-  "id": "ride",
-  "name": "Ride",
-  "ability": "dex",
-  "trainedOnly": false,
-  "acp": false
- },
- {
   "id": "search",
   "name": "Search",
   "ability": "int",
@@ -186,20 +158,6 @@
   "name": "Sense Motive",
   "ability": "wis",
   "trainedOnly": false,
-  "acp": false
- },
- {
-  "id": "sleight_of_hand",
-  "name": "Sleight of Hand",
-  "ability": "dex",
-  "trainedOnly": true,
-  "acp": true
- },
- {
-  "id": "speak_language",
-  "name": "Speak Language",
-  "ability": "int",
-  "trainedOnly": true,
   "acp": false
  },
  {
@@ -236,13 +194,6 @@
   "ability": "dex",
   "trainedOnly": true,
   "acp": true
- },
- {
-  "id": "use_magic_device",
-  "name": "Use Magic Device",
-  "ability": "cha",
-  "trainedOnly": true,
-  "acp": false
  },
  {
   "id": "use_rope",

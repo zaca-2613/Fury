@@ -41,12 +41,11 @@ add({ id: 'quick_draw', summary: 'Draw a weapon as a free action.', pre: (c, b) 
 add({ id: 'skill_focus', summary: '+3 on one skill.', tgt: 'skill' });
 add({ id: 'stealthy', summary: '+2 Hide and Move Silently.' }); add({ id: 'acrobatic', summary: '+2 Jump and Tumble.' }); add({ id: 'agile', summary: '+2 Balance and Escape Artist.' }); add({ id: 'athletic', summary: '+2 Climb and Swim.' });
 add({ id: 'self_sufficient', summary: '+2 Heal and Survival.' }); add({ id: 'persuasive', summary: '+2 Bluff and Intimidate.' }); add({ id: 'negotiator', summary: '+2 Diplomacy and Sense Motive.' }); add({ id: 'investigator', summary: '+2 Gather Information and Search.' });
-add({ id: 'diligent', summary: '+2 Appraise and Decipher Script.' }); add({ id: 'nimble_fingers', summary: '+2 Disable Device and Open Lock.' }); add({ id: 'deft_hands', summary: '+2 Sleight of Hand and Use Rope.' }); add({ id: 'magical_aptitude', summary: '+2 Spellcraft and Use Magic Device.' });
-add({ id: 'deceitful', summary: '+2 Disguise and Forgery.' }); add({ id: 'animal_affinity', summary: '+2 Handle Animal and Ride.' });
-export const SKILL_FEATS: Record<string, [string, string]> = {
+add({ id: 'diligent', summary: '+2 Appraise and Decipher Script.' }); add({ id: 'nimble_fingers', summary: '+2 Disable Device and Open Lock.' }); add({ id: 'deft_hands', summary: '+2 Use Rope.' }); add({ id: 'magical_aptitude', summary: '+2 Spellcraft.' });
+export const SKILL_FEATS: Record<string, string[]> = {
   stealthy: ['hide', 'move_silently'], acrobatic: ['jump', 'tumble'], agile: ['balance', 'escape_artist'], athletic: ['climb', 'swim'], self_sufficient: ['heal', 'survival'], persuasive: ['bluff', 'intimidate'], negotiator: ['diplomacy', 'sense_motive'],
-  investigator: ['gather_information', 'search'], diligent: ['appraise', 'decipher_script'], nimble_fingers: ['disable_device', 'open_lock'], deft_hands: ['sleight_of_hand', 'use_rope'], magical_aptitude: ['spellcraft', 'use_magic_device'],
-  deceitful: ['disguise', 'forgery'], animal_affinity: ['handle_animal', 'ride'], alertness: ['listen', 'spot'],
+  investigator: ['gather_information', 'search'], diligent: ['appraise', 'decipher_script'], nimble_fingers: ['disable_device', 'open_lock'], deft_hands: ['use_rope'], magical_aptitude: ['spellcraft'],
+  alertness: ['listen', 'spot'],
 };
 export const hasFeat = (c: Pick<Character, 'feats'>, id: string) => c.feats.includes(id);
 export const featTarget = (c: Pick<Character, 'featTargets'>, id: string) => c.featTargets[id];

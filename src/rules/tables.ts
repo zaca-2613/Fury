@@ -18,11 +18,11 @@ export const ABILITY_PRIORITY: Record<string, AbilityId[]> = {
 };
 /** Skills each class prefers when points are spent automatically (companions, recruits and level-ups). */
 export const SKILL_PRIORITY: Record<string, string[]> = {
-  barbarian: ['survival', 'climb', 'jump', 'listen', 'swim', 'intimidate', 'ride'], bard: ['perform', 'diplomacy', 'spellcraft', 'concentration', 'bluff', 'sense_motive', 'tumble', 'spot', 'listen', 'knowledge'],
-  cleric: ['concentration', 'heal', 'spellcraft', 'diplomacy', 'knowledge', 'sense_motive'], druid: ['concentration', 'survival', 'heal', 'handle_animal', 'spellcraft', 'spot', 'listen', 'knowledge'],
-  fighter: ['climb', 'jump', 'ride', 'swim', 'intimidate', 'survival', 'handle_animal'], monk: ['tumble', 'hide', 'move_silently', 'spot', 'listen', 'balance', 'jump', 'climb', 'sense_motive'],
-  paladin: ['diplomacy', 'heal', 'ride', 'sense_motive', 'concentration', 'knowledge', 'handle_animal'], ranger: ['survival', 'hide', 'move_silently', 'spot', 'listen', 'search', 'climb', 'swim', 'heal', 'handle_animal'],
-  rogue: ['hide', 'move_silently', 'spot', 'listen', 'search', 'open_lock', 'disable_device', 'tumble', 'climb', 'bluff', 'sense_motive', 'diplomacy', 'gather_information', 'sleight_of_hand'],
+  barbarian: ['survival', 'climb', 'jump', 'listen', 'swim', 'intimidate'], bard: ['perform', 'diplomacy', 'spellcraft', 'concentration', 'bluff', 'sense_motive', 'tumble', 'spot', 'listen', 'knowledge'],
+  cleric: ['concentration', 'heal', 'spellcraft', 'diplomacy', 'knowledge', 'sense_motive'], druid: ['concentration', 'survival', 'heal', 'spellcraft', 'spot', 'listen', 'knowledge'],
+  fighter: ['climb', 'jump', 'swim', 'intimidate', 'survival'], monk: ['tumble', 'hide', 'move_silently', 'spot', 'listen', 'balance', 'jump', 'climb', 'sense_motive'],
+  paladin: ['diplomacy', 'heal', 'sense_motive', 'concentration', 'knowledge'], ranger: ['survival', 'hide', 'move_silently', 'spot', 'listen', 'search', 'climb', 'swim', 'heal'],
+  rogue: ['hide', 'move_silently', 'spot', 'listen', 'search', 'open_lock', 'disable_device', 'tumble', 'climb', 'bluff', 'sense_motive', 'diplomacy', 'gather_information'],
   sorcerer: ['concentration', 'spellcraft', 'spot', 'listen', 'bluff', 'knowledge'], wizard: ['concentration', 'spellcraft', 'knowledge', 'spot', 'listen', 'decipher_script', 'search'],
 };
 /** Feats each class prefers, in order (only those with implemented effects). */

@@ -2,7 +2,7 @@ import type { BiomeId, Content, Monster, SaveId, SpellDef } from '../content/typ
 import type { Item, Party } from './types';
 import { Rng } from '../core/rng';
 import { d20, mod, parseDice, rollDice, critMultiplied } from './dice';
-import { castable, classOf, derive, favoredBonus, layOnHandsPool, musicUses, rageUses, restSpells, skillBonus, smiteUses, spendCast, turnUses, casterLevel, mainWeaponId } from './character';
+import { spellCritDc, spellCritMin, srBonus, castable, classOf, derive, favoredBonus, layOnHandsPool, musicUses, rageUses, restSpells, skillBonus, smiteUses, spendCast, turnUses, casterLevel, mainWeaponId } from './character';
 import { hasFeat } from './feats';
 import { SPELLBOOK, type CondId, type Eff, type Range } from './spellbook';
 import { makeCharUnit, makeMonsterUnit, charAttacks, type Atk, type Unit } from './units';
@@ -269,17 +269,20 @@ export class Battle {
     u.std = true; u.acted = true; if (e.k === 'dmg' || e.k === 'cond' || e.k === 'debuff' || e.k === 'kill') u.hidden = false; const dev = derive(c, this.content, this.day);
     if (this.enemiesOf(u).some((en) => cheb(en, u) <= 1) && e.k !== 'util') { const conc = d20(this.rng) + skillBonus(c, 'concentration', this.content, this.day) + (hasFeat(c, 'combat_casting') ? 4 : 0); if (conc < 15 + lvl) { spendCast(c, this.content, sp.id); this.say(`${u.name} loses ${sp.name} (concentration ${conc} vs ${15 + lvl}).`, 'miss', u.id); return true; } }
     if (dev.spellFail && this.rng.int(1, 100) <= dev.spellFail) { spendCast(c, this.content, sp.id); this.say(`${u.name}'s ${sp.name} fizzles in armor.`, 'miss', u.id); return true; }
-    spendCast(c, this.content, sp.id); const dc = dev.dc(lvl); const spen = hasFeat(c, 'spell_penetration') ? 2 : 0; this.say(`${u.name} casts ${sp.name}.`, 'spell', u.id);
-    const resisted = (t: Unit) => { if (t.sr > 0 && t.side !== u.side && d20(this.rng) + cl + spen < t.sr) { this.say(`${t.name} resists ${sp.name} (SR ${t.sr}).`, 'miss', u.id, t.id); return true; } return false; };
+    spendCast(c, this.content, sp.id); const dc = dev.dc(lvl); const sc = skillBonus(c, 'spellcraft', this.content, this.day); const spen = (hasFeat(c, 'spell_penetration') ? 2 : 0) + srBonus(sc);
+    /** Spellcraft crit: threat on a high d20, confirmed with a Spellcraft check. Returns true for double damage. */
+    const spellCrit = (): boolean => { if (d20(this.rng) < spellCritMin(sc)) return false; return d20(this.rng) + sc >= spellCritDc(lvl); }; this.say(`${u.name} casts ${sp.name}.`, 'spell', u.id);
+    const resisted = (t: Unit) => { if (t.sr > 0 && t.side !== u.side) { const roll = d20(this.rng) + cl + spen; if (roll < t.sr) { this.say(`${t.name} resists ${sp.name} (caster level check ${roll} vs SR ${t.sr}).`, 'miss', u.id, t.id); return true; } } return false; };
     const immuneTo = (t: Unit, cond: CondId) => { const im = COND_IMMUNITY[cond]; return !!im && t.immune.includes(im); };
     switch (e.k) {
       case 'dmg': {
         const dice = parseDice(e.dice(cl)); const unitsHit = e.area ? this.areaTargets(u, e, sp.id, center) : [this.unitAt(center)].filter(Boolean) as Unit[]; if (!unitsHit.length && e.area) { this.say('Nothing is caught in the area.', 'info'); break; }
+        const areaCrit = e.area ? spellCrit() : false; if (areaCrit) this.say(`${sp.name} blazes with power: SPELL CRITICAL!`, 'crit', u.id);
         for (const t of unitsHit) {
           if (resisted(t)) continue; const reps = e.bolts ? e.bolts(cl) : e.rays ? e.rays(cl) : 1;
           for (let i = 0; i < reps; i++) {
             if (t.dead || t.down && t.side === 'foe') break; if (e.atk) { const touch = e.atk === 'melee' || e.atk === 'ranged'; const r = d20(this.rng); const bonus = (e.atk === 'melee' ? derive(c, this.content, this.day).bab + dev.mods.str : derive(c, this.content, this.day).bab + dev.mods.dex) + this.eff(u, 'atk'); const ac = this.acOf(t, { melee: e.atk === 'melee', touch }); if (!(r === 20 || (r !== 1 && r + bonus >= ac))) { this.say(`${sp.name} misses ${t.name} (${r + bonus} vs touch AC ${ac}).`, 'miss', u.id, t.id); continue; } }
-            let n = rollDice(dice, this.rng); if (e.vsUndeadX2 && t.mon?.type === 'Undead') n *= 2; let halved = false;
+            let n = rollDice(dice, this.rng); if (e.vsUndeadX2 && t.mon?.type === 'Undead') n *= 2; let halved = false; const crit = !t.immune.includes('critical hits') && (e.area ? areaCrit : spellCrit()); if (crit) { n *= 2; if (!e.area) this.say(`${sp.name} strikes ${t.name}: SPELL CRITICAL!`, 'crit', u.id, t.id); }
             if (e.save) { if (this.save(t, e.save, dc)) { if (e.half) { n = Math.floor(n / 2); halved = true; } else if (e.k === 'dmg' && !e.half) { n = e.save === 'will' || e.save === 'fort' ? 0 : n; } } }
             if (e.type === 'negative' && t.mon?.type === 'Undead') { this.heal(t, n); this.say(`${t.name} is healed by negative energy (${n}).`, 'heal'); continue; }
             const dmg = ELEMENTS.includes(e.type) ? this.energy(t, e.type, n) : t.immune.includes(e.type) ? 0 : n; if ((e.type === 'fire' || e.type === 'acid') && dmg) t.noRegen = true;

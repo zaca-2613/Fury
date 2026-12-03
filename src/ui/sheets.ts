@@ -1,6 +1,6 @@
 import type { Game } from '../game/game';
 import type { Character, Item } from '../rules/types';
-import { derive, skillBonus, castable, classSpells, slotsPerDay, xpToNext, rageUses, smiteUses, layOnHandsPool, turnUses, musicUses, sneakDice, classOf, raceOf, abilityScores, knownCount, skillMax, favoredBonus } from '../rules/character';
+import { spellCritMin, srBonus, derive, skillBonus, castable, classSpells, slotsPerDay, xpToNext, rageUses, smiteUses, layOnHandsPool, turnUses, musicUses, sneakDice, classOf, raceOf, abilityScores, knownCount, skillMax, favoredBonus } from '../rules/character';
 import { equipItem, unequip, slotCandidates, isTwoHanded, addToInventory, whoCanUse } from '../rules/items';
 import { autoEquip } from '../rules/gear';
 import { EQUIP_SLOTS, SLOT_LABEL, type EquipSlot } from '../rules/types';
@@ -72,7 +72,8 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
       body = h('div', { class: 'col' }, ...c.feats.map((f) => h('div', { class: 'card' }, h('b', null, cap(f)), Object.keys(c.featTargets).filter((k) => k.startsWith(f + ':')).map((k) => h('span', { class: 'tag' }, cap(c.featTargets[k]))), h('div', { class: 'small' }, FEATS[f]?.summary ?? content.feats[f]?.benefit ?? ''))), c.feats.length ? null : h('div', { class: 'dim' }, 'No feats yet.'));
     } else {
       const list = castable(c, content); const cs = cls.casting; const slots = slotsPerDay(c, content);
-      body = h('div', { class: 'col' }, cs ? h('div', { class: 'row' }, h('span', { class: 'small dim' }, `${cs.type} ${cs.style} caster (${cs.ability.toUpperCase()}). Slots per day: ${slots.map((n, i) => (n ? `L${i}:${n}` : '')).filter(Boolean).join(' ')}`), h('span', { class: 'grow' }), cs.style === 'prepared' ? h('button', { class: 'small', onclick: () => prepareModal(game, c, done) }, 'Prepare spells…') : null) : h('div', { class: 'dim' }, `${cls.name}s do not cast spells.`),
+      const scb = skillBonus(c, 'spellcraft', content, game.day);
+      body = h('div', { class: 'col' }, cs ? h('div', { class: 'small dim' }, `Spellcraft ${sign(scb)}: damaging spells threaten a critical on a natural ${spellCritMin(scb)}${spellCritMin(scb) < 20 ? '-20' : ''}, confirmed by a Spellcraft check (DC 18 + spell level) for double damage; +${srBonus(scb)} on checks to overcome spell resistance.`) : null, cs ? h('div', { class: 'row' }, h('span', { class: 'small dim' }, `${cs.type} ${cs.style} caster (${cs.ability.toUpperCase()}). Slots per day: ${slots.map((n, i) => (n ? `L${i}:${n}` : '')).filter(Boolean).join(' ')}`), h('span', { class: 'grow' }), cs.style === 'prepared' ? h('button', { class: 'small', onclick: () => prepareModal(game, c, done) }, 'Prepare spells…') : null) : h('div', { class: 'dim' }, `${cls.name}s do not cast spells.`),
         cs?.style === 'spontaneous' ? h('div', { class: 'small dim' }, `Known spells: ${c.known.length}. At level ${c.level} you know ${[...Array(10).keys()].map((L) => (knownCount(c, content, L) ? `${knownCount(c, content, L)} of level ${L}` : '')).filter(Boolean).join(', ')}.`) : null,
         ...list.map(({ sp, level, left }) => { const e = SPELLBOOK[sp.id]; const map = G.mapUse(content, sp.id);
           return h('div', { class: 'card row' }, h('b', null, sp.name), h('span', { class: 'dim small' }, `L${level} ${sp.school.split(' ')[0]} • ${left} left • ${e ? effectLine(e) : ''}${map ? ' • 🗺 map' : ''}`), h('span', { class: 'grow small dim' }, sp.range ? `Range: ${sp.range}. ` : '', sp.duration ? `Duration: ${sp.duration}.` : ''),

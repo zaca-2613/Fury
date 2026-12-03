@@ -7,11 +7,9 @@
   "classSkills": [
    "climb",
    "craft",
-   "handle_animal",
    "intimidate",
    "jump",
    "listen",
-   "ride",
    "survival",
    "swim"
   ],
@@ -177,7 +175,6 @@
    "craft",
    "decipher_script",
    "diplomacy",
-   "disguise",
    "escape_artist",
    "gather_information",
    "hide",
@@ -188,12 +185,9 @@
    "perform",
    "profession",
    "sense_motive",
-   "sleight_of_hand",
-   "speak_language",
    "spellcraft",
    "swim",
-   "tumble",
-   "use_magic_device"
+   "tumble"
   ],
   "bab": [
    0,
@@ -1131,12 +1125,10 @@
    "concentration",
    "craft",
    "diplomacy",
-   "handle_animal",
    "heal",
    "knowledge",
    "listen",
    "profession",
-   "ride",
    "spellcraft",
    "spot",
    "survival",
@@ -1553,10 +1545,8 @@
   "classSkills": [
    "climb",
    "craft",
-   "handle_animal",
    "intimidate",
    "jump",
-   "ride",
    "swim"
   ],
   "bab": [
@@ -1897,11 +1887,9 @@
    "concentration",
    "craft",
    "diplomacy",
-   "handle_animal",
    "heal",
    "knowledge",
    "profession",
-   "ride",
    "sense_motive"
   ],
   "bab": [
@@ -2208,7 +2196,6 @@
    "climb",
    "concentration",
    "craft",
-   "handle_animal",
    "heal",
    "hide",
    "jump",
@@ -2216,7 +2203,6 @@
    "listen",
    "move_silently",
    "profession",
-   "ride",
    "search",
    "spot",
    "survival",
@@ -2530,9 +2516,7 @@
    "decipher_script",
    "diplomacy",
    "disable_device",
-   "disguise",
    "escape_artist",
-   "forgery",
    "gather_information",
    "hide",
    "intimidate",
@@ -2545,11 +2529,9 @@
    "profession",
    "search",
    "sense_motive",
-   "sleight_of_hand",
    "spot",
    "swim",
    "tumble",
-   "use_magic_device",
    "use_rope"
   ],
   "bab": [

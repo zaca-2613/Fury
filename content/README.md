@@ -7,7 +7,7 @@ to `content/mypack`, trimming it down to what you want to add or change, and run
 
 | file | what it holds | provenance |
 |---|---|---|
-| `races.json`, `classes.json`, `skills.json` | 7 races, 11 classes (tables for BAB, saves, spells per day and known), 36 skills | SRD tables parsed by `tools/srd35/classes.py`; races hand-transcribed; class proficiencies hand-coded from the class text |
+| `races.json`, `classes.json`, `skills.json` | 7 races, 11 classes (tables for BAB, saves, spells per day and known), 29 skills (7 SRD skills the game has no use for are dropped by `build.py`) | SRD tables parsed by `tools/srd35/classes.py`; races hand-transcribed; class proficiencies hand-coded from the class text |
 | `feats.json` | all 110 SRD feats with prerequisite and benefit text | parsed from the SRD; the 45 whose effects the engine implements are listed in `src/rules/feats.ts` |
 | `spells.json` | all 599 SRD spells for the six casting classes | parsed from the SRD; the 188 with effects are listed in `src/rules/spellbook.ts` |
 | `weapons.json`, `armor.json`, `goods.json` | 72 weapons, 18 armors and shields, adventuring gear | SRD equipment tables |

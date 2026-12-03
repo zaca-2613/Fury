@@ -163,15 +163,21 @@ export const hpMaxOf = (c: Character, content: Content) => derive(c, content).hp
 // ---------- skills ----------
 export const skillMax = (level: number, classSkill: boolean) => (classSkill ? level + 3 : (level + 3) / 2);
 /** SRD synergy: 5 or more ranks in the second skill give +2 on the first. */
-export const SYNERGY: Record<string, string[]> = { tumble: ['balance', 'jump'], intimidate: ['bluff'], diplomacy: ['bluff', 'sense_motive'], escape_artist: ['use_rope'], bluff: ['sense_motive'], survival: [], handle_animal: [], ride: ['handle_animal'], use_rope: [], open_lock: [], hide: [], concentration: [], spellcraft: [], use_magic_device: ['decipher_script', 'spellcraft'] };
+export const SYNERGY: Record<string, string[]> = { tumble: ['balance', 'jump'], intimidate: ['bluff'], diplomacy: ['bluff', 'sense_motive'], escape_artist: ['use_rope'], bluff: ['sense_motive'] };
 export function skillBonus(c: Character, id: string, content: Content, now = 0): number {
   const sk = content.skills[id]; if (!sk) return 0; const race = raceOf(c, content); const ab = abilityScores(c, now); const m = mod(ab[sk.ability]); const em = effectMods(c, now);
   let acp = 0; if (sk.acp) { const g = gearOf(c, content); acp = (g.armor?.acp ?? 0) + (g.shield?.acp ?? 0); if (id === 'swim') acp *= 2; }
-  let feat = 0; for (const [f, [a, b]] of Object.entries(SKILL_FEATS)) if (hasFeat(c, f) && (a === id || b === id)) feat += 2; if (hasFeatFor(c, 'skill_focus', id)) feat += 3;
+  let feat = 0; for (const [f, ids] of Object.entries(SKILL_FEATS)) if (hasFeat(c, f) && ids.includes(id)) feat += 2; if (hasFeatFor(c, 'skill_focus', id)) feat += 3;
   const buffs = (c.buffs ?? []).filter((b) => b.until > now && b.stat === `skill:${id}`).reduce((s2, b) => s2 + b.amount, 0);
   const syn = (SYNERGY[id] ?? []).filter((o) => (c.skills[o] ?? 0) >= 5).length * 2;
   return Math.floor(c.skills[id] ?? 0) + syn + m + acp + feat + (race.skillBonus?.[id] ?? 0) + (itemBonuses(c).skills[id] ?? 0) + buffs + (em[`skill:${id}`] ?? 0);
 }
+/** Spellcraft makes spells hit harder and cut through resistance. A damaging spell threatens a critical on a natural d20 at or above this number
+ *  (20, then one lower per 6 points of Spellcraft, down to 16); the caster confirms with a Spellcraft check against 18 + spell level for double damage. */
+export const spellCritMin = (sc: number) => 20 - Math.min(4, Math.floor(Math.max(0, sc) / 6));
+export const spellCritDc = (spellLevel: number) => 18 + spellLevel;
+/** Bonus on the caster level check to overcome spell resistance: 1 per 3 points of Spellcraft, at most +10. */
+export const srBonus = (sc: number) => Math.min(10, Math.floor(Math.max(0, sc) / 3));
 export const skillPointsPerLevel = (c: Pick<Character, 'abilities' | 'raceId'>, cls: ClassDef, content: Content) => Math.max(1, cls.skillPoints + mod(c.abilities.int)) + (content.races[c.raceId].bonusSkillPerLevel ?? 0);
 export function skillCost(c: Character, id: string, content: Content) { return classOf(c, content).classSkills.includes(id) ? 1 : 2; }
 /** Spend skill points on the class's preferred skills; each point buys one rank (class skills) or a half rank (cross-class). */
