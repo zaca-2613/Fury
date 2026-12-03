@@ -81,9 +81,10 @@ export class Battle {
     if (u.char && u.hp < 0) { // dying
       if (u.hp <= -10) { this.kill(u); return; } if (!u.stable) { if (this.rng.chance(0.1)) { u.stable = true; this.say(`${u.name} stabilizes.`, 'info'); } else { u.hp -= 1; this.say(`${u.name} bleeds (${u.hp} hp).`, 'info'); if (u.hp <= -10) this.kill(u); } } u.std = true; u.full = true; u.moved = u.speed; return; }
     if (u.down) { u.std = true; u.full = true; return; }
+    if (u.side === 'foe') for (const h of this.units) if (h.hidden && !h.down && !h.dead && cheb(h, u) <= 4 && !this.incapacitated(u)) { const m0 = u.mon!; const aware = Math.max(m0.skills.spot ?? -99, m0.skills.listen ?? -99, Math.floor(m0.hd / 2) + u.mods.wis); const hideMod = h.res.hideMod ?? 0; if (d20(this.rng) + aware - cheb(h, u) >= d20(this.rng) + hideMod) { h.hidden = false; this.say(`${u.name} spots ${h.name}!`, 'info', u.id, h.id); } }
     const m = u.mon; if (m && u.hp > 0 && !u.noRegen) { const h = Math.max(m.regen, m.fastHeal); if (h && u.hp < u.hpMax) { u.hp = Math.min(u.hpMax, u.hp + h); this.say(`${u.name} regenerates ${h}.`, 'heal'); } } u.noRegen = false;
     const pc = u.conds.find((c) => c.id === 'poisoned'); if (pc) { const dmg = this.rng.int(1, 3); this.say(`${u.name} suffers from poison (${dmg}).`, 'hit'); this.damageRaw(u, dmg, null); if (this.save(u, 'fort', pc.dc ?? 12)) u.conds = u.conds.filter((c) => c !== pc); if (u.dead || u.down) return; }
-    if (u.grabbed) { const holder = this.units.find((o) => o.id === u.grabbed && !o.dead && !o.down); if (!holder) u.grabbed = undefined; else { const mine = d20(this.rng) + u.bab + u.mods.str, theirs = d20(this.rng) + (holder.mon?.grapple ?? holder.bab) ; if (mine >= theirs) { u.grabbed = undefined; this.say(`${u.name} breaks free!`, 'info'); } else { u.std = u.std; this.say(`${u.name} is held fast.`, 'info'); const con = holder.mon && /constrict (\d+d\d+(?:\+\d+)?)/.exec(holder.mon.specialAttacks)?.[1]; if (con) { const dmg = rollDice(parseDice(con), this.rng); this.say(`${holder.name} constricts ${u.name} (${dmg}).`, 'hit', holder.id, u.id); this.damageRaw(u, dmg, holder); } } } }
+    if (u.grabbed) { const holder = this.units.find((o) => o.id === u.grabbed && !o.dead && !o.down); if (!holder) u.grabbed = undefined; else { const esc = u.char ? skillBonus(u.char, 'escape_artist', this.content, this.day) : -99; const mine = d20(this.rng) + Math.max(u.bab + u.mods.str, esc), theirs = d20(this.rng) + (holder.mon?.grapple ?? holder.bab); if (mine >= theirs) { u.grabbed = undefined; this.say(`${u.name} breaks free!`, 'info'); } else { u.std = u.std; this.say(`${u.name} is held fast.`, 'info'); const con = holder.mon && /constrict (\d+d\d+(?:\+\d+)?)/.exec(holder.mon.specialAttacks)?.[1]; if (con) { const dmg = rollDice(parseDice(con), this.rng); this.say(`${holder.name} constricts ${u.name} (${dmg}).`, 'hit', holder.id, u.id); this.damageRaw(u, dmg, holder); } } } }
     if (this.has(u, 'prone') && !this.incapacitated(u)) { u.conds = u.conds.filter((c) => c.id !== 'prone'); u.moved = u.speed; this.say(`${u.name} stands up.`, 'info'); }
     const ent = u.conds.find((c) => c.id === 'entangled'); if (ent && this.save(u, 'ref', ent.dc ?? 14)) { u.conds = u.conds.filter((c) => c !== ent); this.say(`${u.name} breaks free.`, 'info'); }
     if (this.incapacitated(u)) { u.std = true; u.full = true; u.moved = u.speed * 2; }
@@ -104,7 +105,7 @@ export class Battle {
   kill(u: Unit) { if (u.dead) return; u.dead = true; u.down = true; u.hp = Math.min(u.hp, u.char ? -10 : 0); this.say(`${u.name} ${u.side === 'party' ? 'dies' : 'is slain'}!`, 'dead', u.id); if (u.char) { u.char.hp = u.hp; u.char.alive = false; } }
   damageRaw(u: Unit, amount: number, src: Unit | null): number {
     if (amount <= 0 || u.dead) return 0; let a = amount; if (u.temp > 0) { const t = Math.min(u.temp, a); u.temp -= t; a -= t; } u.hp -= a;
-    if (this.has(u, 'sleep') || this.has(u, 'charmed')) u.conds = u.conds.filter((c) => c.id !== 'sleep' && c.id !== 'charmed');
+    if (this.has(u, 'sleep') || this.has(u, 'charmed')) u.conds = u.conds.filter((c) => c.id !== 'sleep' && c.id !== 'charmed'); u.hidden = false;
     if (u.char) { u.char.hp = u.hp; if (u.hp <= -10) this.kill(u); else if (u.hp < 0 && !u.down) { u.down = true; this.say(`${u.name} falls unconscious and is dying!`, 'dead', u.id); } }
     else if (u.hp <= 0 && !u.down) { u.down = true; u.dead = true; this.say(`${u.name} is slain!`, 'dead', u.id); }
     void src; return amount;
@@ -124,8 +125,14 @@ export class Battle {
       const dot = v1.x * v2.x + v1.y * v2.y; const n1 = Math.hypot(v1.x, v1.y), n2 = Math.hypot(v2.x, v2.y); if (n1 && n2 && dot / (n1 * n2) >= 0.7) return true; } return false;
   }
   /** One attack roll. Returns damage dealt (0 on a miss). */
+  /** True if the target cannot use its Dex bonus against this attacker: flat-footed, helpless, blinded, feinted, or the attacker is unseen. Sneak attacks work against these. */
+  deniedDex(att: Unit, tgt: Unit) { return tgt.flatFooted || this.helpless(tgt) || this.has(tgt, 'blind') || this.has(tgt, 'stunned') || tgt.feintedBy === att.id || att.hidden; }
+  /** One attack roll. Hiding ends with the first attack, and a feint only works for the next one. */
   strike(att: Unit, tgt: Unit, a: Atk, o: { bonus?: number; sneakOk?: boolean; charge?: boolean } = {}): { hit: boolean; crit: boolean; dmg: number } {
-    const melee = !a.ranged; const flank = melee && this.flanked(att, tgt); const flat = tgt.flatFooted || this.helpless(tgt) || this.has(tgt, 'blind'); let bonus = a.bonus + (o.bonus ?? 0);
+    const wasHidden = att.hidden; const r = this.strike0(att, tgt, a, o); if (wasHidden) { att.hidden = false; this.say(`${att.name} is revealed.`, 'info', att.id); } if (tgt.feintedBy === att.id) tgt.feintedBy = undefined; return r;
+  }
+  private strike0(att: Unit, tgt: Unit, a: Atk, o: { bonus?: number; sneakOk?: boolean; charge?: boolean } = {}): { hit: boolean; crit: boolean; dmg: number } {
+    const melee = !a.ranged; const flank = melee && this.flanked(att, tgt); const flat = this.deniedDex(att, tgt); let bonus = a.bonus + (o.bonus ?? 0);
     bonus += this.eff(att, 'atk') + (flank ? 2 : 0) + (o.charge ? 2 : 0) + (att.raging && melee ? 2 : 0) + (this.has(att, 'frightened') || this.has(att, 'shaken') ? -2 : 0) + (this.has(att, 'entangled') ? -2 : 0) + (this.has(att, 'slowed') ? -1 : 0) + (this.has(att, 'hasted') ? 1 : 0) + (this.has(att, 'prone') ? -4 : 0) - (att.res.nonlethal ?? 0);
     if (att.hits < 0) bonus += 0; if (att.char && att.powerAttack && melee && !a.natural) bonus -= att.powerAttack * (a.light ? 0 : 1); if (att.res.negLevels) bonus -= att.res.negLevels;
     if (att.char?.raceId && tgt.mon) { const r = att.char; void r; }
@@ -133,7 +140,7 @@ export class Battle {
     if (a.ranged && att.char && !hasFeat(att.char, 'precise_shot') && this.units.some((x) => x !== tgt && x.side === tgt.side && !x.dead && !x.down && cheb(x, tgt) <= 1) && this.units.some((x) => x.side === att.side && x !== att && cheb(x, tgt) <= 1)) bonus -= 4;
     if (att.smiting && att.char && /evil/i.test(tgt.mon?.alignment ?? '')) bonus += Math.max(0, att.mods.cha);
     if (att.char && tgt.mon && favoredBonus(att.char, tgt.genotype)) bonus += 0; if (att.char && tgt.mon) { const fb = favoredBonus(att.char, tgt.genotype); bonus += fb; }
-    const r = d20(this.rng); const ac = this.acOf(tgt, { melee, touch: a.touch, flat: false, attacker: att }); const total = r + bonus; let hit = a.auto || r === 20 || (r !== 1 && total >= ac);
+    const r = d20(this.rng); const ac = this.acOf(tgt, { melee, touch: a.touch, flat: this.deniedDex(att, tgt), attacker: att }); const total = r + bonus; let hit = a.auto || r === 20 || (r !== 1 && total >= ac);
     const miss = Math.max(this.effMax(tgt, 'miss'), this.has(att, 'blind') ? 50 : 0); if (hit && miss && !a.auto && this.rng.int(1, 100) <= miss) { this.say(`${att.name}'s ${a.name} strikes true but the target is not where it seems (${miss}% miss).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
     if (!hit) { this.say(`${att.name} ${a.name} vs ${tgt.name}: ${total} vs AC ${ac}: miss.`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
     let crit = false; if (!a.auto && r >= a.critRange && !tgt.immune.includes('critical hits')) { const c2 = d20(this.rng) + bonus; if (c2 >= ac || r === 20 && c2 >= ac - 0) crit = c2 >= ac; }
@@ -181,7 +188,7 @@ export class Battle {
     u.moved += cost; if (u.moved > u.speed && !u.std) { u.std = true; } this.checkOver(); return true;
   }
   private stepProvoke(u: Unit, from: { x: number; y: number }, to: { x: number; y: number }): boolean {
-    if (u.stepped) return true; for (const e of this.enemiesOf(u)) { if (e.aoo <= 0 || this.incapacitated(e) || !e.atks.some((a) => !a.ranged)) continue; if (cheb(e, from) <= e.reach && !(cheb(e, to) <= e.reach && false)) { e.aoo--; const a = e.single ?? e.atks[0]; if (!a || a.ranged) continue; this.say(`${e.name} makes an attack of opportunity.`, 'info'); this.strike(e, u, a, {}); if (u.down || u.dead) return false; } } return true;
+    if (u.stepped) return true; for (const e of this.enemiesOf(u)) { if (e.aoo <= 0 || this.incapacitated(e) || !e.atks.some((a) => !a.ranged)) continue; if (cheb(e, from) <= e.reach && !(cheb(e, to) <= e.reach && false)) { e.aoo--; const a = e.single ?? e.atks[0]; if (!a || a.ranged) continue; if (u.char && (u.char.skills.tumble ?? 0) >= 1) { const r = d20(this.rng) + skillBonus(u.char, 'tumble', this.content, this.day); if (r >= 15) { this.say(`${u.name} tumbles past ${e.name} (Tumble ${r} vs DC 15).`, 'info', u.id); continue; } } this.say(`${e.name} makes an attack of opportunity.`, 'info'); this.strike(e, u, a, {}); if (u.down || u.dead) return false; } } return true;
   }
   private path(u: Unit, x: number, y: number, reach: Map<string, number>): { x: number; y: number }[] | null {
     // backtrack from the goal along decreasing cost
@@ -200,6 +207,28 @@ export class Battle {
     if (!best) return false; const path = this.path(u, best.x, best.y, reach); if (!path) return false; for (const p of path) { u.x = p.x; u.y = p.y; } this.say(`${u.name} charges ${t.name}!`, 'info'); u.moved = u.speed * 2; u.chargedAc = 2; return this.attack(u, t, { single: true, charge: true }) || true;
   }
   defend(u: Unit): boolean { if (!this.canAct(u) || u.std || u.full) return false; u.std = true; u.defending = true; this.say(`${u.name} defends (+4 AC).`, 'info'); return true; }
+  // ---------- skills in battle ----------
+  /** Start (or keep) a unit hidden from the foes; its Hide and Move Silently set how long it stays unseen when foes come close. */
+  setHidden(u: Unit) { if (!u.char) return; const c = u.char; u.hidden = true; u.res.hideMod = Math.round((skillBonus(c, 'hide', this.content, this.day) + skillBonus(c, 'move_silently', this.content, this.day)) / 2); }
+  /** Intimidate (demoralize): beat 10 + the target's Hit Dice + its Wisdom modifier to make it shaken; by 10 or more it is frightened and flees. */
+  intimidate(u: Unit, t: Unit): boolean {
+    if (!u.char || u.std || u.full || this.incapacitated(u) || cheb(u, t) > 6 || t.side === u.side || t.down) return false; u.std = true; u.hidden = false;
+    const bonus = skillBonus(u.char, 'intimidate', this.content, this.day); const dc = 10 + t.hd + t.mods.wis; const roll = d20(this.rng) + bonus;
+    if (t.immune.includes('mind-affecting')) { this.say(`${u.name} snarls at ${t.name}, which is beyond fear.`, 'miss', u.id, t.id); return true; }
+    if (roll < dc) { this.say(`${u.name}'s Intimidate (${roll} vs DC ${dc}) fails to rattle ${t.name}.`, 'miss', u.id, t.id); return true; }
+    const diff = roll - dc; const rounds = 1 + Math.floor(diff / 5); if (diff >= 10) { this.addCond(t, 'frightened', rounds); this.say(`${u.name} terrifies ${t.name} (Intimidate ${roll} vs DC ${dc}): it flees for ${rounds} rounds!`, 'hit', u.id, t.id); } else { this.addCond(t, 'shaken', rounds); this.say(`${u.name} rattles ${t.name} (Intimidate ${roll} vs DC ${dc}): shaken for ${rounds} rounds.`, 'hit', u.id, t.id); } return true;
+  }
+  /** Feint: beat 10 + the target's base attack bonus + its Wisdom modifier and its next attack from you ignores its Dex bonus (sneak attack applies). */
+  feint(u: Unit, t: Unit): boolean {
+    if (!u.char || u.std || u.full || this.incapacitated(u) || cheb(u, t) > 1 || t.side === u.side || t.down) return false; u.std = true; const bonus = skillBonus(u.char, 'bluff', this.content, this.day); const dc = 10 + t.bab + t.mods.wis; const roll = d20(this.rng) + bonus;
+    if (t.mon && t.mon.abilities.int == null) { this.say(`${t.name} is mindless and cannot be fooled.`, 'miss', u.id, t.id); return true; }
+    if (roll >= dc) { t.feintedBy = u.id; this.say(`${u.name} feints (Bluff ${roll} vs DC ${dc}): ${t.name} is caught off guard.`, 'hit', u.id, t.id); } else this.say(`${u.name}'s feint (Bluff ${roll} vs DC ${dc}) fails.`, 'miss', u.id, t.id); return true;
+  }
+  /** First aid: a Heal check (DC 15) stabilizes a dying adjacent ally. */
+  treat(u: Unit, t: Unit): boolean {
+    if (!u.char || u.std || this.incapacitated(u) || cheb(u, t) > 1 || t.side !== u.side || t.hp >= 0 || t.stable || t.dead) return false; u.std = true; const roll = d20(this.rng) + skillBonus(u.char, 'heal', this.content, this.day);
+    if (roll >= 15) { t.stable = true; this.say(`${u.name} stabilizes ${t.name} (Heal ${roll} vs DC 15).`, 'heal', u.id, t.id); } else this.say(`${u.name}'s first aid (Heal ${roll} vs DC 15) fails.`, 'miss', u.id, t.id); return true;
+  }
   // ---------- class features ----------
   rage(u: Unit): boolean { if (!u.char || u.raging || this.incapacitated(u)) return false; const left = rageUses(u.char) - (u.char.res.rage ?? 0); if (left <= 0) return false; u.char.res.rage = (u.char.res.rage ?? 0) + 1; u.raging = 3 + Math.max(0, u.mods.con) + 3; u.temp += 2 * u.level; this.say(`${u.name} flies into a rage!`, 'info'); return true; }
   smite(u: Unit): boolean { if (!u.char || u.smiting) return false; const left = smiteUses(u.char) - (u.char.res.smite ?? 0); if (left <= 0) return false; u.char.res.smite = (u.char.res.smite ?? 0) + 1; u.smiting = true; this.say(`${u.name} calls down a smite on evil!`, 'info'); return true; }
@@ -237,7 +266,7 @@ export class Battle {
     if (kind !== 'self' && kind !== 'allies' && kind !== 'area' && cheb(u, center) > Math.max(range, 1)) return false;
     if (kind === 'area') { /* cone from caster toward target */ }
     // defensive casting and armor failure
-    u.std = true; u.acted = true; const dev = derive(c, this.content, this.day);
+    u.std = true; u.acted = true; if (e.k === 'dmg' || e.k === 'cond' || e.k === 'debuff' || e.k === 'kill') u.hidden = false; const dev = derive(c, this.content, this.day);
     if (this.enemiesOf(u).some((en) => cheb(en, u) <= 1) && e.k !== 'util') { const conc = d20(this.rng) + skillBonus(c, 'concentration', this.content, this.day) + (hasFeat(c, 'combat_casting') ? 4 : 0); if (conc < 15 + lvl) { spendCast(c, this.content, sp.id); this.say(`${u.name} loses ${sp.name} (concentration ${conc} vs ${15 + lvl}).`, 'miss', u.id); return true; } }
     if (dev.spellFail && this.rng.int(1, 100) <= dev.spellFail) { spendCast(c, this.content, sp.id); this.say(`${u.name}'s ${sp.name} fizzles in armor.`, 'miss', u.id); return true; }
     spendCast(c, this.content, sp.id); const dc = dev.dc(lvl); const spen = hasFeat(c, 'spell_penetration') ? 2 : 0; this.say(`${u.name} casts ${sp.name}.`, 'spell', u.id);

@@ -1,7 +1,7 @@
 import type { SpellDef } from '../content/types';
 import type { Unit } from './units';
 import { Battle, cheb, ELEMENTS } from './combat';
-import { castable, casterLevel, derive } from './character';
+import { castable, casterLevel, derive, skillBonus } from './character';
 import { SPELLBOOK } from './spellbook';
 import { avgDice, parseDice, rollDice } from './dice';
 import { rageUses, smiteUses, musicUses, turnUses, layOnHandsPool } from './character';
@@ -71,7 +71,8 @@ function bestSpell(b: Battle, u: Unit): Plan | null {
 }
 /** One AI turn for any unit (monsters, or heroes under auto-battle). */
 export function aiTurn(b: Battle, u: Unit) {
-  if (b.over || u.dead || u.down || b.incapacitated(u)) return; const foes = b.enemiesOf(u).filter((f) => !b.has(f, 'charmed') || b.enemiesOf(u).every((x) => b.has(x, 'charmed'))); if (!foes.length) return;
+  if (b.over || u.dead || u.down || b.incapacitated(u)) return; let foes = b.enemiesOf(u).filter((f) => !b.has(f, 'charmed') || b.enemiesOf(u).every((x) => b.has(x, 'charmed'))); if (!foes.length) return;
+  if (u.side === 'foe') { const seen = foes.filter((f) => !f.hidden); if (!seen.length) { b.say(`${u.name} looks around for its attackers.`, 'info', u.id); return; } foes = seen; }
   if (b.has(u, 'frightened')) { const adj = foes.find((f) => cheb(u, f) <= 1); if (!fleeAway(b, u) && adj) b.attack(u, adj, { single: true }); return; }
   if (b.has(u, 'confused')) { const r = b.rng.int(1, 100); if (r <= 25) { /* acts normally */ } else if (r <= 50) { b.say(`${u.name} babbles.`, 'info'); return; } else if (r <= 70) { fleeAway(b, u); return; } else { const all = b.units.filter((x) => x !== u && !x.dead && !x.down && cheb(x, u) <= 1); const t = all[0]; if (t) b.attack(u, t, { single: true }); return; } }
   const c = u.char;
@@ -82,6 +83,8 @@ export function aiTurn(b: Battle, u: Unit) {
     if ((c.classId === 'cleric' || c.classId === 'paladin') && turnUses(c) - (c.res.turn ?? 0) > 0 && foes.filter((f) => f.mon?.type === 'Undead' && cheb(f, u) <= 6).length >= 1 && b.turnUndead(u)) return;
     if (c.classId === 'paladin' && layOnHandsPool(c) - (c.res.loh ?? 0) > 0) { const hurt = b.alliesOf(u).filter((a) => a.hp < a.hpMax * 0.4 && cheb(a, u) <= 1)[0]; if (hurt && b.layOnHands(u, hurt)) return finishMove(b, u, foes); }
     const potion = c.classId !== 'cleric' ? b.party.inventory.find((i) => usableConsumable(i) === 'heal') : undefined; if (potion && !u.std) { const dying = b.alliesOf(u).filter((a) => a.hp < 0 || a.hp < a.hpMax * 0.2).sort((a, z) => a.hp - z.hp)[0]; if (dying && cheb(u, dying) <= 1 && dying.char) { b.useItem(u, potion, dying); return; } else if (dying && dying.char && cheb(u, dying) <= u.speed + 1 && !foes.some((f) => cheb(f, u) <= 1)) { stepTowards(b, u, dying, 1); if (cheb(u, dying) <= 1) { b.useItem(u, potion, dying); return; } } }
+    if (!u.std) { const dying = b.alliesOf(u).find((a) => a.hp < 0 && !a.stable && a.char && cheb(a, u) <= 1); if (dying && (c.skills.heal ?? 0) >= 1 && !b.party.inventory.some((i) => usableConsumable(i) === 'heal') && b.treat(u, dying)) return; }
+    if (!u.std && b.round === 1 && (c.skills.intimidate ?? 0) >= 1 && ['barbarian', 'fighter', 'paladin', 'bard', 'rogue', 'ranger', 'monk'].includes(c.classId) && foes.length >= 2 && b.alliesOf(u).length >= 3) { const boss = [...foes].sort((a, z) => z.cr - a.cr)[0]; const bonus = skillBonus(c, 'intimidate', b.content, b.day); if (boss && !b.has(boss, 'shaken') && !boss.immune.includes('mind-affecting') && cheb(u, boss) <= 6 && 10 + 0.5 * (bonus - 10 - boss.hd - boss.mods.wis) > 6 && bonus - 10 - boss.hd - boss.mods.wis >= 0 && b.intimidate(u, boss)) return; }
     const plan = bestSpell(b, u);
     if (plan) { const tgtPos = plan.target; if (plan.moveTo && 'side' in tgtPos && cheb(u, tgtPos) > 1) stepTowards(b, u, tgtPos, 1); if (b.cast(u, plan.sp, plan.target)) return; }
   }

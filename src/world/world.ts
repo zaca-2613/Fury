@@ -31,7 +31,7 @@ export interface Structure { key: string; def: StructureDef; type: string; x: nu
 export interface DockRoute { dock: Structure; steps: number; dist: number }
 const nk = (x: number, y: number) => (x + 32768) * 65536 + (y + 32768);
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-export interface SiteState { cleared?: boolean; looted?: boolean; visited?: boolean; stage?: number }
+export interface SiteState { cleared?: boolean; looted?: boolean; visited?: boolean; stage?: number; searched?: boolean; searchTries?: number; chest?: 'found' | 'opened' | 'jammed'; lockTries?: number; trapped?: boolean; read?: boolean }
 export interface Tile { biome: BiomeId; elev: number; structure?: Structure }
 
 export class World {

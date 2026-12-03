@@ -80,8 +80,8 @@ export class App {
   importSave() { const ta = h('textarea', { rows: 10, style: { width: '100%' }, placeholder: 'Paste save JSON' }) as HTMLTextAreaElement; modal('Import save', ta, [{ label: 'Load', cls: 'primary', onClick: () => { try { this.begin(Game.load(this.content, JSON.parse(ta.value))); } catch (e) { toast('Invalid save: ' + e); } } }, { label: 'Cancel' }]); }
 
   // ---------------- combat bridge ----------------
-  fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; auto?: boolean; spotted?: boolean }) {
-    const g = this.game!; const b = g.newBattle(foes, { spotted: o.spotted }); this.view?.destroy(); this.view = undefined; clear(this.root);
+  fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; auto?: boolean; spotted?: boolean; hidden?: string[] }) {
+    const g = this.game!; const b = g.newBattle(foes, { spotted: o.spotted, hidden: o.hidden }); this.view?.destroy(); this.view = undefined; clear(this.root);
     this.root.append(combatScreen({ content: this.content, battle: b, biome: g.world.biomeAt(g.pos.x, g.pos.y), allowFlee: o.flee ?? false, autoStart: o.auto, onEnd: (bb) => {
       let msgs: string[] = [];
       if (bb.over === 'party') { msgs = g.concludeBattle(bb, o.quest); o.onWin?.(msgs); }

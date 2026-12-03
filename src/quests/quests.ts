@@ -112,8 +112,8 @@ export const currentStage = (q: Quest) => q.stages[q.stage];
 export const questDifficultyLabel = (q: Quest, partyLevel: number) => { const d = q.level - partyLevel; return d >= 2 ? 'Stretch' : d >= 1 ? 'Hard' : d <= -2 ? 'Easy' : 'Even'; };
 
 /** Hooks on offer in a settlement for a given week; deterministic per (settlement, week). */
-export function hooksFor(world: World, content: Content, settlement: Structure, week: number, partyLevel: number, partySize: number, source: QuestSource): Quest[] {
-  const count = source === 'board' ? 3 : source === 'guild' ? 4 : 2;
+export function hooksFor(world: World, content: Content, settlement: Structure, week: number, partyLevel: number, partySize: number, source: QuestSource, extra = 0): Quest[] {
+  const count = (source === 'board' ? 3 : source === 'guild' ? 4 : 2) + extra;
   const rng = new Rng(hash3(world.seed, settlement.x, settlement.y, week * 7 + (source === 'board' ? 1 : source === 'guild' ? 2 : 3)));
   const out: Quest[] = [];
   for (let i = 0; i < count; i++) {

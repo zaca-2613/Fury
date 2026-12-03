@@ -35,7 +35,7 @@ export class WorldView {
   private onKey(e: KeyboardEvent) {
     if (document.querySelector('.overlay') || this.busy || !this.el.isConnected) return;
     const k = e.key.toLowerCase(); const map: Record<string, [number, number]> = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1], home: [-1, -1], pageup: [1, -1], end: [-1, 1], pagedown: [1, 1] };
-    if (map[k]) { e.preventDefault(); this.path = []; this.go(map[k][0], map[k][1]); return; }
+    if (map[k]) { e.preventDefault(); this.path = []; this.autoDest = null; this.go(map[k][0], map[k][1]); return; }
     if (k === 'i') this.openPack(); else if (k === 'p') this.openParty(); else if (k === 'j') this.openJournal(); else if (k === 'r') this.camp(); else if (k === 'f') this.forage(); else if (k === ' ' || k === 'enter') { const s = this.game.world.structureAt(this.game.pos.x, this.game.pos.y); if (s) { e.preventDefault(); this.enter(s); } }
     else if (k === '`' && this.dev) this.cb.openDev?.(); else if (k === '=' || k === '+') this.zoom = Math.min(64, this.zoom + 4); else if (k === '-') this.zoom = Math.max(16, this.zoom - 4);
   }
@@ -46,13 +46,21 @@ export class WorldView {
     if (!g.world.passable(t.x, t.y)) { toast('Impassable water.'); return; }
     const p = this.findPath(t.x, t.y); if (!p) { toast('No known path there.'); return; } this.path = p; void s; this.followPath();
   }
-  private findPath(tx: number, ty: number) {
+  private findPath(tx: number, ty: number, range = 60, cap = 9000) {
     const g = this.game; const start = g.pos; const key = (x: number, y: number) => `${x},${y}`; const prev = new Map<string, string>(); const q = [[start.x, start.y]]; prev.set(key(start.x, start.y), '');
-    let n = 0; while (q.length && n++ < 9000) {
+    let n = 0; while (q.length && n++ < cap) {
       const [x, y] = q.shift()!; if (x === tx && y === ty) break;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = x + dx, ny = y + dy; const k = key(nx, ny); if (prev.has(k) || !g.world.isExplored(nx, ny) || !g.world.passable(nx, ny) || Math.abs(nx - start.x) > 60 || Math.abs(ny - start.y) > 60) continue; prev.set(k, key(x, y)); q.push([nx, ny]); }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = x + dx, ny = y + dy; const k = key(nx, ny); if (prev.has(k) || !g.world.isExplored(nx, ny) || !g.world.passable(nx, ny) || Math.abs(nx - start.x) > range || Math.abs(ny - start.y) > range) continue; prev.set(k, key(x, y)); q.push([nx, ny]); }
     }
     if (!prev.has(key(tx, ty))) return null; const out: { x: number; y: number }[] = []; let c = key(tx, ty); while (c && c !== key(start.x, start.y)) { const [x, y] = c.split(',').map(Number); out.push({ x, y }); c = prev.get(c)!; } return out.reverse();
+  }
+  /** Destination of an automatic route: structures on the way are passed through, not entered. */
+  autoDest: { x: number; y: number } | null = null;
+  /** Walk to a known place over explored ground, one step at a time. Random encounters still happen and stop the walk. */
+  routeTo(x: number, y: number, name: string) {
+    const g = this.game; if (g.pos.x === x && g.pos.y === y) { const s = g.world.structureAt(x, y); if (s) this.enter(s); return; }
+    const p = this.findPath(x, y, 400, 120000); if (!p) { toast(`No explored overland route to ${name}. Water in the way? Try a ferry or port, or explore around it first.`, 5000); return; }
+    toast(`Travelling to ${name}: ${p.length} steps. Encounters can interrupt; open the journal again to resume.`, 4000); this.autoDest = { x, y }; this.path = p; this.followPath();
   }
   private async followPath() {
     while (this.path.length && !this.busy && !document.querySelector('.overlay')) { const n = this.path.shift()!; const ok = this.go(n.x - this.game.pos.x, n.y - this.game.pos.y, true); if (!ok) { this.path = []; break; } await new Promise((r) => setTimeout(r, 55)); }
@@ -60,10 +68,12 @@ export class WorldView {
   // ---------- actions ----------
   go(dx: number, dy: number, quiet = false): boolean {
     const g = this.game; const r = g.step(dx, dy);
-    if (!r.moved) { if (!quiet && r.blocked) toast(r.blocked); this.path = []; return false; }
+    if (!r.moved) { if (!quiet && r.blocked) toast(r.blocked); this.path = []; this.autoDest = null; return false; }
+    if (r.hazard) toast(r.hazard, 3500);
     if (r.starving) toast('The party is hungry! Press F to forage or buy rations.');
     this.afterMove();
-    if (r.structure) { this.path = []; this.enter(r.structure); } else if (r.encounter && !g.flags.noEncounters && r.encounter.kind) { this.path = []; this.encounter(r.encounter); }
+    const dest = this.autoDest; const stop = r.structure && (!dest || (r.structure.x === dest.x && r.structure.y === dest.y));
+    if (stop) { this.path = []; this.autoDest = null; this.enter(r.structure!); } else if (r.structure) { /* passing through on an automatic route */ } else if (r.encounter && !g.flags.noEncounters && r.encounter.kind) { this.path = []; this.encounter(r.encounter); }
     return true;
   }
   afterMove() { this.refresh(); if (this.game.steps % 15 === 0) this.cb.save(); }
@@ -95,7 +105,7 @@ export class WorldView {
   }
   openParty(id?: string) { partySheet(this.game, () => this.refresh(), id); }
   openPack() { packSheet(this.game, () => this.refresh()); }
-  openJournal() { journal(this.game, () => this.refresh()); }
+  openJournal() { journal(this.game, () => this.refresh(), (x, y, name) => this.routeTo(x, y, name)); }
   refresh() { this.renderSide(); this.renderLog(); this.updateHover(); }
   // ---------- panels ----------
   renderSide() {

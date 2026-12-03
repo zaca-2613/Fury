@@ -41,8 +41,8 @@ const GENO_PLURAL: Record<string, string> = { beast: 'beasts', humanoid: 'humano
 const sizeWord = (n: number) => (n === 1 ? 'a lone creature' : n <= 3 ? 'a few creatures' : n <= 6 ? 'several creatures' : 'a horde');
 export interface Threat { tier: number; challenge: Challenge; headline: string; lines: string[]; hint?: string }
 /** What the party can tell about an encounter, based on Perception tier and a CR comparison with the party. */
-export function describeThreat(foes: Monster[], partyLevels: number[], perception: number): Threat {
-  const t = tierFor(perception); const ch = challenge(foes, partyLevels); const lines: string[] = [];
+export function describeThreat(foes: Monster[], partyLevels: number[], perception: number, lore = 0): Threat {
+  const t = tierFor(perception + Math.min(6, Math.floor(Math.max(0, lore) / 2))); const ch = challenge(foes, partyLevels); const lines: string[] = [];
   const names = new Map<string, { m: Monster; n: number }>(); for (const f of foes) { const e = names.get(f.id); if (e) e.n++; else names.set(f.id, { m: f, n: 1 }); }
   let headline = 'You sense movement ahead.';
   if (t === 0) lines.push('Your senses are too dull to judge the danger.');

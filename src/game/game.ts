@@ -10,7 +10,7 @@ import { autoEquip } from '../rules/gear';
 import { autoCharacter } from '../rules/party';
 import { challenge } from '../rules/challenge';
 import { itemLine } from '../rules/describe';
-import { detectDistance, describeThreat, evadeChance, partyPerception, partyStealth, type Threat } from './detect';
+import { detectDistance, describeThreat, evadeChance, foeAwareness, partyPerception, partyStealth, type Threat } from './detect';
 import { Battle } from '../rules/combat';
 import { d, d20, nd, roll, rollDice, parseDice } from '../rules/dice';
 import { type Quest, type QuestSource, generateHook, hooksFor, currentStage } from '../quests/quests';
@@ -35,7 +35,7 @@ export interface SaveData {
 export class Game {
   world: World; party: Party = { members: [], gold: 0, inventory: [], rations: 0 };
   pos = { x: 0, y: 0 }; day = 0; steps = 0; quests: Quest[] = []; log: string[] = []; recruited = new Set<string>(); flags: Record<string, boolean> = {};
-  hookCache: Record<string, { week: number; level: number; size: number; hooks: Quest[] }> = {};
+  hookCache: Record<string, { week: number; level: number; size: number; hooks: Quest[]; extra?: number }> = {}; earnDay: Record<string, number> = {};
   rumors: Quest[] = []; lightUntil = -1; idc = 1; rng: Rng; vision = 4; forageBoost = { day: -1, value: 0 };
   constructor(public content: Content, public seedText: string) {
     this.rng = new Rng(hashString(seedText) ^ 0xabcdef);
@@ -47,6 +47,16 @@ export class Game {
   get partySize() { return Math.max(1, this.party.members.filter((m) => m.alive).length); }
   say(t: string) { this.log.push(t); if (this.log.length > 200) this.log.shift(); }
   newId(p: string) { return `${p}${this.idc++}`; }
+  // ---------- skills ----------
+  /** The best bonus in the party for a skill. Trained-only skills count only for members with ranks. -99 if nobody can use it. */
+  bestSkill(id: string): number { const sk = this.content.skills[id]; let best = -99; for (const m of this.party.members) { if (!m.alive) continue; if (sk?.trainedOnly && !((m.skills[id] ?? 0) > 0)) continue; best = Math.max(best, skillBonus(m, id, this.content, this.day)); } return best; }
+  bestMember(id: string): Character | undefined { const sk = this.content.skills[id]; return this.party.members.filter((m) => m.alive && !(sk?.trainedOnly && !((m.skills[id] ?? 0) > 0))).sort((a, b) => skillBonus(b, id, this.content, this.day) - skillBonus(a, id, this.content, this.day))[0]; }
+  /** Diplomacy haggles prices down (1% per point, at most 15%). */
+  haggle(): number { return Math.min(0.15, Math.max(0, this.bestSkill('diplomacy')) * 0.01); }
+  /** Appraise gets more for what you sell (1% per point, at most 20%). */
+  appraiseBonus(): number { return Math.min(0.2, Math.max(0, this.bestSkill('appraise')) * 0.01); }
+  /** Share of 'finds' on the road that are hidden caches rather than travelers or peddlers: Search raises it. */
+  cacheShare(): number { return Math.max(0.05, Math.min(0.6, 0.12 + 0.02 * Math.max(0, this.bestSkill('search')))); }
 
   // ---------- party ----------
   startParty(c: Character) {
@@ -75,21 +85,42 @@ export class Game {
   dismiss(id: string) { const i = this.party.members.findIndex((m) => m.id === id); if (i > 0) { const [c] = this.party.members.splice(i, 1); for (const it of Object.values(c.equip)) if (it) this.party.inventory.push(it); this.say(`${c.name} leaves the party.`); } }
 
   // ---------- travel ----------
-  step(dx: number, dy: number): { moved: boolean; blocked?: string; encounter?: Encounter; structure?: Structure; starving?: boolean } {
+  step(dx: number, dy: number): { moved: boolean; blocked?: string; encounter?: Encounter; structure?: Structure; starving?: boolean; hazard?: string } {
     const nx = this.pos.x + dx, ny = this.pos.y + dy;
     if (!this.world.passable(nx, ny)) return { moved: false, blocked: `${this.world.biomeAt(nx, ny) === 'ocean' ? 'The sea' : 'The lake'} blocks the way.` };
-    const b = this.world.biomeAt(nx, ny); this.pos = { x: nx, y: ny }; this.steps++;
+    const prevB = this.world.biomeAt(this.pos.x, this.pos.y); const prevSteep = this.world.elevAt(this.pos.x, this.pos.y) > 0.62; const b = this.world.biomeAt(nx, ny); this.pos = { x: nx, y: ny }; this.steps++;
     const before = Math.floor(this.day); this.day += daysPerTile(b) * (dx && dy ? 1.41 : 1); this.purgeBuffs();
     const vis = this.vision + (b === 'mountain' ? 2 : 0) + (this.world.elevAt(nx, ny) > 0.62 ? 1 : 0);
     this.world.reveal(nx, ny, vis);
+    const hazard = this.terrainHazard(b, prevB, this.world.elevAt(nx, ny) > 0.62, prevSteep);
     let starving = false;
     for (let d = before; d < Math.floor(this.day); d++) starving = this.dailyUpkeep() || starving;
     const structure = this.world.structureAt(nx, ny) ?? undefined;
-    if (structure) { this.world.reveal(nx, ny, vis + 1); return { moved: true, structure, starving }; }
+    if (structure) { this.world.reveal(nx, ny, vis + 1); return { moved: true, structure, starving, hazard }; }
     const wild = { desert: 0.09, tundra: 0.08, swamp: 0.09, mountain: 0.08, forest: 0.07, plains: 0.05, river: 0.06 } as Record<string, number>;
     const bonus = Math.min(0.06, this.world.regionLevel(nx, ny) * 0.003);
-    if (this.rng.chance((wild[b] ?? 0.05) + bonus)) return { moved: true, encounter: this.rollEncounter(), starving };
-    return { moved: true, starving };
+    if (this.rng.chance((wild[b] ?? 0.05) + bonus)) return { moved: true, encounter: this.rollEncounter(), starving, hazard };
+    return { moved: true, starving, hazard };
+  }
+  /** Fording rivers (Swim DC 10) and scrambling up steep ground (Climb DC 10). Failures cost hit points, supplies or time. */
+  terrainHazard(b: string, prev: string, steep: boolean, prevSteep: boolean): string {
+    const alive = this.party.members.filter((m) => m.alive); if (!alive.length) return '';
+    if (b === 'river' && prev !== 'river') {
+      const fails = alive.filter((m) => d20(this.rng) + skillBonus(m, 'swim', this.content, this.day) < 10); for (const m of fails) m.hp = Math.max(1, m.hp - d(3, this.rng));
+      let lost = ''; if (fails.length && this.party.rations > 0 && this.rng.chance(0.2 * fails.length)) { this.party.rations--; lost = ' A ration is swept away.'; }
+      const t = fails.length ? `Fording the river (Swim DC 10): ${fails.map((m) => m.name).join(', ')} struggle and swallow water.${lost}` : ''; if (t) this.say(t); return t;
+    }
+    if (b === 'mountain' && steep && !prevSteep) {
+      const rolls = alive.map((m) => ({ m, r: d20(this.rng), b: skillBonus(m, 'climb', this.content, this.day) })); const fails = rolls.filter((x) => x.r + x.b < 10);
+      for (const f of fails.filter((x) => x.r === 1)) f.m.hp = Math.max(1, f.m.hp - d(6, this.rng)); if (fails.length * 2 > alive.length) { this.advanceTime(0.2); const t = `Steep ground (Climb DC 10): the party struggles and loses time.`; this.say(t); return t; }
+    }
+    return '';
+  }
+  /** Earn coin at a tavern or workshop with Perform, Profession or Craft; one session per skill per day. */
+  earn(skill: 'perform' | 'profession' | 'craft'): { gold: number; text: string } {
+    const day = Math.floor(this.day); if (this.earnDay[skill] === day) return { gold: 0, text: 'You have already worked at that today.' }; const m = this.bestMember(skill); if (!m) return { gold: 0, text: 'Nobody has training in that.' }; this.earnDay[skill] = day;
+    const roll = d20(this.rng) + skillBonus(m, skill, this.content, this.day); const gold = Math.max(0, Math.floor((roll - 10) * (1 + this.partyLevel / 2))); this.party.gold += gold; const verb = skill === 'perform' ? 'performs' : skill === 'craft' ? 'works at a bench' : 'takes odd jobs';
+    return { gold, text: gold ? `${m.name} ${verb} (${roll}) and earns ${gold} gold.` : `${m.name} ${verb} (${roll}) and earns nothing.` };
   }
   /** Advance the clock; each midnight crossed costs a day's food. Returns true if the party went hungry. */
   advanceTime(days: number): boolean {
@@ -141,12 +172,13 @@ export class Game {
   rollEncounter(forceMonster = false, night = false): Encounter {
     const { x, y } = this.pos; const r = this.rng.next();
     if (!forceMonster && r > 0.78) {
-      if (r < 0.9) { // wandering NPC with a hook
+      const u = this.rng.next(); const cache = this.cacheShare(); const merchant = 0.2; const npcShare = Math.max(0.1, 1 - cache - merchant);
+      if (u < npcShare) { // wandering NPC with a hook
         const origin = this.nearestSettlement();
         const q = origin && generateHook(this.world, this.content, this.rng, origin, this.partyLevel, this.partySize, 'encounter', { stretch: this.rng.chance(0.25), idSalt: 'e' + this.steps });
         if (q) { const npc = `${this.rng.pick(this.content.names.first.default)} the ${this.rng.pick(['Wanderer', 'Peddler', 'Pilgrim', 'Scout', 'Hedge-knight', 'Drover'])}`; return { kind: 'npc', quest: q, npc, text: `${npc} flags you down on the road, looking worried.` }; }
-      } else if (r < 0.95) return { kind: 'merchant', text: 'A traveling peddler offers wares.', stock: this.stockFor(this.rng, 1, 5) };
-      else { const t = levelLoot(this.content, this.rng, Math.max(1, this.partyLevel - 1), 2, this.party); return { kind: 'cache', text: 'You stumble on a forgotten cache.', gold: t.gold, items: t.items }; }
+      } else if (u < npcShare + merchant) return { kind: 'merchant', text: 'A traveling peddler offers wares.', stock: this.stockFor(this.rng, 1, 5) };
+      else { const t = levelLoot(this.content, this.rng, Math.max(1, this.partyLevel - 1), 2, this.party); return { kind: 'cache', text: 'Your keen eyes pick out a forgotten cache.', gold: t.gold, items: t.items }; }
     }
     const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
     return this.monsterEncounter(pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels }), this.world.biomeAt(x, y), night);
@@ -155,7 +187,7 @@ export class Game {
   monsterEncounter(foes: Monster[], biome: import('../content/types').BiomeId, night = false): Extract<Encounter, { kind: 'monster' }> {
     const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
     const per = partyPerception(this.party, this.content), ste = partyStealth(this.party, this.content);
-    const dist = detectDistance(biome, per, foes, this.rng, night && !(this.flags.light && this.lightUntil > this.day)); const threat = describeThreat(foes, levels, per);
+    const dist = detectDistance(biome, per, foes, this.rng, night && !(this.flags.light && this.lightUntil > this.day)); const threat = describeThreat(foes, levels, per, Math.max(0, this.bestSkill('knowledge')));
     return { kind: 'monster', foes, dist, perception: per, stealth: ste, evade: evadeChance(dist, ste, foes), threat, spotted: true,
       text: foes.length ? `${night ? 'In the dark, you' : 'You'} notice something ${dist} ft away.` : 'The road is quiet.' };
   }
@@ -195,9 +227,39 @@ export class Game {
     return s[0] ?? null;
   }
   /** Stealth makes fleeing easier; if the party spotted the foes first (and chose to fight) they act first and the foes are flat-footed. */
-  newBattle(foes: Monster[], opts: { spotted?: boolean } = {}): Battle {
+  newBattle(foes: Monster[], opts: { spotted?: boolean; hidden?: string[] } = {}): Battle {
     const b = new Battle(this.content, this.party, foes, this.world.biomeAt(this.pos.x, this.pos.y), new Rng(live.rng.int(1, 2 ** 31)), this.partyLevel, this.day);
-    b.fleeBonus = Math.max(-20, Math.min(40, Math.round(partyStealth(this.party, this.content) * 2))); if (opts.spotted) { b.initBonus = 20; b.rollInitiative(); } return b;
+    b.fleeBonus = Math.max(-20, Math.min(40, Math.round(partyStealth(this.party, this.content) * 2))); if (opts.spotted) { b.initBonus = 20; b.rollInitiative(); }
+    // when the party chooses the fight it has not been noticed: rogues begin hidden, as do heroes who sneaked in
+    const hide = new Set(opts.hidden ?? []); if (opts.spotted) for (const m of this.party.members) if (m.classId === 'rogue') hide.add(m.id);
+    for (const u of b.units) if (u.char && hide.has(u.char.id)) b.setHidden(u);
+    return b;
+  }
+  /** Rogues try to slip into a site unseen: (Hide + Move Silently) / 2 against 10 + the defenders' best Spot or Listen (+1 per extra creature). Armor check penalties count. */
+  sneakIntoSite(foes: Monster[]): { attempted: boolean; hidden: string[]; lines: string[]; dc: number } {
+    const dc = 10 + foeAwareness(foes) + Math.max(0, foes.length - 1); const rogues = this.party.members.filter((m) => m.alive && m.classId === 'rogue'); const hidden: string[] = []; const lines: string[] = [];
+    for (const m of rogues) { const mod = Math.round((skillBonus(m, 'hide', this.content, this.day) + skillBonus(m, 'move_silently', this.content, this.day)) / 2); const roll = d20(this.rng) + mod; const ok = roll >= dc; if (ok) hidden.push(m.id); lines.push(`${m.name}: Hide/Move Silently ${roll} vs DC ${dc}: ${ok ? 'unseen' : 'noticed'}.`); }
+    return { attempted: rogues.length > 0, hidden, lines, dc };
+  }
+  /** After a site is cleared: search for a hidden chest (Search), disarm its trap (Disable Device) and pick its lock (Open Lock). Each step can fail. */
+  searchSite(s: Structure): { text: string[]; done: boolean } {
+    const st = this.world.state(s); const out: string[] = []; if (st.chest === 'opened' || st.searched) return { text: ['Nothing more to find here.'], done: true };
+    if (!st.read) { const rd = this.bestMember('decipher_script'); if (rd) { st.read = true; const roll = d20(this.rng) + skillBonus(rd, 'decipher_script', this.content, this.day); if (roll >= 15) { const near = this.world.structuresNear(s.x, s.y, 45).filter((x) => x.key !== s.key).slice(0, 4); for (const x of near) this.world.reveal(x.x, x.y, 2); out.push(`${rd.name} reads the old inscriptions (Decipher Script ${roll}): a map of the region comes clear${near.length ? `, marking ${near.map((x) => x.name).join(', ')}` : ''}.`); } } }
+    if (!st.chest) {
+      const m = this.bestMember('search'); if (!m) return { text: ['Nobody is able to search.'], done: false }; const dc = 10 + s.level; const roll = d20(this.rng) + skillBonus(m, 'search', this.content, this.day); this.advanceTime(0.05); st.searchTries = (st.searchTries ?? 0) + 1;
+      if (roll < dc) { out.push(`${m.name} searches (Search ${roll} vs DC ${dc}) and finds nothing yet.`); if (st.searchTries >= 3) { st.searched = true; out.push('The party gives up: there is nothing here to find.'); } return { text: out, done: !!st.searched }; }
+      st.chest = 'found'; st.trapped = this.rng.chance(0.5); out.push(`${m.name} finds a hidden chest (Search ${roll} vs DC ${dc})${st.trapped ? ' with a trap mechanism' : ''}!`);
+    }
+    if (st.chest === 'found' && st.trapped) {
+      const t = this.bestMember('disable_device'); const dc = 15 + Math.floor(s.level / 2);
+      if (t) { const roll = d20(this.rng) + skillBonus(t, 'disable_device', this.content, this.day); if (roll >= dc) { out.push(`${t.name} disarms the trap (Disable Device ${roll} vs DC ${dc}).`); st.trapped = false; } else { const v = this.rng.pick(this.party.members.filter((x) => x.alive)); const dmg = nd(Math.max(1, Math.ceil(s.level / 2)), 6, this.rng); const save = d20(this.rng) + derive(v, this.content, this.day).ref >= 15; const hp = save ? Math.floor(dmg / 2) : dmg; v.hp = Math.max(1, v.hp - hp); out.push(`${t.name} fails to disarm it (Disable Device ${roll} vs DC ${dc}); the trap hits ${v.name} for ${hp}.`); st.trapped = false; } }
+      else { const v = this.rng.pick(this.party.members.filter((x) => x.alive)); const dmg = nd(Math.max(1, Math.ceil(s.level / 2)), 6, this.rng); const hp = Math.floor(dmg / 2) + (d20(this.rng) + derive(v, this.content, this.day).ref >= 15 ? 0 : Math.ceil(dmg / 2)); v.hp = Math.max(1, v.hp - hp); out.push(`Nobody can disarm it; the trap hits ${v.name} for ${hp}.`); st.trapped = false; }
+    }
+    const l = this.bestMember('open_lock'); const dc = 20; st.lockTries = (st.lockTries ?? 0) + 1; this.advanceTime(0.05);
+    const roll = l ? d20(this.rng) + skillBonus(l, 'open_lock', this.content, this.day) : -99;
+    if (l && roll >= dc) { st.chest = 'opened'; st.searched = true; const t = levelLoot(this.content, this.rng, Math.max(s.level, this.partyLevel) + 1, 1, this.party); this.party.gold += t.gold; for (const it of t.items) addToInventory(this.party, it); out.push(`${l.name} opens the lock (Open Lock ${roll} vs DC ${dc}). Inside: ${[t.gold ? `${t.gold} gold` : '', ...t.items.map((i) => itemLine(this.content, i))].filter(Boolean).join('; ') || 'dust'}.`); return { text: out, done: true }; }
+    if (st.lockTries >= 3) { st.chest = 'jammed'; st.searched = true; out.push(l ? `The lock resists every attempt (Open Lock ${roll} vs DC ${dc}). The chest stays shut.` : 'Nobody here can pick locks; the chest stays shut.'); return { text: out, done: true }; }
+    out.push(l ? `The lock holds (Open Lock ${roll} vs DC ${dc}); you can try again.` : 'Nobody here can pick locks.'); return { text: out, done: !l };
   }
   /** Chance-based attempt to avoid an encounter before it starts. */
   tryEvade(enc: Extract<Encounter, { kind: 'monster' }>): boolean { return this.rng.chance(enc.evade); }
@@ -252,10 +314,10 @@ export class Game {
   claimQuests(s: Structure): string[] { const out: string[] = []; for (const q of this.quests) if (q.state === 'ready' && q.originKey === s.key) out.push(...this.payQuest(q)); return out; }
   /** Non-combat quest stages (talk / investigate / deliver / confront): skill check; failure triggers an ambush. */
   resolveSkillStage(q: Quest): { ok: boolean; text: string; ambush?: Monster[] } {
-    const st = currentStage(q); const skill = ({ talk: 'diplomacy', investigate: 'search', confront: 'intimidate', deliver: '' } as Record<string, string>)[st.kind];
+    const st = currentStage(q); const skill = ({ talk: 'diplomacy', investigate: 'search', confront: 'intimidate', deliver: 'sense_motive' } as Record<string, string>)[st.kind];
     if (!skill) return { ok: true, text: 'Handled without trouble.' };
     const best = [...this.party.members].filter((m) => m.alive).sort((a, b) => skillBonus(b, skill, this.content, this.day) - skillBonus(a, skill, this.content, this.day))[0];
-    const dc = 10 + Math.min(14, q.level + (q.tier === 'stretch' ? 2 : 0)); const roll = d20(this.rng) + skillBonus(best, skill, this.content, this.day);
+    const dc = (st.kind === 'deliver' ? 6 : 10) + Math.min(14, q.level + (q.tier === 'stretch' ? 2 : 0)); const roll = d20(this.rng) + skillBonus(best, skill, this.content, this.day);
     if (roll < dc) {
       const site = this.world.structureByKey(st.siteKey!); const foes = site ? pickEncounter(this.world, site.x, site.y, q.level, this.partySize, this.rng) : [];
       return { ok: false, text: `${best.name}'s ${skill.replace(/_/g, ' ')} check (${roll} vs DC ${dc}) fails. Trouble follows!`, ambush: foes };
@@ -267,11 +329,11 @@ export class Game {
   accept(q: Quest) { const d = this.questDistance(q); q.state = 'active'; q.stages[0].discovered = true; this.quests.push(q); this.world.reveal(q.stages[0].x, q.stages[0].y, 3); this.say(`Quest accepted: ${q.title}. First objective: ${d.text}.`); }
   abandon(q: Quest) { q.state = 'failed'; this.say(`Quest abandoned: ${q.title}.`); }
   offers(s: Structure, source: QuestSource): Quest[] {
-    const key = `${s.key}:${source}`; const c = this.hookCache[key];
-    if (c && c.week === this.week && c.level === this.partyLevel && c.size === this.partySize) return c.hooks.filter((h) => h.state === 'offered' && !this.quests.some((q) => q.id === h.id));
-    const hooks = hooksFor(this.world, this.content, s, this.week, this.partyLevel, this.partySize, source);
+    const key = `${s.key}:${source}`; const c = this.hookCache[key]; const extra = source === 'tavern' ? Math.min(3, Math.floor(Math.max(0, this.bestSkill('gather_information')) / 5)) : 0;
+    if (c && c.week === this.week && c.level === this.partyLevel && c.size === this.partySize && (c.extra ?? 0) === extra) return c.hooks.filter((h) => h.state === 'offered' && !this.quests.some((q) => q.id === h.id));
+    const hooks = hooksFor(this.world, this.content, s, this.week, this.partyLevel, this.partySize, source, extra);
     // re-use already-accepted hooks identity
-    this.hookCache[key] = { week: this.week, level: this.partyLevel, size: this.partySize, hooks };
+    this.hookCache[key] = { week: this.week, level: this.partyLevel, size: this.partySize, hooks, extra };
     return hooks.filter((h) => !this.quests.some((q) => q.id === h.id));
   }
   get activeQuests() { return this.quests.filter((q) => q.state === 'active' || q.state === 'ready'); }
@@ -283,7 +345,10 @@ export class Game {
   }
   vendorStock(s: Structure): Item[] { return this.stockFor(new Rng(hash3(this.world.seed, s.x, s.y, 777 + this.week)), s.def.tier, 5 + s.def.tier * 3); }
   /** Unit price: vendors charge full list price and pay half (gems and art sell at full value). */
-  price(it: Item, buying: boolean) { return buying ? buyPrice(it) : Math.max(1, Math.floor(sellPrice({ ...it, qty: 1 }))); }
+  price(it: Item, buying: boolean) {
+    if (buying) return Math.max(1, Math.round(buyPrice(it) * (1 - this.haggle())));
+    const ap = this.appraiseBonus(); return Math.max(1, Math.floor(it.value * (it.kind === 'trade' ? 1 + ap : 0.5 + ap)));
+  }
   buy(it: Item): string | null {
     const p = this.price(it, true); if (this.party.gold < p) return 'Not enough gold.'; this.party.gold -= p;
     if (it.kind === 'consumable') { if (it.baseId === 'ration') { this.party.rations++; return null; } addToInventory(this.party, { ...it, qty: 1, uid: this.newId('b') }); }

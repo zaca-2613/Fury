@@ -12,7 +12,7 @@ import { aiTurn } from '../rules/ai';
 
 const T = 52;
 export interface CombatOpts { content: Content; battle: Battle; biome: BiomeId; allowFlee: boolean; onEnd: (b: Battle) => void; autoStart?: boolean }
-type Mode = 'move' | 'charge' | { spell: SpellDef } | { item: string };
+type Mode = 'move' | 'charge' | 'intimidate' | 'feint' | 'treat' | { spell: SpellDef } | { item: string };
 const COND_ICON: Record<string, string> = { sleep: '💤', held: '⛓', dazed: '✦', stunned: '✦', slowed: '🐌', hasted: '⚡', frightened: '!', shaken: '~', blind: '🕶', entangled: '🕸', nauseated: '🤢', prone: '⬇', confused: '?', poisoned: '☣', charmed: '♥' };
 
 export function combatScreen(o: CombatOpts): HTMLElement {
@@ -34,17 +34,17 @@ export function combatScreen(o: CombatOpts): HTMLElement {
     const cur = b.current;
     if (cur && cur.side === 'party' && !auto && !b.over && !busy) {
       if (mode === 'move') { const left = b.moveLeft(cur); if (left > 0) for (const [k, c] of b.reachable(cur, left)) { const [x, y] = k.split(',').map(Number); ctx.fillStyle = c <= cur.speed - cur.moved + 1e-9 ? 'rgba(90,160,255,.25)' : 'rgba(255,200,90,.22)'; ctx.fillRect(x * T, y * T, T, T); } }
-      for (const u of b.units) if (!u.dead && !u.down && u.side === 'foe') { let ok = false; if (mode === 'move') ok = !cur.std && !cur.full && (cur.single?.ranged ? cheb(cur, u) <= (cur.single.range || 8) : cheb(cur, u) <= cur.reach); else if (mode === 'charge') ok = cheb(cur, u) >= 2 && cheb(cur, u) <= cur.speed * 2; else if ('spell' in mode) ok = targetKind(mode.spell) === 'enemy' || targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area'; if (ok) { ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 2, u.y * T + 2, T - 4, T - 4); } }
+      for (const u of b.units) if (!u.dead && !u.down && u.side === 'foe') { let ok = false; if (mode === 'move') ok = !cur.std && !cur.full && (cur.single?.ranged ? cheb(cur, u) <= (cur.single.range || 8) : cheb(cur, u) <= cur.reach); else if (mode === 'charge') ok = cheb(cur, u) >= 2 && cheb(cur, u) <= cur.speed * 2; else if (mode === 'intimidate') ok = cheb(cur, u) <= 6; else if (mode === 'feint') ok = cheb(cur, u) <= 1; else if (typeof mode === 'object' && 'spell' in mode) ok = targetKind(mode.spell) === 'enemy' || targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area'; if (ok) { ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 2, u.y * T + 2, T - 4, T - 4); } }
       if (typeof mode === 'object' && 'spell' in mode && targetKind(mode.spell) === 'ally') for (const u of b.units) if (u.side === 'party' && !u.dead) { ctx.strokeStyle = '#5affa0'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 2, u.y * T + 2, T - 4, T - 4); }
     }
     for (const u of [...b.units].sort((a, z) => a.y - z.y)) {
-      if (u.fled) continue; if (u.dead || u.down) ctx.globalAlpha = 0.35; const spr = spriteOf(u); const sc = u.char ? 1 : sizeOfMonster(u.mon!); const size = T * sc; const ox = (T - size) / 2;
+      if (u.fled) continue; if (u.dead || u.down) ctx.globalAlpha = 0.35; else if (u.hidden) ctx.globalAlpha = 0.5; const spr = spriteOf(u); const sc = u.char ? 1 : sizeOfMonster(u.mon!); const size = T * sc; const ox = (T - size) / 2;
       drawSprite(ctx, spr, u.x * T + ox, u.y * T + (T - size), size, u.side === 'foe'); ctx.globalAlpha = 1;
       if (cur === u && !b.over) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.strokeRect(u.x * T + 1, u.y * T + 1, T - 2, T - 2); }
       if (flash && flash.id === u.id && Date.now() - flash.t < 250) { ctx.fillStyle = 'rgba(255,60,40,.45)'; ctx.fillRect(u.x * T, u.y * T, T, T); }
       if (!u.dead && !(u.down && u.side === 'foe')) {
         ctx.fillStyle = '#000a'; ctx.fillRect(u.x * T + 4, u.y * T + T - 7, T - 8, 5); ctx.fillStyle = u.side === 'party' ? '#58b86a' : '#d4574a'; ctx.fillRect(u.x * T + 5, u.y * T + T - 6, Math.max(0, (T - 10) * (Math.max(0, u.hp) / u.hpMax)), 3);
-        const icons = (u.hp < 0 ? '☠' : '') + u.conds.map((c) => COND_ICON[c.id] ?? '·').join('') + (u.raging ? '🔥' : '') + (u.effects.length ? '▲' : ''); if (icons) { ctx.font = '11px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(icons, u.x * T + 3, u.y * T + 12); }
+        const icons = (u.hp < 0 ? '☠' : '') + (u.hidden ? '🥷' : '') + (u.feintedBy ? '🎭' : '') + u.conds.map((c) => COND_ICON[c.id] ?? '·').join('') + (u.raging ? '🔥' : '') + (u.effects.length ? '▲' : ''); if (icons) { ctx.font = '11px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(icons, u.x * T + 3, u.y * T + 12); }
       }
     }
     if (hover) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(hover.x * T + .5, hover.y * T + .5, T - 1, T - 1); }
@@ -69,10 +69,13 @@ export function combatScreen(o: CombatOpts): HTMLElement {
       if (layOnHandsPool(c)) mk(`🙌 Lay on hands (${layOnHandsPool(c) - (c.res.loh ?? 0)})`, () => { mode = { item: 'loh' }; full(); }, !canStd || layOnHandsPool(c) - (c.res.loh ?? 0) <= 0);
       if (musicUses(c)) mk('🎵 Inspire courage', () => { b.inspireCourage(cur); afterAct(); }, !canStd || musicUses(c) - (c.res.music ?? 0) <= 0);
       if (turnUses(c)) mk('✝ Turn undead', () => { if (!b.turnUndead(cur)) b.say('No undead in range.', 'info'); afterAct(); }, !canStd || turnUses(c) - (c.res.turn ?? 0) <= 0);
+      mk('😠 Intimidate', () => { mode = mode === 'intimidate' ? 'move' : 'intimidate'; full(); }, !canStd, mode === 'intimidate' ? 'primary' : '', 'Demoralize a foe within 30 ft: shaken, or frightened if you beat the DC by 10');
+      if ((c.skills.bluff ?? 0) >= 1 || c.classId === 'rogue') mk('🎭 Feint', () => { mode = mode === 'feint' ? 'move' : 'feint'; full(); }, !canStd, mode === 'feint' ? 'primary' : '', 'Bluff an adjacent foe: your next attack ignores its Dex bonus (sneak attack applies)');
+      if (b.alliesOf(cur).some((a) => a.hp < 0 && !a.stable && cheb(a, cur) <= 1)) mk('🩹 Treat', () => { const t = b.alliesOf(cur).find((a) => a.hp < 0 && !a.stable && cheb(a, cur) <= 1)!; b.treat(cur, t); afterAct(); }, !canStd, '', 'Heal check DC 15 stabilizes a dying ally');
       mk('⏭ End turn', () => endPlayerTurn());
       if (o.allowFlee) mk('🏃 Flee', () => { b.flee(cur); afterAct(); }, !canStd, 'danger');
       const left = b.moveLeft(cur);
-      bar2.append(h('div', { class: 'small dim', style: { width: '100%' } }, mode === 'move' ? `${cur.name}: ${cur.std || cur.full ? 'no standard action' : engaged || cur.moved ? 'attack = one strike (you have moved)' : 'click an enemy to full-attack'}; move ${Math.max(0, Math.round(left * 5))} ft left. Blue = move, amber = double move (uses your attack). Shift-click an adjacent square for a 5-ft step (no attacks of opportunity).` : mode === 'charge' ? 'Charge: click an enemy at least 2 squares away (Esc to cancel).' : 'spell' in mode ? `Casting ${mode.spell.name}: click ${targetKind(mode.spell) === 'ally' ? 'an ally' : targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area' ? 'the target square' : 'an enemy'}. (Esc to cancel)` : 'Choose a target (Esc to cancel).'));
+      bar2.append(h('div', { class: 'small dim', style: { width: '100%' } }, mode === 'move' ? `${cur.name}: ${cur.std || cur.full ? 'no standard action' : engaged || cur.moved ? 'attack = one strike (you have moved)' : 'click an enemy to full-attack'}; move ${Math.max(0, Math.round(left * 5))} ft left. Blue = move, amber = double move (uses your attack). Shift-click an adjacent square for a 5-ft step (no attacks of opportunity).` : mode === 'charge' ? 'Charge: click an enemy at least 2 squares away (Esc to cancel).' : mode === 'intimidate' ? 'Intimidate: click a foe within 30 ft (Esc to cancel).' : mode === 'feint' ? 'Feint: click an adjacent foe (Esc to cancel).' : typeof mode === 'object' && 'spell' in mode ? `Casting ${mode.spell.name}: click ${targetKind(mode.spell) === 'ally' ? 'an ally' : targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area' ? 'the target square' : 'an enemy'}. (Esc to cancel)` : 'Choose a target (Esc to cancel).'));
     }
     side.append(bar2, h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: auto, onchange: (e: Event) => { auto = (e.target as HTMLInputElement).checked; pump(); } }), 'Auto-battle (AI plays all units)'));
   };
@@ -118,6 +121,7 @@ export function combatScreen(o: CombatOpts): HTMLElement {
     const cur = b.current; if (!cur || cur.side !== 'party' || auto || busy || b.over) return; const { x, y } = cellOf(e); const t = b.unitAt({ x, y });
     if (typeof mode === 'object' && 'spell' in mode) { const sp = mode.spell; const k = targetKind(sp); const ok = k === 'ally' ? t && t.side === 'party' : k === 'enemy' ? t && t.side === 'foe' : true; if (!ok) { b.say('Pick a valid target.', 'info'); full(); return; } if (b.cast(cur, sp, k === 'point' || k === 'area' ? { x, y } : t)) afterAct(); else { b.say('Cannot cast that there (out of range?).', 'info'); full(); } return; }
     if (typeof mode === 'object' && 'item' in mode) { if (t && t.side === 'party' && b.layOnHands(cur, t)) afterAct(); else { b.say('Pick an adjacent ally.', 'info'); mode = 'move'; full(); } return; }
+    if (mode === 'intimidate' || mode === 'feint') { if (t && t.side === 'foe') { const ok = mode === 'intimidate' ? b.intimidate(cur, t) : b.feint(cur, t); if (ok) afterAct(); else { b.say('Out of range.', 'info'); full(); } } return; }
     if (mode === 'charge') { if (t && t.side === 'foe') { if (b.charge(cur, t)) afterAct(); else { b.say('Cannot charge there (needs a clear path of at least 2 squares).', 'info'); full(); } } return; }
     if (t && t.side === 'foe') { if (b.attack(cur, t)) afterAct(); else if (!cur.std) { b.say(`${t.name} is out of reach: move closer first.`, 'info'); full(); } return; }
     if (!t) { if (e.shiftKey) { if (b.fiveStep(cur, x, y)) full(); return; } if (b.moveTo(cur, x, y)) full(); }

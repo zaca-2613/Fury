@@ -12,7 +12,7 @@ import { itemLines, itemSummary, equipDelta } from '../rules/describe';
 import { FEATS } from '../rules/feats';
 import { SPELLBOOK, effectLine } from '../rules/spellbook';
 import { Game as G } from '../game/game';
-import { rollDice, parseDice, mod } from '../rules/dice';
+import { rollDice, parseDice, mod, signed } from '../rules/dice';
 import { usableConsumable } from '../rules/items';
 
 export const spriteEl = (game: Game, id: string, px = 44) => {
@@ -98,7 +98,7 @@ export function packSheet(game: Game, onChange: () => void): ModalHandle {
 
 export function questLine(game: Game, q: Quest) { return h('span', null, h('b', null, q.title), ' ', h('span', { class: 'tag ' + questDifficultyLabel(q, game.partyLevel).toLowerCase() }, `${questDifficultyLabel(q, game.partyLevel)} L${q.level}`), q.stages.length > 1 ? h('span', { class: 'tag' }, `${q.stages.length}-part`) : null); }
 
-export function journal(game: Game, onChange: () => void): ModalHandle {
+export function journal(game: Game, onChange: () => void, goTo?: (x: number, y: number, name: string) => void): ModalHandle {
   const m = modal('Quest journal', () => {
     const act = game.questsByDistance(); const done = game.quests.filter((q) => q.state === 'done');
     return h('div', { class: 'col' }, act.length ? null : h('div', { class: 'dim' }, 'No active quests. Visit a quest board, the Adventure Guild, or a tavern. Wanderers on the road also have work.'),
@@ -106,7 +106,8 @@ export function journal(game: Game, onChange: () => void): ModalHandle {
         h('div', { class: 'small dim' }, `From ${q.giver} of ${q.originName}. ${q.summary}`), q.state === 'active' ? h('div', { class: 'small blue' }, `📍 ${game.questDistance(q).text}`) : null, h('div', { class: 'small' }, `Reward: ${q.rewards.gold}g, ${q.rewards.xp} XP, treasure level ${q.rewards.tv}`),
         ...q.stages.map((s, i) => { const dx = s.x - game.pos.x, dy = s.y - game.pos.y; const dist = Math.round(Math.hypot(dx, dy)); const dir = `${dy < -dist / 3 ? 'N' : dy > dist / 3 ? 'S' : ''}${dx < -dist / 3 ? 'W' : dx > dist / 3 ? 'E' : ''}`;
           return h('div', { class: 'small', style: { opacity: s.done ? '.5' : '1' } }, `${s.done ? '✔' : i === q.stage ? '▶' : '·'} ${s.discovered || s.done ? s.text : '??? (find the next clue)'}${i === q.stage && s.discovered && !s.done ? `  — ${s.siteName} (${dist} tiles ${dir || 'here'}${game.world.walkable(game.pos, s) === false ? ', across water: ferry or port' : ''})` : ''}`); }))),
-      done.length ? h('h3', null, 'Completed') : null, ...done.map((q) => h('div', { class: 'small dim' }, `✔ ${q.title}`)));
+      done.length ? h('h3', null, 'Completed') : null, ...done.map((q) => { const last = q.stages[q.stages.length - 1]; const dist = (x: number, y: number) => Math.round(Math.hypot(x - game.pos.x, y - game.pos.y));
+        return h('div', { class: 'row small' }, h('span', { class: 'dim grow' }, `✔ ${q.title}`), goTo ? [last.siteKey !== q.originKey ? h('button', { class: 'small', title: 'Walk back over explored ground. Random encounters still happen.', onclick: () => { m.close(); goTo(last.x, last.y, last.siteName ?? 'the objective'); } }, `↩ ${last.siteName ?? 'objective'} (${dist(last.x, last.y)})`) : null, h('button', { class: 'small', onclick: () => { m.close(); goTo(q.originX, q.originY, q.originName); } }, `↩ ${q.originName} (${dist(q.originX, q.originY)})`)] : null); }));
   }, [{ label: 'Close' }]); return m;
 }
 void addToInventory; void mod;

@@ -20,7 +20,7 @@ export interface Unit {
   atks: Atk[]; single: Atk | null; dr?: { amount: number; bypass: string }; resist: Record<string, number>; immune: string[]; sr: number; tags: string[];
   conds: CondInst[]; effects: EffInst[]; dead: boolean; down: boolean; stable: boolean; initRoll: number;
   std: boolean; moved: number; full: boolean; stepped: boolean; aoo: number; flatFooted: boolean; acted: boolean; chargedAc: number; defending: boolean;
-  res: Record<string, number>; powerAttack: number; raging: number; smiting: boolean; inspire: number; spells: string[]; breathCd: number; fled: boolean; noRegen: boolean; grabbed?: string; dist?: number; hits: number;
+  res: Record<string, number>; powerAttack: number; raging: number; smiting: boolean; inspire: number; spells: string[]; breathCd: number; fled: boolean; noRegen: boolean; grabbed?: string; dist?: number; hits: number; /** unseen by the foes: the next attack is a sneak attack against a target that cannot use its Dex bonus */ hidden: boolean; /** set on a foe that was feinted by this attacker id */ feintedBy?: string;
 }
 export const SQ = 5;
 const pa = (c: Character, bab: number) => (hasFeat(c, 'power_attack') ? Math.min(bab, c.style === 'ranged' ? 0 : Math.max(1, Math.floor(c.level / 3) + 1)) : 0);
@@ -64,7 +64,7 @@ export function makeCharUnit(c: Character, content: Content, now: number, idx: n
   const d = derive(c, content, now); const at = charAttacks(c, content, now);
   return { id: c.id, name: c.name, side: 'party', char: c, x, y, level: c.level, genotype: 'humanoid', size: d.size, hd: c.level, cr: c.level, hp: c.hp, hpMax: d.hpMax, temp: 0, ac: d.ac, touch: d.touch, flat: d.flat, fort: d.fort, ref: d.ref, will: d.will, init: d.init, speed: Math.max(1, Math.floor(d.speed / 5)), reach: 1,
     bab: d.bab, mods: d.mods, atks: at.atks, single: at.single, resist: {}, immune: raceOf(c, content).immune ?? [], sr: 0, tags: [], conds: [], effects: [], dead: !c.alive, down: !c.alive, stable: false, initRoll: 0, std: false, moved: 0, full: false, stepped: false, aoo: 1 + (hasFeat(c, 'combat_reflexes') ? Math.max(0, d.mods.dex) : 0),
-    flatFooted: false, acted: false, chargedAc: 0, defending: false, res: {}, powerAttack: pa(c, d.bab), raging: 0, smiting: false, inspire: 0, spells: [], breathCd: 0, fled: false, noRegen: false, hits: 0 };
+    flatFooted: false, acted: false, chargedAc: 0, defending: false, res: {}, powerAttack: pa(c, d.bab), raging: 0, smiting: false, inspire: 0, spells: [], breathCd: 0, fled: false, noRegen: false, hits: 0, hidden: false };
   void idx;
 }
 export function makeMonsterUnit(m: Monster, idx: number, x: number, y: number): Unit {
@@ -72,7 +72,7 @@ export function makeMonsterUnit(m: Monster, idx: number, x: number, y: number): 
   const immune = [...(TYPE_IMMUNE[m.type] ?? []), ...m.immune]; if (m.subtypes.includes('fire')) immune.push('fire'); if (m.subtypes.includes('cold')) immune.push('cold'); if (m.subtypes.includes('water')) immune.push('drowning');
   return { id: `f${idx}`, name: m.name, side: 'foe', mon: m, x, y, level: Math.max(1, Math.round(m.cr)), genotype: m.genotype, size: m.size, hd: m.hd, cr: m.cr, hp: m.hp, hpMax: m.hp, temp: 0, ac: m.ac, touch: m.touch, flat: m.flat, fort: m.saves.fort ?? 0, ref: m.saves.ref ?? 0, will: m.saves.will ?? 0, init: m.init,
     speed: Math.max(m.speed.land, m.speed.fly, m.speed.swim) >= 5 ? Math.floor(Math.max(m.speed.land, m.speed.fly, m.speed.swim) / 5) : 1, reach: m.reach, bab: m.bab, mods, atks: at.atks, single: at.single, dr: m.dr ?? undefined, resist: m.resist, immune, sr: m.sr, tags: m.tags,
-    conds: [], effects: [], dead: false, down: false, stable: false, initRoll: 0, std: false, moved: 0, full: false, stepped: false, aoo: 1 + (m.feats.includes('Combat Reflexes') ? Math.max(0, mods.dex) : 0), flatFooted: false, acted: false, chargedAc: 0, defending: false, res: {}, powerAttack: 0, raging: 0, smiting: false, inspire: 0, spells: [], breathCd: 0, fled: false, noRegen: false, hits: 0 };
+    conds: [], effects: [], dead: false, down: false, stable: false, initRoll: 0, std: false, moved: 0, full: false, stepped: false, aoo: 1 + (m.feats.includes('Combat Reflexes') ? Math.max(0, mods.dex) : 0), flatFooted: false, acted: false, chargedAc: 0, defending: false, res: {}, powerAttack: 0, raging: 0, smiting: false, inspire: 0, spells: [], breathCd: 0, fled: false, noRegen: false, hits: 0, hidden: false };
 }
 export const partyChars = (p: Party) => p.members;
 void babAt;
