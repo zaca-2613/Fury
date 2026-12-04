@@ -19,8 +19,9 @@ export function combatScreen(o: CombatOpts): HTMLElement {
   const { battle: b, content } = o;
   const canvas = h('canvas', { width: GW * T, height: GH * T }); const ctx = canvas.getContext('2d')!;
   const logEl = h('div', { class: 'log', style: { height: '170px', width: '100%', borderRadius: '8px', border: '1px solid var(--line)' } });
-  const side = h('div', { class: 'col', style: { width: '340px' } }); const bar2 = h('div', { class: 'actions' });
-  const root = h('div', { class: 'combat', style: { gap: '10px', padding: '10px' } }, h('div', { class: 'col grow', style: { alignItems: 'center', minWidth: 0 } }, canvas, logEl), side);
+  const listEl = h('div', { class: 'col', style: { flex: '1 1 0', minHeight: '0', overflowY: 'auto', paddingRight: '4px' } }); const footEl = h('div', { class: 'col', style: { flex: '0 0 auto', maxHeight: '48%', overflowY: 'auto', borderTop: '1px solid var(--line)', paddingTop: '6px' } });
+  const side = h('div', { class: 'col', style: { width: '340px', minHeight: '0', height: '100%', flex: '0 0 340px' } }, listEl, footEl); const bar2 = h('div', { class: 'actions' });
+  const root = h('div', { class: 'combat', style: { gap: '10px', padding: '10px', overflow: 'hidden' } }, h('div', { class: 'col grow', style: { alignItems: 'center', minWidth: 0, minHeight: 0, overflowY: 'auto' } }, canvas, logEl), side);
   let mode: Mode = 'move'; let auto = !!o.autoStart; let busy = false; let ended = false; let logN = 0; let hover: { x: number; y: number } | null = null; let flash: { id: string; t: number } | null = null;
   const speed = () => (auto ? 120 : 320);
   const spriteOf = (u: Unit) => (u.char ? heroSprite(u.char) : monsterSprite(u.mon!));
@@ -49,12 +50,12 @@ export function combatScreen(o: CombatOpts): HTMLElement {
     }
     if (hover) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(hover.x * T + .5, hover.y * T + .5, T - 1, T - 1); }
   };
-  const unitCard = (u: Unit) => h('div', { class: 'card', style: { opacity: u.dead || u.fled ? '.4' : '1', borderColor: b.current === u ? 'var(--gold)' : '' }, title: u.mon ? `${u.mon.name}: AC ${u.ac}, touch ${u.touch}, ${u.mon.type}` : '' },
+  const unitCard = (u: Unit) => b.units.length > 8 ? h('div', { class: 'row small', style: { opacity: u.dead || u.fled ? '.4' : '1', padding: '2px 6px', border: '1px solid ' + (b.current === u ? 'var(--gold)' : 'var(--line)'), borderRadius: '6px' }, title: u.mon ? `${u.mon.name}: AC ${u.ac}, touch ${u.touch}, ${u.mon.type}` : '' }, h('b', { style: { width: '84px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } }, u.name), h('div', { class: 'grow' }, bar(Math.max(0, u.hp), u.hpMax)), h('span', null, `${u.hp}/${u.hpMax}`), h('span', { class: 'dim' }, `AC ${b.acOf(u, { melee: true })}`), h('span', { class: 'dim' }, [...u.conds.map((c) => COND_ICON[c.id] ?? '·'), u.hidden ? '🥷' : ''].join(''))) : h('div', { class: 'card', style: { opacity: u.dead || u.fled ? '.4' : '1', borderColor: b.current === u ? 'var(--gold)' : '' }, title: u.mon ? `${u.mon.name}: AC ${u.ac}, touch ${u.touch}, ${u.mon.type}` : '' },
     h('div', { class: 'row' }, h('b', null, u.name), h('span', { class: 'dim small' }, u.char ? `L${u.level} ${content.classes[u.char.classId].name}` : `CR ${u.cr < 1 ? '1/' + Math.round(1 / u.cr) : Math.round(u.cr)}`), h('span', { class: 'grow' }), h('span', { class: 'small' }, `${u.hp}/${u.hpMax}${u.temp ? ' +' + u.temp : ''} · AC ${b.acOf(u, { melee: true })}`)), bar(Math.max(0, u.hp), u.hpMax),
     h('div', { class: 'small dim' }, [...u.conds.map((c) => c.id), ...u.effects.map((e) => `${e.source} ${e.amount > 0 ? '+' : ''}${e.amount} ${e.stat}`)].join(', ')));
   const refreshSide = () => {
-    clear(side); const cur = b.current;
-    side.append(h('h3', null, `Round ${b.round}`), ...b.units.filter((u) => u.side === 'party').map(unitCard), h('h3', null, 'Enemies'), ...b.units.filter((u) => u.side === 'foe').map(unitCard));
+    clear(listEl); const cur = b.current;
+    listEl.append(h('h3', null, `Round ${b.round}`), ...b.units.filter((u) => u.side === 'party').map(unitCard), h('h3', null, 'Enemies'), ...b.units.filter((u) => u.side === 'foe').map(unitCard));
     clear(bar2);
     if (cur && cur.side === 'party' && !auto && !b.over && !busy && !cur.down) {
       const mk = (label: string, fn: () => void, dis = false, cls = '', title = '') => bar2.append(h('button', { class: cls, disabled: dis, title, onclick: fn }, label));
@@ -77,7 +78,7 @@ export function combatScreen(o: CombatOpts): HTMLElement {
       const left = b.moveLeft(cur);
       bar2.append(h('div', { class: 'small dim', style: { width: '100%' } }, mode === 'move' ? `${cur.name}: ${cur.std || cur.full ? 'no standard action' : engaged || cur.moved ? 'attack = one strike (you have moved)' : 'click an enemy to full-attack'}; move ${Math.max(0, Math.round(left * 5))} ft left. Blue = move, amber = double move (uses your attack). Shift-click an adjacent square for a 5-ft step (no attacks of opportunity).` : mode === 'charge' ? 'Charge: click an enemy at least 2 squares away (Esc to cancel).' : mode === 'intimidate' ? 'Intimidate: click a foe within 30 ft (Esc to cancel).' : mode === 'feint' ? 'Feint: click an adjacent foe (Esc to cancel).' : typeof mode === 'object' && 'spell' in mode ? `Casting ${mode.spell.name}: click ${targetKind(mode.spell) === 'ally' ? 'an ally' : targetKind(mode.spell) === 'point' || targetKind(mode.spell) === 'area' ? 'the target square' : 'an enemy'}. (Esc to cancel)` : 'Choose a target (Esc to cancel).'));
     }
-    side.append(bar2, h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: auto, onchange: (e: Event) => { auto = (e.target as HTMLInputElement).checked; pump(); } }), 'Auto-battle (AI plays all units)'));
+    clear(footEl); footEl.append(bar2, h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: auto, onchange: (e: Event) => { auto = (e.target as HTMLInputElement).checked; pump(); } }), 'Auto-battle (AI plays all units)'));
   };
   const syncLog = () => { while (logN < b.log.length) { const e = b.log[logN++]; logEl.append(h('div', { class: e.kind }, e.text)); if (['hit', 'crit'].includes(e.kind) && e.target) flash = { id: e.target, t: Date.now() }; } logEl.scrollTop = logEl.scrollHeight; };
   const full = () => { syncLog(); draw(); refreshSide(); if (b.over && !ended) finish(); };

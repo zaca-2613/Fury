@@ -36,7 +36,7 @@ export function chargen(content: Content, id: string, onDone: (c: Character) => 
     const n = startingFeatCount({ raceId: st.race, classId: st.cls }, content); st.feats = st.feats.slice(0, n);
   };
   const render = () => {
-    fix(); clear(root); const c = cls(); const r = race(); const abil = applyRace(st.base, r); const bonusPts = skillPoints(); const left = bonusPts - spent();
+    const keep = root.scrollTop; fix(); clear(root); const c = cls(); const r = race(); const abil = applyRace(st.base, r); const bonusPts = skillPoints(); const left = bonusPts - spent();
     const nameInput = h('input', { value: st.name, placeholder: 'Name', style: { width: '200px' }, oninput: (e: Event) => { st.name = (e.target as HTMLInputElement).value; } }) as HTMLInputElement;
     // --- race and class cards
     const raceCards = h('div', { class: 'grid g3' }, Object.values(content.races).map((x) => h('div', { class: 'card col', style: { cursor: 'pointer', borderColor: x.id === st.race ? 'var(--gold)' : '' }, onclick: () => { st.race = x.id; resetChoices(); render(); } }, h('b', null, x.name), h('div', { class: 'small dim' }, `${x.size}, speed ${x.speed} ft${Object.entries(x.abilityMods).length ? ' · ' + Object.entries(x.abilityMods).map(([k, v]) => `${k.toUpperCase()} ${sign(v!)}`).join(' ') : ''}`), h('div', { class: 'small' }, x.traits.slice(0, 3).join('; ')))));
@@ -80,6 +80,7 @@ export function chargen(content: Content, id: string, onDone: (c: Character) => 
         h('div', { class: 'small dim' }, `Proficiencies: ${c.profText}`))),
       h('h3', null, '1. Race'), raceCards, h('h3', null, '2. Class'), classCards, h('h3', null, '3. Ability scores'), abilities, ranger, h('h3', null, '4. Fighting style'), styles, h('h3', null, '5. Skills'), skills, h('h3', null, '6. Feats'), feats, spells ? h('h3', null, '7. Spells') : null, spells,
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, h('button', { class: 'primary', disabled: left < 0 || (st.method === 'pointbuy' && pointsSpent(st.base) > POINT_BUY_TOTAL), onclick: () => { const ch = temp(); if (!st.name.trim()) ch.name = 'Hero'; const t2 = ch; if (left > 0) { const copy = { ...t2 } as Character; autoSkills(copy, left, content); t2.skills = copy.skills; } onDone(t2); } }, 'Begin the adventure ▶'))].filter((x): x is HTMLElement => !!x));
+    root.scrollTop = keep; requestAnimationFrame(() => { root.scrollTop = keep; });
   };
   void autoLearn; void SKILL_FEATS;
   render(); return root;

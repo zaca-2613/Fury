@@ -116,6 +116,20 @@ export class Game {
     }
     return '';
   }
+  /** Ask a village about the nearest town or city. Gather Information decides how good the answer is: wrong or vague at low scores, exact (and the place marked on the map) at high ones. One answer per village per week. */
+  askAboutTown(v: Structure): NonNullable<import('../world/world').SiteState['asked']> {
+    const st = this.world.state(v); if (st.asked && st.asked.week === this.week) return st.asked;
+    const near = this.world.structuresNear(v.x, v.y, 220).filter((x) => (x.type === 'town' || x.type === 'city') && x.key !== v.key).sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y));
+    if (!near.length) return (st.asked = { week: this.week, text: 'Nobody here knows of any town or city within reach.', quality: 'none' });
+    const t = near[0]; const o = offset(v, t); const gi = this.bestSkill('gather_information'); const roll = d20(this.rng) + (gi > -50 ? gi : 0); const margin = roll - 10;
+    const DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']; const shift = (dir: string, n: number) => DIRS[(DIRS.indexOf(dir) + n + 80) % 8]; const round5 = (n: number) => Math.max(1, Math.round(n));
+    const quality = margin < -5 ? 'vague' : margin < 5 ? 'rough' : margin < 10 ? 'good' : 'exact'; let claimed = { name: t.name, dist: o.dist, dir: o.dir }; let text = '';
+    if (quality === 'vague') { const wrong = near.length > 1 && this.rng.chance(0.5) ? near[1] : t; const ow = offset(v, wrong); claimed = { name: wrong.name, dist: round5(ow.dist * (0.5 + this.rng.next() * 1.1)), dir: shift(ow.dir, this.rng.int(-2, 2)) }; text = `The locals disagree. One says there is a ${wrong.def.name.toLowerCase()} called ${wrong.name} perhaps ${claimed.dist} tiles ${claimed.dir}, but nobody seems sure.`; }
+    else if (quality === 'rough') { claimed = { name: t.name, dist: round5(o.dist * (0.75 + this.rng.next() * 0.55)), dir: this.rng.chance(0.5) ? o.dir : shift(o.dir, this.rng.chance(0.5) ? 1 : -1) }; text = `A trader says ${t.name}, a ${t.def.name.toLowerCase()}, lies somewhere ${claimed.dir} of here, about ${claimed.dist} tiles.`; }
+    else if (quality === 'good') { claimed = { name: t.name, dist: round5(o.dist * (0.9 + this.rng.next() * 0.2)), dir: o.dir }; text = `${t.name}, a ${t.def.name.toLowerCase()}, lies ${claimed.dir} of here, around ${claimed.dist} tiles.`; }
+    else { const walk = this.world.walkable(v, t); this.world.reveal(t.x, t.y, 2); text = `${t.name}, a ${t.def.name.toLowerCase()}, is exactly ${o.dist} tiles ${o.dir} of here (${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; water lies between, so take a ferry or port' : ''}). You mark it on your map.`; }
+    return (st.asked = { week: this.week, text: `${text} (Gather Information ${roll})`, quality, claimed, truth: { name: t.name, dist: o.dist, dir: o.dir } });
+  }
   /** Earn coin at a tavern or workshop with Perform, Profession or Craft; one session per skill per day. */
   earn(skill: 'perform' | 'profession' | 'craft'): { gold: number; text: string } {
     const day = Math.floor(this.day); if (this.earnDay[skill] === day) return { gold: 0, text: 'You have already worked at that today.' }; const m = this.bestMember(skill); if (!m) return { gold: 0, text: 'Nobody has training in that.' }; this.earnDay[skill] = day;
