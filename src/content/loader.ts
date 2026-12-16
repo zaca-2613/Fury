@@ -23,7 +23,7 @@ export function normalizeMonster(raw: any): Monster {
   m.tags = [...tags];
   const planarOnly = env.planar && !land.length && !env.underground && !env.aquatic;
   const hasAtk = (m.fullAttack?.length ?? 0) + (m.attack?.length ?? 0) > 0;
-  const unsupported = m.tags.some((t) => ['gaze', 'incorporeal', 'swallow'].includes(t));
+  const unsupported = m.tags.some((t) => ['gaze'].includes(t));
   const anywhere = m.habitat !== 'water' && !land.length && !env.underground && !planarOnly && /\bany\b/i.test(m.environmentText);
   if (anywhere) m.biomes = [...LAND];
   m.eligible = !planarOnly && hasAtk && m.cr <= 20 && !unsupported && (m.biomes.length > 0 || m.underground);

@@ -17,7 +17,8 @@ d20srd.org was deliberately not scraped: its Terms of Use forbid using its files
 |---|---|
 | `classes.py` | skills and the 11 core classes (tables, class skills, proficiency text) |
 | `equipment.py` | weapons, armor and shields, adventuring gear |
-| `monsters.py` | 389 stat blocks, including attacks, speeds, saves, special qualities and environment |
+| `monsters.py` | 437 stat blocks, including attacks, speeds, saves, special qualities and environment |
+| `dragons.py` | the ten true dragons in twelve age categories (breath weapon, frightful presence, damage reduction) |
 | `spells.py` | 599 spells (class lists from the Level line) and the feats |
 | `treasure.py` | the treasure tables |
 | `build.py` | combines the parsers, adds the hand-coded races, class proficiencies and magic items, writes the JSON |

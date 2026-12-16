@@ -19,7 +19,8 @@
     "progression": "tsx tools/progression.ts",
     "spells": "tsx tools/spell-report.ts",
     "build-content": "python3 tools/srd35/build.py",
-    "skills": "tsx tools/skills-test.ts"
+    "skills": "tsx tools/skills-test.ts",
+    "highlevel": "tsx tools/highlevel.ts"
   },
   "build": {
     "appId": "dev.furys.playground",

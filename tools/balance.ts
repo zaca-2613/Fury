@@ -15,7 +15,7 @@ const content = loadNodeContent(); const TRIALS = +(process.argv[2] ?? 30);
 /** A party at a level with gear from treasure rolls that match what it would have found so far. */
 export function gearedParty(level: number, seed: number, size = 5): Party {
   const rng = new Rng(seed); const p = makeParty(content, rng, STANDARD_PARTY.slice(0, size), level);
-  for (let l = 1; l < level; l++) { const t = levelLoot(content, rng, l, Math.round(13 * size / 4 / 3), p); p.gold += t.gold; p.inventory.push(...t.items); autoEquip(content, p); }
+  for (let l = 1; l < level; l++) { const t = levelLoot(content, rng, l, Math.round(13 * size / 4), p); p.gold += t.gold; p.inventory.push(...t.items); autoEquip(content, p); }
   for (const c of p.members) { c.hp = derive(c, content).hpMax; restSpells(c, content); } return p;
 }
 export function fight(level: number, deltaEl: number, trials = TRIALS, size = 5): { win: number; hurt: number; ratio: number } {

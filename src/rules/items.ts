@@ -11,9 +11,16 @@ const fmtGp = (n: number) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10
 export const isCure = (id: string) => /^cure_|^heal(_mass)?$/.test(id);
 
 // ---------- construction ----------
-export function makeWeapon(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number } = {}): Item {
-  const w = content.weapons[baseId]; const e = o.enchant ?? 0; const mw = !!o.mw || e > 0;
-  return { uid: uid('w'), kind: 'weapon', baseId, name: `${e ? `+${e} ` : mw ? 'Masterwork ' : ''}${w.name}`, enchant: e || undefined, masterwork: mw || undefined, value: fmtGp(w.cost + (mw ? 300 : 0) + (e ? e * e * 2000 : 0)), ilvl: o.ilvl };
+export type Material = 'silver' | 'cold_iron' | 'adamantine';
+export const MATERIAL_LABEL: Record<Material, string> = { silver: 'Silver', cold_iron: 'Cold iron', adamantine: 'Adamantine' };
+/** SRD special material costs for a weapon: alchemical silver +20 / +90 / +180 (light / one-handed / two-handed), cold iron doubles the price (and +2,000 gp of enchantment), adamantine +3,000. Ranged weapons are priced as a quiver of ammunition. */
+export function materialCost(w: Weapon, m: Material, enchant: number): number {
+  const ranged = w.type === 'ranged'; if (m === 'silver') return ranged ? 50 : w.hands === 'light' ? 20 : w.hands === 'twohanded' ? 180 : 90;
+  if (m === 'cold_iron') return w.cost + (enchant ? 2000 : 0) + (ranged ? 25 : 0); return ranged ? 1500 : 3000;
+}
+export function makeWeapon(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number; material?: Material } = {}): Item {
+  const w = content.weapons[baseId]; const e = o.enchant ?? 0; const mat = o.material; const mw = !!o.mw || e > 0 || mat === 'adamantine';
+  return { uid: uid('w'), kind: 'weapon', baseId, name: `${e ? `+${e} ` : ''}${mat ? MATERIAL_LABEL[mat] + ' ' : !e && mw ? 'Masterwork ' : ''}${w.name}`, enchant: e || undefined, masterwork: mw || undefined, material: mat, value: fmtGp(w.cost + (mw ? 300 : 0) + (e ? e * e * 2000 : 0) + (mat ? materialCost(w, mat, e) : 0)), ilvl: o.ilvl };
 }
 export function makeArmor(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number } = {}): Item {
   const a = content.armor[baseId]; const e = o.enchant ?? 0; const mw = !!o.mw || e > 0; const shield = a.kind === 'shield';
@@ -127,6 +134,7 @@ export function randomMagic(content: Content, rng: Rng, tier: 'minor' | 'medium'
 }
 function randomMundane(content: Content, rng: Rng, ctx: LootCtx, ilvl: number): Item {
   const r = rng.next();
+  if (r < 0.08 + Math.min(0.1, ilvl * 0.01)) { const id = rng.pick(partyWeapons(content, ctx.party)); const mats: Material[] = ilvl >= 8 ? ['silver', 'cold_iron', 'adamantine', 'adamantine'] : ['silver', 'cold_iron']; return makeWeapon(content, id, { material: rng.pick(mats), ilvl }); }
   if (r < 0.3) { const id = rng.pick(partyWeapons(content, ctx.party)); return makeWeapon(content, id, { mw: true, ilvl }); }
   if (r < 0.5) { const shield = rng.chance(0.3); return makeArmor(content, rng.pick(partyArmors(content, ctx.party, shield)), { mw: true, ilvl }); }
   if (r < 0.8) { const id = rng.pick(['alchemist_s_fire_flask', 'acid_flask', 'antitoxin_vial', 'holy_water_flask', 'thunderstone', 'sunrod']); const it = makeGood(content, id, rng.int(1, 4)); return it; }
@@ -172,6 +180,7 @@ export function shopStock(content: Content, rng: Rng, o: ShopOpts, n = 8): Item[
   for (let i = 0; i < n; i++) {
     const r = rng.next();
     if (r < 0.4) out.push(makeWeapon(content, rng.pick(weapons).id, { mw: rng.chance(0.3 + 0.2 * o.tier), ilvl: o.partyLevel }));
+    else if (r < 0.48 && o.tier >= 2) out.push(makeWeapon(content, rng.pick(partyWeapons(content, o.party)), { material: rng.pick(o.tier >= 3 && o.partyLevel >= 5 ? (['silver', 'cold_iron', 'adamantine'] as Material[]) : (['silver', 'cold_iron'] as Material[])), ilvl: o.partyLevel }));
     else if (r < 0.7) out.push(makeArmor(content, rng.pick(armors).id, { mw: rng.chance(0.3), ilvl: o.partyLevel }));
     else if (o.tier >= 2) out.push(randomMagic(content, rng, o.tier >= 3 && rng.chance(0.5) ? 'medium' : 'minor', { party: o.party, cap }, o.partyLevel));
     else out.push(makeWeapon(content, rng.pick(weapons).id));

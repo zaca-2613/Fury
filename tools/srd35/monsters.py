@@ -32,10 +32,11 @@ def parse_speed(s):
     return out
 
 def parse_ac(s):
-    m = re.match(r'^(\d+)\s*(?:\(([^)]*)\))?,\s*touch\s+(\d+),\s*flat-footed\s+(\d+)', s)
+    s = re.sub(r'\s+', ' ', s.replace('\n', ' '))
+    m = re.match(r'^(\d+)\s*(?:\(([^)]*)\))?.*?touch\s+(\d+).*?flat-footed\s+(\d+|-)', s)
     if not m: return None
-    nat = re.search(r'\+(\d+) natural', m.group(2) or ''); size = re.search(r'([+-]\d+) size', m.group(2) or '')
-    return {'ac': int(m.group(1)), 'touch': int(m.group(3)), 'flat': int(m.group(4)), 'natural': int(nat.group(1)) if nat else 0}
+    nat = re.search(r'\+(\d+) natural', m.group(2) or '')
+    return {'ac': int(m.group(1)), 'touch': int(m.group(3)), 'flat': int(m.group(4)) if m.group(4) != '-' else int(m.group(1)), 'natural': int(nat.group(1)) if nat else 0}
 
 ATK = re.compile(r"(?:and\s+)?(?:(\d+)\s+)?((?:\+\d+\s+)?[A-Za-z][A-Za-z ,'\-]*?)\s+([+-]\d+(?:/[+-]\d+)*)\s+(melee|ranged)(\s+touch)?\s*\(([^)]*)\)")
 def parse_attacks(s):
@@ -62,7 +63,7 @@ def parse_attacks(s):
 
 def parse_hd(s):
     s = s.strip(); hp = re.search(r'\((\d+) hp\)', s)
-    m = re.match(r'^(\d+(?:/\d+)?)d(\d+)([+-]\d+)?', s)
+    m = re.match(r'^(\d+(?:/\d+)?)\s*d(\d+)([+-]\d+)?', s)
     if not m: return None
     n = m.group(1); n = int(n.split('/')[0]) / int(n.split('/')[1]) if '/' in n else int(n)
     return {'n': n, 'die': int(m.group(2)), 'bonus': int(m.group(3) or 0), 'hp': int(hp.group(1)) if hp else None}
@@ -85,7 +86,7 @@ def parse_skills(s):
         if m: o.setdefault(sid(m.group(1)), int(m.group(2)))
     return o
 
-BIOME_WORDS = [('forest', 'forest'), ('marsh', 'swamp'), ('swamp', 'swamp'), ('desert', 'desert'), ('mountain', 'mountain'), ('hill', 'mountain'), ('plain', 'plains'), ('aquatic', 'water'), ('underground', 'underground'), ('jungle', 'forest'), ('tundra', 'tundra'), ('glacier', 'tundra'), ('ice', 'tundra')]
+BIOME_WORDS = [('forest', 'forest'), ('marsh', 'swamp'), ('swamp', 'swamp'), ('desert', 'desert'), ('mountain', 'mountain'), ('hill', 'mountain'), ('plain', 'plains'), ('aquatic', 'water'), ('underground', 'underground'), ('jungle', 'forest'), ('tundra', 'tundra'), ('glacier', 'tundra'), ('ice', 'tundra'), ('coast', 'plains'), ('shore', 'plains')]
 def parse_env(s):
     s = re.sub(r'\([^)]*\)', '', s)
     t = s.lower(); biomes = set(); under = 'underground' in t; aquatic = 'aquatic' in t; planar = bool(re.search(r'plane|astral|ethereal|elemental|abyss|hell|heaven|elysium|limbo|pandemon|mechanus|acheron|nine|celestia|bytopia|carceri|gehenna|arborea|ysgard|outland', t))

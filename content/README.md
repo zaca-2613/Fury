@@ -13,7 +13,7 @@ to `content/mypack`, trimming it down to what you want to add or change, and run
 | `weapons.json`, `armor.json`, `goods.json` | 72 weapons, 18 armors and shields, adventuring gear | SRD equipment tables |
 | `magic-items.json` | enhancement bonuses, ability items, rings, cloaks, potions, skill items | priced with the SRD formulas |
 | `treasure.json` | treasure per encounter, the Treasure table by level, gems, art objects | SRD Treasure chapter |
-| `bestiary.json` | 389 creature stat blocks | parsed from the SRD monster chapters; the loader works out biomes, habitat, tags and eligibility |
+| `bestiary.json` | 557 creature stat blocks, including 120 dragons | parsed from the SRD monster chapters (`monsters.py`) and the dragon age tables (`dragons.py`); the loader works out biomes, habitat, tags and eligibility |
 | `structures.json` | settlements, havens, sites, ferry landings and ports | **authored**. Docks have weight 0 and are placed on shorelines by the world generator |
 | `quests.json` | adventure-hook templates | **authored** |
 | `names.json` | name pools | **authored** |

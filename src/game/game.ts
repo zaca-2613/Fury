@@ -195,7 +195,7 @@ export class Game {
       else { const t = levelLoot(this.content, this.rng, Math.max(1, this.partyLevel - 1), 2, this.party); return { kind: 'cache', text: 'Your keen eyes pick out a forgotten cache.', gold: t.gold, items: t.items }; }
     }
     const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
-    return this.monsterEncounter(pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels }), this.world.biomeAt(x, y), night);
+    return this.monsterEncounter(pickEncounter(this.world, x, y, this.partyLevel, this.partySize, this.rng, { levels, party: this.party }), this.world.biomeAt(x, y), night);
   }
   /** Wrap a foe list with what the party can perceive: distance, threat estimate, evade odds. */
   monsterEncounter(foes: Monster[], biome: import('../content/types').BiomeId, night = false): Extract<Encounter, { kind: 'monster' }> {
@@ -218,7 +218,7 @@ export class Game {
     this.say(`Sailed from ${dock.name} to ${r.dock.name} (${fmtDays(q.days)}, ${q.cost}g).`);
     let encounter: Extract<Encounter, { kind: 'monster' }> | undefined;
     if (dock.water && this.rng.chance(Math.min(0.35, 0.03 + 0.05 * q.days))) {
-      const levels = this.party.members.filter((m) => m.alive).map((m) => m.level); const foes = pickEncounter(this.world, r.dock.x, r.dock.y, this.partyLevel, this.partySize, this.rng, { levels, water: dock.water });
+      const levels = this.party.members.filter((m) => m.alive).map((m) => m.level); const foes = pickEncounter(this.world, r.dock.x, r.dock.y, this.partyLevel, this.partySize, this.rng, { levels, water: dock.water, party: this.party });
       if (foes.length) encounter = this.monsterEncounter(foes, dock.water);
     }
     return { ok: true, text: `You arrive at ${r.dock.name} after ${fmtDays(q.days)}.${encounter ? ' Something stirs in the water as you land…' : ''}`, encounter };
@@ -298,7 +298,7 @@ export class Game {
   siteDefenders(s: Structure): Monster[] {
     const rng = new Rng(hash3(this.world.seed, s.x, s.y, 12)); const levels = this.party.members.filter((m) => m.alive).map((m) => m.level);
     // sites are sized to the party like roaming encounters, a little tougher for lairs and dungeons
-    return pickEncounter(this.world, s.x, s.y, this.partyLevel, this.partySize, rng, { levels: levels.length ? levels : undefined, target: s.type === 'dungeon' ? 1.3 : s.type === 'lair' ? 1.0 : 0.8, underground: ['dungeon', 'lair', 'ruin'].includes(s.type) });
+    return pickEncounter(this.world, s.x, s.y, this.partyLevel, this.partySize, rng, { party: this.party, levels: levels.length ? levels : undefined, target: s.type === 'dungeon' ? 1.3 : s.type === 'lair' ? 1.0 : 0.8, underground: ['dungeon', 'lair', 'ruin'].includes(s.type) });
   }
   questAt(s: Structure): { q: Quest; stage: number } | null {
     for (const q of this.quests) if (q.state === 'active') { const st = currentStage(q); if (st && st.discovered && !st.done && st.siteKey === s.key) return { q, stage: q.stage }; }
@@ -333,7 +333,7 @@ export class Game {
     const best = [...this.party.members].filter((m) => m.alive).sort((a, b) => skillBonus(b, skill, this.content, this.day) - skillBonus(a, skill, this.content, this.day))[0];
     const dc = (st.kind === 'deliver' ? 6 : 10) + Math.min(14, q.level + (q.tier === 'stretch' ? 2 : 0)); const roll = d20(this.rng) + skillBonus(best, skill, this.content, this.day);
     if (roll < dc) {
-      const site = this.world.structureByKey(st.siteKey!); const foes = site ? pickEncounter(this.world, site.x, site.y, q.level, this.partySize, this.rng) : [];
+      const site = this.world.structureByKey(st.siteKey!); const foes = site ? pickEncounter(this.world, site.x, site.y, q.level, this.partySize, this.rng, { party: this.party }) : [];
       return { ok: false, text: `${best.name}'s ${skill.replace(/_/g, ' ')} check (${roll} vs DC ${dc}) fails. Trouble follows!`, ambush: foes };
     }
     return { ok: true, text: `${best.name}'s ${skill.replace(/_/g, ' ')} check (${roll} vs DC ${dc}) succeeds.` };

@@ -1,13 +1,14 @@
-import type { BiomeId, Content, Monster, SaveId, SpellDef } from '../content/types';
-import type { Item, Party } from './types';
+import type { AbilityId, BiomeId, Content, Monster, SaveId, SpellDef } from '../content/types';
+import type { Character, Item, Party } from './types';
 import { Rng } from '../core/rng';
 import { d20, mod, parseDice, rollDice, critMultiplied } from './dice';
-import { spellCritDc, spellCritMin, srBonus, castable, classOf, derive, favoredBonus, layOnHandsPool, musicUses, rageUses, restSpells, skillBonus, smiteUses, spendCast, turnUses, casterLevel, mainWeaponId } from './character';
+import { createCharacter, setLevel, autoPrepare, spellCritDc, spellCritMin, srBonus, castable, classOf, derive, favoredBonus, layOnHandsPool, musicUses, rageUses, restSpells, skillBonus, smiteUses, spendCast, turnUses, casterLevel, mainWeaponId } from './character';
 import { hasFeat } from './feats';
 import { SPELLBOOK, type CondId, type Eff, type Range } from './spellbook';
 import { makeCharUnit, makeMonsterUnit, charAttacks, type Atk, type Unit } from './units';
 import { THROWN, usableConsumable, itemQty } from './items';
 import { xpTotal } from './challenge';
+import { drBypassed } from './dr';
 import { hasFeatFor } from './feats';
 
 export const GW = 14, GH = 10;
@@ -19,13 +20,20 @@ const RANGE_SQ = (r: Range, cl: number) => (r === 'self' ? 0 : r === 'touch' ? 1
 const CONE_LEN: Record<string, number> = { cone_of_cold: 8, shout: 6, fear: 6, prismatic_spray: 6, color_spray: 3, burning_hands: 3 };
 export const ELEMENTS = ['acid', 'cold', 'electricity', 'fire', 'sonic'];
 
+/** A creature with class levels in its name, such as "Mummy Lord (Cleric 10)", casts spells like that class: a stand-in character holds its slots for the fight. */
+function casterOf(m: Monster, content: Content): Character | undefined {
+  const k = /\((Cleric|Wizard|Sorcerer|Druid|Bard|Paladin|Ranger) (\d+)\)/.exec(m.name); if (!k) return undefined; const classId = k[1].toLowerCase(); const lvl = +k[2]; if (!content.classes[classId]?.casting) return undefined;
+  const ab = (id: AbilityId) => m.abilities[id] ?? 10; const abilities = { str: ab('str'), dex: ab('dex'), con: ab('con'), int: Math.max(10, ab('int')), wis: Math.max(10, ab('wis')), cha: Math.max(10, ab('cha')) };
+  const c = createCharacter({ name: m.name, raceId: 'human', classId, abilities, portrait: { accent: '#888' } }, content, `m_${m.id}`); setLevel(c, lvl, content); c.abilities = abilities; autoPrepare(c, content); c.used = {}; return c;
+}
 export class Battle {
   units: Unit[] = []; w = GW; h = GH; blocked = new Set<string>(); round = 1; order: Unit[] = []; turn = 0; log: LogEntry[] = []; over: null | 'party' | 'foe' = null; fled = false; fleeBonus = 0; initBonus = 0; foes: Monster[];
-  spotted = false; plan?: unknown;
+  spotted = false; plan?: unknown; private frightDone = false;
   constructor(public content: Content, public party: Party, foes: Monster[], public biome: BiomeId, public rng: Rng, public partyLevel: number, public day = 0) {
     this.foes = foes; const members = party.members.filter((m) => m.alive);
     const mid = Math.floor(GH / 2); members.forEach((m, i) => { const y = mid + Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5); this.units.push(makeCharUnit(m, content, day, i, 1 + (i % 2), Math.max(1, Math.min(GH - 2, y)))); });
     foes.forEach((f, i) => { const col = GW - 2 - (i % 3 === 2 ? 1 : 0); const y = mid + Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.2) + (i % 3 === 2 ? 1 : 0); this.units.push(makeMonsterUnit(f, i, col, Math.max(0, Math.min(GH - 1, y)))); });
+    for (const u of this.units) if (u.mon) { const cl = casterOf(u.mon, content); if (cl) u.caster = cl; }
     // scatter a few obstacles in the middle of the field
     const n = 5 + rng.int(0, 4); for (let i = 0; i < n; i++) { const x = rng.int(4, GW - 5), y = rng.int(0, GH - 1); if (!this.at(x, y)) this.blocked.add(key(x, y)); }
     for (const u of this.units) this.fixPlacement(u);
@@ -37,7 +45,12 @@ export class Battle {
     for (const u of this.units) u.initRoll = d20(this.rng) + u.init + (u.side === 'party' ? this.initBonus : 0);
     this.order = [...this.units].sort((a, b) => b.initRoll - a.initRoll || b.init - a.init || this.rng.next() - 0.5); this.turn = 0;
     if (this.initBonus > 0) for (const u of this.units) if (u.side === 'foe') u.flatFooted = true;
-    this.say(`Initiative: ${this.order.map((u) => `${u.name} ${u.initRoll}`).join(', ')}.`, 'info'); this.skipToLive();
+    this.say(`Initiative: ${this.order.map((u) => `${u.name} ${u.initRoll}`).join(', ')}.`, 'info'); this.skipToLive(); this.frightfulPresence();
+  }
+  /** Dragons (and other creatures with a frightful presence) shake weaker heroes as the fight begins: Will save or shaken (panicked if 4 HD or fewer). */
+  private frightfulPresence() {
+    if (this.frightDone) return; this.frightDone = true;
+    for (const f of this.units) { const dc = f.mon?.frightDc; if (!dc || f.side !== 'foe') continue; for (const t of this.units) { if (t.side !== 'party' || t.dead || t.hd >= f.hd || t.immune.includes('mind-affecting')) continue; if (this.save(t, 'will', dc)) continue; const rounds = Math.min(14, this.rng.int(4, 24)); this.addCond(t, t.hd <= 4 ? 'frightened' : 'shaken', rounds); this.say(`${f.name}'s frightful presence (DC ${dc}) ${t.hd <= 4 ? 'panics' : 'shakes'} ${t.name} for ${rounds} rounds.`, 'hit', f.id, t.id); } }
   }
   get current(): Unit | undefined { return this.order[this.turn]; }
   private skipToLive() { let g = 0; while (this.current && (this.current.dead || (this.current.fled)) && g++ < 200) this.advance(); }
@@ -111,11 +124,9 @@ export class Battle {
     void src; return amount;
   }
   heal(u: Unit, n: number) { if (u.dead) return 0; const before = u.hp; u.hp = Math.min(u.hpMax, u.hp + n); if (u.char) { u.char.hp = u.hp; if (u.hp >= 0 && u.down) { u.down = false; u.stable = false; this.say(`${u.name} wakes up.`, 'heal'); } } return u.hp - before; }
-  private drBlocks(att: Unit, tgt: Unit, a: Atk): number {
-    const dr = tgt.dr; if (!dr) return 0; const b = dr.bypass.toLowerCase(); const e = a.enchant + (att.char && att.smiting ? 0 : 0);
-    if (b === '-' || b === '' || b === 'epic') return dr.amount; if (/magic|silver|cold iron|good|evil|lawful|chaotic/.test(b)) return e >= 1 ? 0 : dr.amount; if (/adamantine/.test(b)) return e >= 3 ? 0 : dr.amount;
-    if (/bludgeoning/.test(b)) return a.dtype === 'B' ? 0 : dr.amount; if (/slashing/.test(b)) return a.dtype === 'S' ? 0 : dr.amount; if (/piercing/.test(b)) return a.dtype === 'P' ? 0 : dr.amount; return dr.amount;
-  }
+  private drBlocks(att: Unit, tgt: Unit, a: Atk): number { void att; const dr = tgt.dr; if (!dr) return 0; return drBypassed(dr.bypass, { enchant: a.enchant, dtype: a.dtype, material: a.material }) ? 0 : dr.amount; }
+  /** Can this attack get through the target's damage reduction? (Used by the AI to pick a weapon.) */
+  drBlocked(att: Unit, tgt: Unit, a: Atk) { return this.drBlocks(att, tgt, a) > 0; }
   /** Energy damage after immunity and resistance. */
   energy(tgt: Unit, type: string, n: number): number { if (tgt.immune.includes(type)) return 0; return Math.max(0, n - (tgt.resist[type] ?? 0)); }
   // ---------- attacks ----------
@@ -140,6 +151,7 @@ export class Battle {
     if (a.ranged && att.char && !hasFeat(att.char, 'precise_shot') && this.units.some((x) => x !== tgt && x.side === tgt.side && !x.dead && !x.down && cheb(x, tgt) <= 1) && this.units.some((x) => x.side === att.side && x !== att && cheb(x, tgt) <= 1)) bonus -= 4;
     if (att.smiting && att.char && /evil/i.test(tgt.mon?.alignment ?? '')) bonus += Math.max(0, att.mods.cha);
     if (att.char && tgt.mon && favoredBonus(att.char, tgt.genotype)) bonus += 0; if (att.char && tgt.mon) { const fb = favoredBonus(att.char, tgt.genotype); bonus += fb; }
+    if (tgt.tags.includes('incorporeal') && !a.natural && !a.auto) { if (a.enchant < 1) { this.say(`${att.name}'s ${a.name} passes through ${tgt.name} (incorporeal: only magic weapons harm it).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } if (this.rng.chance(0.5)) { this.say(`${att.name}'s ${a.name} misses the incorporeal ${tgt.name} (50% miss chance).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } }
     const r = d20(this.rng); const ac = this.acOf(tgt, { melee, touch: a.touch, flat: this.deniedDex(att, tgt), attacker: att }); const total = r + bonus; let hit = a.auto || r === 20 || (r !== 1 && total >= ac);
     const miss = Math.max(this.effMax(tgt, 'miss'), this.has(att, 'blind') ? 50 : 0); if (hit && miss && !a.auto && this.rng.int(1, 100) <= miss) { this.say(`${att.name}'s ${a.name} strikes true but the target is not where it seems (${miss}% miss).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
     if (!hit) { this.say(`${att.name} ${a.name} vs ${tgt.name}: ${total} vs AC ${ac}: miss.`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
@@ -260,7 +272,7 @@ export class Battle {
   }
   /** Cast a spell. `target` is the unit or square chosen. Returns true if the action was used. */
   cast(u: Unit, sp: SpellDef, target?: Unit | { x: number; y: number }): boolean {
-    const c = u.char; const e = SPELLBOOK[sp.id]; if (!c || !e || u.std || this.incapacitated(u) || this.has(u, 'nauseated') || this.over) return false; if (!castable(c, this.content).some((o) => o.sp.id === sp.id && o.left > 0)) return false;
+    const c = u.char ?? u.caster; const e = SPELLBOOK[sp.id]; if (!c || !e || u.std || this.incapacitated(u) || this.has(u, 'nauseated') || this.over) return false; if (!castable(c, this.content).some((o) => o.sp.id === sp.id && o.left > 0)) return false;
     const lvl = sp.levels[c.classId]; const cl = Math.max(1, casterLevel(c, this.content)); const kind = this.spellTargetKind(sp); const range = e.k === 'util' ? 0 : this.rangeFor(u, sp, (e as any).rng ?? 'self');
     let center = target ?? { x: u.x, y: u.y }; if (kind === 'self' || kind === 'allies') center = { x: u.x, y: u.y };
     if (kind !== 'self' && kind !== 'allies' && kind !== 'area' && cheb(u, center) > Math.max(range, 1)) return false;
@@ -355,5 +367,10 @@ export class Battle {
     for (const u of this.units) { if (!u.char) continue; const c = u.char; c.hp = u.hp; if (u.hp <= -10) { c.alive = false; c.hp = -10; } else if (u.hp < 0) { c.hp = 1; } c.res.negLevels = 0; }
     void restSpells; void classOf; void hasFeatFor; void mainWeaponId;
   }
+}
+/** Squares along a straight line from a unit toward a target, out to `len` squares. */
+export function rayCells(from: { x: number; y: number }, to: { x: number; y: number }, len: number, w: number, h: number): Set<string> {
+  const dx = to.x - from.x, dy = to.y - from.y, n = Math.max(Math.abs(dx), Math.abs(dy)) || 1; const out = new Set<string>();
+  for (let i = 1; i <= len; i++) { const px = Math.round(from.x + (dx / n) * i), py = Math.round(from.y + (dy / n) * i); if (px < 0 || py < 0 || px >= w || py >= h) break; out.add(`${px},${py}`); } return out;
 }
 export { cheb };

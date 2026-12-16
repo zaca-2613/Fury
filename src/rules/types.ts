@@ -6,7 +6,7 @@ export const ARMOR_SLOTS: EquipSlot[] = ['helm', 'torso', 'gloves', 'legs', 'boo
 export type ItemKind = 'weapon' | 'armor' | 'shield' | 'consumable' | 'trinket' | 'trade' | 'quest';
 export interface Item {
   uid: string; kind: ItemKind; slot?: ArmorSlot | 'belt' | 'neck' | 'ring' | 'cloak'; baseId: string; name: string;
-  /** enhancement bonus on weapons, armor and shields */ enchant?: number; masterwork?: boolean;
+  /** enhancement bonus on weapons, armor and shields */ enchant?: number; /** special material of a weapon: bypasses matching damage reduction */ material?: 'silver' | 'cold_iron' | 'adamantine'; masterwork?: boolean;
   /** magic effects of trinkets and potions: ability bonus, deflection AC, resistance (saves), natural armor AC, heal dice */ magic?: { kind: string; bonus?: number; ability?: AbilityId; heal?: string; skill?: string };
   value: number; qty?: number; /** CR tier the item was generated at */ ilvl?: number;
 }

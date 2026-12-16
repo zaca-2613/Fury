@@ -21,7 +21,7 @@ export const applyRace = (base: Record<AbilityId, number>, race: { abilityMods: 
 // ---------- weapons ----------
 export interface WeaponProfile {
   item?: Item; weapon?: Weapon; name: string; enchant: number; mw: boolean; ranged: boolean; thrown: boolean; reach: boolean; range: number; dice: string; critRange: number; critMult: number;
-  twoHanded: boolean; light: boolean; dtype: 'S' | 'P' | 'B' | 'M'; proficient: boolean; finesse: boolean; unarmed: boolean; composite: boolean; double: boolean;
+  twoHanded: boolean; light: boolean; dtype: 'S' | 'P' | 'B' | 'M'; proficient: boolean; finesse: boolean; unarmed: boolean; composite: boolean; double: boolean; material?: string;
 }
 const MONK_DMG = ['1d6', '1d6', '1d6', '1d8', '1d8', '1d8', '1d8', '1d10', '1d10', '1d10', '1d10', '2d6', '2d6', '2d6', '2d6', '2d8', '2d8', '2d8', '2d8', '2d10'];
 export function proficientWith(c: Character, w: Weapon | undefined, content: Content): boolean {
@@ -39,7 +39,7 @@ export function weaponProfile(c: Character, item: Item | undefined, content: Con
   const w = content.weapons[item.baseId]; const light = w.hands === 'light'; const ranged = w.type === 'ranged' || (w.range > 0 && w.hands === 'ranged');
   const dmg = (small ? w.dmgS : w.dmgM) ?? w.dmgM ?? '1d4'; const ic = hasFeatFor(c, 'improved_critical', w.id);
   return { item, weapon: w, name: item.name, enchant: item.enchant ?? 0, mw: !!item.masterwork, ranged, thrown: w.type === 'melee' && w.range > 0, reach: w.reach, range: w.range, dice: dmg, critRange: ic ? 21 - 2 * (21 - w.critRange) : w.critRange, critMult: w.critMult,
-    twoHanded: w.hands === 'twohanded', light, dtype: w.dtype, proficient: proficientWith(c, w, content), finesse: false, unarmed: false, composite: /composite/.test(w.id), double: w.double };
+    twoHanded: w.hands === 'twohanded', light, dtype: w.dtype, proficient: proficientWith(c, w, content), finesse: false, unarmed: false, composite: /composite/.test(w.id), double: w.double, material: item.material };
 }
 
 // ---------- spells ----------

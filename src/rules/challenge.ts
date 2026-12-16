@@ -12,7 +12,11 @@ export const encounterLevel = (foes: Pick<Monster, 'cr' | 'powerMult'>[]) => elO
 /** The SRD's standard encounter is EL = party level for four characters, so one hero is worth a quarter of a creature of their level.
  *  Calibrated by simulation (tools/balance.ts) so that an "even" encounter is one the party wins most of the time with sensible play. */
 export const PARTY_FACTOR = 0.3;
-export const partyPower = (levels: number[]) => PARTY_FACTOR * levels.reduce((s, l) => s + levelPower(l), 0);
+/** Above level 13 a party is worth less than its level suggests: the SRD's challenge ratings assume the optimized, fully buffed play and wealth of the Dungeon Master's Guide, and
+ *  one-shot attacks (breath weapons, 60-point slams) punish thin hit point pools. Calibrated by `tools/highlevel.ts` so that an "even" fight stays about a 70-80% win at levels 14-20. */
+export const levelEfficiency = (level: number) => (level <= 13 ? 1 : Math.pow(2, -(level - 13) * HIGH_LEVEL_DRAG));
+export const HIGH_LEVEL_DRAG = 0.17;
+export const partyPower = (levels: number[]) => PARTY_FACTOR * levels.reduce((s, l) => s + levelPower(l) * levelEfficiency(l), 0);
 export type ThreatLabel = 'Trivial' | 'Easy' | 'Even' | 'Hard' | 'Deadly' | 'Overwhelming';
 export interface Challenge { ratio: number; label: ThreatLabel; cr: number; el: number; avgLevel: number }
 export const labelFor = (r: number): ThreatLabel => (r < 0.3 ? 'Trivial' : r < 0.6 ? 'Easy' : r < 1.25 ? 'Even' : r < 2 ? 'Hard' : r < 3.2 ? 'Deadly' : 'Overwhelming');

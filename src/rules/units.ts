@@ -10,7 +10,7 @@ export const TYPE_IMMUNE: Record<string, string[]> = {
 };
 export interface Atk {
   name: string; bonus: number; dice: string; dmgMod: number; critRange: number; critMult: number; reach: number; ranged: boolean; range: number; touch: boolean; extra: string; auto?: boolean; dtype: 'S' | 'P' | 'B' | 'M'; enchant: number;
-  off?: boolean; natural?: boolean; thrown?: boolean; light?: boolean; sneak?: boolean;
+  off?: boolean; natural?: boolean; thrown?: boolean; light?: boolean; sneak?: boolean; material?: string;
 }
 export interface CondInst { id: string; rounds: number; dc?: number; src?: string; value?: number }
 export interface EffInst { stat: string; amount: number; rounds: number; source: string }
@@ -20,7 +20,7 @@ export interface Unit {
   atks: Atk[]; single: Atk | null; dr?: { amount: number; bypass: string }; resist: Record<string, number>; immune: string[]; sr: number; tags: string[];
   conds: CondInst[]; effects: EffInst[]; dead: boolean; down: boolean; stable: boolean; initRoll: number;
   std: boolean; moved: number; full: boolean; stepped: boolean; aoo: number; flatFooted: boolean; acted: boolean; chargedAc: number; defending: boolean;
-  res: Record<string, number>; powerAttack: number; raging: number; smiting: boolean; inspire: number; spells: string[]; breathCd: number; fled: boolean; noRegen: boolean; grabbed?: string; dist?: number; hits: number; /** unseen by the foes: the next attack is a sneak attack against a target that cannot use its Dex bonus */ hidden: boolean; /** set on a foe that was feinted by this attacker id */ feintedBy?: string;
+  res: Record<string, number>; powerAttack: number; raging: number; smiting: boolean; inspire: number; spells: string[]; breathCd: number; fled: boolean; noRegen: boolean; grabbed?: string; dist?: number; hits: number; /** unseen by the foes: the next attack is a sneak attack against a target that cannot use its Dex bonus */ hidden: boolean; /** monsters with caster levels (a mummy lord, an aboleth mage): a stand-in character that holds their spell slots */ caster?: Character; /** set on a foe that was feinted by this attacker id */ feintedBy?: string;
 }
 export const SQ = 5;
 const pa = (c: Character, bab: number) => (hasFeat(c, 'power_attack') ? Math.min(bab, c.style === 'ranged' ? 0 : Math.max(1, Math.floor(c.level / 3) + 1)) : 0);
@@ -33,12 +33,12 @@ export function charAttacks(c: Character, content: Content, now = 0): { atks: At
   const mk = (p: WeaponProfile, b: number, isOff: boolean, offLight: boolean, twoWpn: boolean): Atk => {
     const focus = hasFeatFor(c, 'weapon_focus', p.weapon?.id ?? 'unarmed_strike') ? 1 : 0; const spec = hasFeatFor(c, 'weapon_specialization', p.weapon?.id ?? '') ? 2 : 0;
     const abil = p.ranged ? dm : finesse ? dm : sm; const pbs = p.ranged && hasFeat(c, 'point_blank_shot') ? 1 : 0;
-    let dmgMod = (p.ranged && !p.thrown ? (p.composite ? Math.max(0, sm) : 0) : p.twoHanded && !isOff ? Math.floor(sm * 1.5) : isOff ? Math.floor(sm * 0.5) : sm) + p.enchant + spec + pbs + rage;
+    let dmgMod = (p.ranged && !p.thrown ? (p.composite ? Math.max(0, sm) : 0) : p.twoHanded && !isOff ? Math.floor(sm * 1.5) : isOff ? Math.floor(sm * 0.5) : sm) + p.enchant + spec + pbs + rage - (p.material === 'silver' ? 1 : 0);
     if (hasFeat(c, 'weapon_specialization') && spec === 0) dmgMod += 0;
     const lightPen = twoWpn ? (hasFeat(c, 'two_weapon_fighting') ? (isOff ? (offLight ? -2 : -4) : (offLight ? -2 : -2)) : isOff ? (offLight ? -8 : -10) : offLight ? -4 : -6) : 0;
     const tp = twoWpn ? (hasFeat(c, 'two_weapon_fighting') ? (isOff ? (offLight ? -2 : -4) : offLight ? -2 : -4) : isOff ? (offLight ? -8 : -10) : offLight ? -4 : -6) : 0; void lightPen;
     const bonus = b + abil + p.enchant + (p.mw && !p.enchant ? 1 : 0) + focus + pbs + small + (p.proficient ? 0 : -4) + armorPen + tp;
-    return { name: p.name, bonus, dice: p.dice, dmgMod, critRange: p.critRange, critMult: p.critMult, reach: p.reach ? 2 : 1, ranged: p.ranged, range: p.ranged ? Math.max(4, Math.floor(p.range / 5) * 3) : p.thrown ? Math.max(2, Math.floor(p.range / 5)) : 0, touch: false, extra: '', dtype: p.dtype, enchant: p.enchant, off: isOff, thrown: p.thrown, light: p.light, sneak: true };
+    return { name: p.name, bonus, dice: p.dice, dmgMod, critRange: p.critRange, critMult: p.critMult, reach: p.reach ? 2 : 1, ranged: p.ranged, range: p.ranged ? Math.max(4, Math.floor(p.range / 5) * 3) : p.thrown ? Math.max(2, Math.floor(p.range / 5)) : 0, touch: false, extra: '', dtype: p.dtype, enchant: p.enchant, off: isOff, thrown: p.thrown, light: p.light, sneak: true, material: p.material };
   };
   const out: Atk[] = [];
   const monkFlurry = c.classId === 'monk' && !c.equip.torso && (main.unarmed || ['kama', 'nunchaku', 'sai', 'siangham', 'quarterstaff', 'shuriken_5', 'dagger'].includes(main.weapon?.id ?? ''));

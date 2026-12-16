@@ -1,6 +1,8 @@
 import type { BiomeId, Content, Monster, StructureDef } from '../content/types';
 import { Rng, hash3, rngAt } from '../core/rng';
 import { monsterPower, partyPower, ENCOUNTER_MIX, type EncounterBand } from '../rules/challenge';
+import { partyCanHurt } from '../rules/dr';
+import type { Party } from '../rules/types';
 import { RANKS, RANK_ORDER, RANK_WEIGHTS, makeRanked, type RankId } from '../rules/ranks';
 
 export const CHUNK = 32;
@@ -241,7 +243,7 @@ export class World {
     return pool.length ? pool : all;
   }
 }
-export interface EncounterOpts { levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** draw from creatures of the deep places (sites) */ underground?: boolean; /** restrict to sea creatures of this water type (voyages) */ water?: 'lake' | 'ocean'; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
+export interface EncounterOpts { /** the party: creatures it has no way to hurt (damage reduction it cannot pierce, incorporeal) are left out */ party?: Party; levels?: number[]; band?: EncounterBand; rank?: RankId; target?: number; /** draw from creatures of the deep places (sites) */ underground?: boolean; /** restrict to sea creatures of this water type (voyages) */ water?: 'lake' | 'ocean'; /** filled with what was rolled, for tests and tooling */ out?: { band?: EncounterBand; rank?: RankId } }
 type Cand = { m: Monster; n: number; err: number };
 function bestCount(m: Monster, P: number, target: number, avg: number): Cand {
   const maxN = m.tags.includes('boss') ? 1 : m.tags.includes('pack') || m.tags.includes('swarm') ? 10 : m.cr >= 10 ? 3 : 6; let best = { n: 1, err: Infinity };
@@ -266,7 +268,7 @@ function rankedGroup(cands: Monster[], P: number, avg: number, rank: RankId, rng
 export function pickEncounter(world: World, x: number, y: number, partyLevel: number, partySize: number, rng: Rng, opts: EncounterOpts = {}): Monster[] {
   const levels = opts.levels ?? Array.from({ length: Math.max(1, partySize) }, () => partyLevel);
   const P = partyPower(levels); const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
-  const all = opts.water ? world.waterCandidates(opts.water) : opts.underground ? world.undergroundCandidates(x, y) : world.monsterCandidates(x, y); if (!all.length) return [];
+  let all = opts.water ? world.waterCandidates(opts.water) : opts.underground ? world.undergroundCandidates(x, y) : world.monsterCandidates(x, y); if (opts.party) { const fit = all.filter((m) => partyCanHurt(opts.party!, m, world.content)); if (fit.length) all = fit; } if (!all.length) return [];
   let band = opts.band;
   if (!band && opts.target === undefined) band = rng.weighted(Object.keys(ENCOUNTER_MIX) as EncounterBand[], (k) => ENCOUNTER_MIX[k].weight);
   if (opts.out) opts.out.band = band;
@@ -276,8 +278,10 @@ export function pickEncounter(world: World, x: number, y: number, partyLevel: nu
     band = 'higher'; if (opts.out) opts.out.band = band; rank = 'alpha';
   }
   const range = band ? ENCOUNTER_MIX[band].ratio : [0, 0]; const target = opts.target ?? range[0] + rng.next() * (range[1] - range[0]);
-  const opt = all.map((m) => bestCount(m, P, target, avg)); opt.sort((a, b) => a.err - b.err);
-  const pick = rng.weighted(opt.slice(0, 5), (o) => Math.exp(-o.err * 2.5)); const foes: Monster[] = Array.from({ length: pick.n }, () => pick.m);
+  // the SRD has few creatures above CR 12, so high-level parties also meet advanced versions (extra Hit Dice) of tougher lower-level creatures
+  const advanced = avg >= 12 ? all.filter((m) => !m.rank && m.cr >= avg - 9 && m.cr <= avg - 2 && !m.tags.includes('swarm')).flatMap((m) => (['alpha', 'boss'] as RankId[]).map((r) => makeRanked(m, r))) : [];
+  const opt = [...all, ...advanced].map((m) => bestCount(m, P, target, avg)); opt.sort((a, b) => a.err - b.err);
+  const pick = rng.weighted(opt.slice(0, avg >= 12 ? 14 : 5), (o) => Math.exp(-o.err * (avg >= 12 ? 1.6 : 2.5))); const foes: Monster[] = Array.from({ length: pick.n }, () => pick.m);
   if ((pick.m.tags.includes('pack') || pick.m.tags.includes('swarm')) && avg >= 3 && rng.chance(0.35)) {
     const leaders = all.filter((q) => q.tags.includes('leader') && q.genotype === pick.m.genotype && q.cr <= avg + 2);
     if (leaders.length) { foes[0] = rng.pick(leaders); while (foes.length > 1 && foes.reduce((t, m) => t + monsterPower(m), 0) / P > target * 1.25) foes.pop(); }

@@ -1,6 +1,8 @@
 import type { SpellDef } from '../content/types';
 import type { Unit } from './units';
-import { Battle, cheb, ELEMENTS } from './combat';
+import { Battle, cheb, ELEMENTS, rayCells } from './combat';
+import { drBypassed } from './dr';
+import { proficientWith } from './character';
 import { castable, casterLevel, derive, skillBonus } from './character';
 import { SPELLBOOK } from './spellbook';
 import { avgDice, parseDice, rollDice } from './dice';
@@ -27,17 +29,18 @@ function fleeAway(b: Battle, u: Unit): boolean {
   for (const [k] of reach) { const [x, y] = k.split(',').map(Number); const s = Math.min(...foes.map((f) => cheb({ x, y }, f))); if (!best || s > best.s) best = { x, y, s }; } return best ? b.moveTo(u, best.x, best.y) : false;
 }
 function breath(b: Battle, u: Unit, foes: Unit[]): boolean {
-  const m = u.mon; if (!m || !m.tags.includes('breath') || u.breathCd > 0 || u.std) return false; const tgt = pickTarget(b, u, foes); if (cheb(u, tgt) > 6 || cheb(u, tgt) < 1) return false;
-  const dx = tgt.x - u.x, dy = tgt.y - u.y; const n = Math.hypot(dx, dy) || 1; const hit = b.units.filter((x) => !x.dead && !x.down && x !== u && (() => { const rx = x.x - u.x, ry = x.y - u.y; const d = Math.max(Math.abs(rx), Math.abs(ry)); if (d > 6) return false; return (rx * dx + ry * dy) / ((Math.hypot(rx, ry) || 1) * n) >= 0.75; })());
+  const m = u.mon; if (!m || !m.tags.includes('breath') || u.breathCd > 0 || u.std) return false; const tgt = pickTarget(b, u, foes); const len = m.breath?.shape === 'line' ? 12 : 6; if (cheb(u, tgt) > len || cheb(u, tgt) < 1) return false;
+  const dx = tgt.x - u.x, dy = tgt.y - u.y; const n = Math.hypot(dx, dy) || 1; const line = m.breath?.shape === 'line' ? rayCells(u, tgt, 12, b.w, b.h) : null;
+  const hit = b.units.filter((x) => !x.dead && !x.down && x !== u && (line ? line.has(`${x.x},${x.y}`) : (() => { const rx = x.x - u.x, ry = x.y - u.y; const d = Math.max(Math.abs(rx), Math.abs(ry)); if (d > 6) return false; return (rx * dx + ry * dy) / ((Math.hypot(rx, ry) || 1) * n) >= 0.75; })()));
   const foesHit = hit.filter((x) => x.side !== u.side); if (!foesHit.length || hit.length - foesHit.length > 0 && foesHit.length < 2) return false;
-  const el = /white|frost|cold|ice|winter|remorhaz/i.test(m.id) || m.env.biomes.includes('tundra') ? 'cold' : /black|acid|green/i.test(m.id) ? 'acid' : /blue|storm|electric/i.test(m.id) ? 'electricity' : 'fire'; const dc = 10 + Math.floor(m.hd / 2) + u.mods.con; const dice = `${Math.max(2, Math.min(15, Math.ceil(m.hd / 2)))}d6`;
+  const el = m.breath?.el ?? (/white|frost|cold|ice|winter|remorhaz/i.test(m.id) || m.env.biomes.includes('tundra') ? 'cold' : /black|acid|green/i.test(m.id) ? 'acid' : /blue|storm|electric/i.test(m.id) ? 'electricity' : 'fire'); const dc = m.breath?.dc ?? 10 + Math.floor(m.hd / 2) + u.mods.con; const dice = m.breath?.dice ?? `${Math.max(2, Math.min(15, Math.ceil(m.hd / 2)))}d6`;
   u.std = true; u.breathCd = b.rng.int(1, 4); b.say(`${u.name} unleashes its breath weapon!`, 'spell', u.id);
-  for (const t of foesHit) { let n = rollDice(parseDice(dice), b.rng); if (b.save(t, 'ref', dc)) n = Math.floor(n / 2); const dmg = ELEMENTS.includes(el) ? b.energy(t, el, n) : n; b.damageRaw(t, dmg, u); b.say(`The ${el} breath hits ${t.name} for ${dmg}.`, 'hit', u.id, t.id); }
+  for (const t of foesHit) { let n2 = rollDice(parseDice(dice), b.rng); if (b.save(t, 'ref', dc)) n2 = Math.floor(n2 / 2); const dmg = ELEMENTS.includes(el) ? b.energy(t, el, n2) : n2; b.damageRaw(t, dmg, u); b.say(`The ${el} breath hits ${t.name} for ${dmg}.`, 'hit', u.id, t.id); }
   b.checkOver(); return true;
 }
 interface Plan { score: number; sp: SpellDef; target: Unit | { x: number; y: number }; moveTo?: boolean }
 function bestSpell(b: Battle, u: Unit): Plan | null {
-  const c = u.char; if (!c) return null; const list = castable(c, b.content).filter((o) => o.left > 0 && SPELLBOOK[o.sp.id]); if (!list.length) return null; const foes = b.enemiesOf(u); const allies = b.alliesOf(u).filter((a) => !a.dead); const cl = Math.max(1, casterLevel(c, b.content)); const dev = derive(c, b.content, b.day);
+  const c = u.char ?? u.caster; if (!c) return null; const list = castable(c, b.content).filter((o) => o.left > 0 && SPELLBOOK[o.sp.id]); if (!list.length) return null; const foes = b.enemiesOf(u); const allies = b.alliesOf(u).filter((a) => !a.dead); const cl = Math.max(1, casterLevel(c, b.content)); const dev = derive(c, b.content, b.day);
   const incoming = foes.length; let best: Plan | null = null; const consider = (p: Plan) => { if (!best || p.score > best.score) best = p; };
   const threatened = foes.some((f) => cheb(f, u) <= 1);
   for (const { sp, level } of list) {
@@ -88,7 +91,9 @@ export function aiTurn(b: Battle, u: Unit) {
     const plan = bestSpell(b, u);
     if (plan) { const tgtPos = plan.target; if (plan.moveTo && 'side' in tgtPos && cheb(u, tgtPos) > 1) stepTowards(b, u, tgtPos, 1); if (b.cast(u, plan.sp, plan.target)) return; }
   }
+  if (!c && u.caster) { const plan = bestSpell(b, u); if (plan) { if (plan.moveTo && 'side' in plan.target && cheb(u, plan.target) > 1) stepTowards(b, u, plan.target, 1); if (b.cast(u, plan.sp, plan.target)) return; } }
   const m = u.mon; if (m && breath(b, u, foes)) return;
+  if (c && !u.std && u.moved === 0) { const t0 = pickTarget(b, u, foes); if (t0.dr && u.single && b.drBlocked(u, t0, u.single)) { const alt = b.party.inventory.find((it) => it.kind === 'weapon' && proficientWith(c, b.content.weapons[it.baseId], b.content) && drBypassed(t0.dr!.bypass, { enchant: it.enchant ?? 0, dtype: b.content.weapons[it.baseId].dtype, material: it.material }) && (u.single!.ranged ? b.content.weapons[it.baseId].type === 'ranged' : b.content.weapons[it.baseId].type === 'melee')); if (alt) b.switchWeapon(u, alt); } }
   const target = pickTarget(b, u, foes); const ranged = !!u.single?.ranged || (u.atks[0]?.ranged ?? false); const adjacent = foes.some((f) => cheb(u, f) <= u.reach); const caster = !!c && !!castable(c, b.content).length;
   if (ranged) {
     const range = u.single?.range || 8; if (cheb(u, target) <= 1 && !caster && foes.length && u.side === 'foe') { b.attack(u, target); return; }

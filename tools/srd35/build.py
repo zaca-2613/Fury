@@ -2,7 +2,7 @@
 Usage: python3 tools/srd35/build.py   (needs the SRD 3.5 markdown checkout; see common.py)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import classes, equipment, monsters, spells, treasure
+import classes, equipment, monsters, spells, treasure, dragons
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'content', 'core')
 
@@ -84,7 +84,7 @@ def main():
     w = equipment.weapons(); a = equipment.armor()
     for x in a:
         if x['kind'] == 'shields': x['kind'] = 'shield'
-    g = equipment.goods(); ms = monsters.parse_blocks(); sp = spells.parse_spells(); fe = spells.parse_feats(); tr = treasure.treasure()
+    g = equipment.goods(); ms = monsters.parse_blocks() + dragons.parse_dragons(); sp = spells.parse_spells(); fe = spells.parse_feats(); tr = treasure.treasure()
     write('races.json', RACES); write('skills.json', sk); write('classes.json', cl); write('weapons.json', w); write('armor.json', a); write('goods.json', g)
     write('bestiary.json', ms); write('spells.json', sp); write('feats.json', fe); write('treasure.json', tr); write('magic-items.json', magic_items())
     print({k: len(v) for k, v in {'races': RACES, 'skills': sk, 'classes': cl, 'weapons': w, 'armor': a, 'goods': g, 'monsters': ms, 'spells': sp, 'feats': fe}.items()})

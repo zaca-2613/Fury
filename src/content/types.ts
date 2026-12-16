@@ -32,6 +32,7 @@ export interface Monster {
   saves: { fort?: number; ref?: number; will?: number }; abilities: Partial<Record<AbilityId, number | null>>; skills: Record<string, number>; feats: string; environmentText: string;
   env: { biomes: string[]; underground: boolean; aquatic: boolean; planar: boolean }; organization: string; cr: number; treasure: string; alignment: string; advancement: string;
   dr: { amount: number; bypass: string } | null; sr: number; regen: number; fastHeal: number; resist: Record<string, number>; immune: string[]; tags: string[];
+  /** true dragons: breath weapon (damage dice, save DC, element, shape) and frightful presence DC */ breath?: { dice: string; dc: number; el: string; shape: 'cone' | 'line' } | null; frightDc?: number | null;
   // normalized by the loader
   biomes: BiomeId[]; underground: boolean; habitat: 'land' | 'water' | 'air'; color: string; eligible: boolean;
   /** Set on generated variants: the creature this was built from, its rank, and a power multiplier for challenge ratings. */ base?: string; rank?: 'alpha' | 'boss' | 'area' | 'region'; powerMult?: number; extraHd?: number }
