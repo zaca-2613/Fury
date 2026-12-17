@@ -40,8 +40,8 @@ function questMonsters(world: World, content: Content, site: Structure, role: 'b
     while (power < 0.8 * P && out.length < 6) { out.push(boss); power += crPower(boss.cr); }
     return out;
   }
-  const m = rng.weighted(pool.filter((x) => x.cr <= level), near) ?? rng.weighted(pool, near);
-  const n = Math.max(2, Math.min(8, Math.round(P / crPower(m.cr)))); return Array.from({ length: n }, () => m);
+  const small = pool.filter((x) => x.cr <= level && 2 * crPower(x.cr) <= 1.4 * P); const base = small.length ? small : pool.filter((x) => x.cr <= level); const m = rng.weighted(base.length ? base : pool, near);
+  const n = Math.max(small.length ? 2 : 1, Math.min(8, Math.round(P / crPower(m.cr)))); return Array.from({ length: n }, () => m);
 }
 
 function findSite(world: World, near: { x: number; y: number }, type: string, rngIn: Rng, minR: number, maxR: number, used: Set<string>, level: number): Structure | null {
