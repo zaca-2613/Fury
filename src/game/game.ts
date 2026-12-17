@@ -118,19 +118,23 @@ export class Game {
     }
     return '';
   }
-  /** Ask a village about the nearest town or city. Gather Information decides how good the answer is: wrong or vague at low scores, exact (and the place marked on the map) at high ones. One answer per village per week. */
+  /** Ask around the tavern about the nearest town and the nearest city. One Gather Information roll sets how good the answers are: wrong or vague at low scores, exact (and the places marked on the map) at high ones. One set of answers per settlement per week. */
   askAboutTown(v: Structure): NonNullable<import('../world/world').SiteState['asked']> {
     const st = this.world.state(v); if (st.asked && st.asked.week === this.week) return st.asked;
-    const near = this.world.structuresNear(v.x, v.y, 220).filter((x) => (x.type === 'town' || x.type === 'city') && x.key !== v.key).sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y));
-    if (!near.length) return (st.asked = { week: this.week, text: 'Nobody here knows of any town or city within reach.', quality: 'none' });
-    const t = near[0]; const o = offset(v, t); const gi = this.bestSkill('gather_information'); const roll = d20(this.rng) + (gi > -50 ? gi : 0); const margin = roll - 10;
+    const gi = this.bestSkill('gather_information'); const roll = d20(this.rng) + (gi > -50 ? gi : 0); const margin = roll - 10; const quality = margin < -5 ? 'vague' : margin < 5 ? 'rough' : margin < 10 ? 'good' : 'exact';
     const DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']; const shift = (dir: string, n: number) => DIRS[(DIRS.indexOf(dir) + n + 80) % 8]; const round5 = (n: number) => Math.max(1, Math.round(n));
-    const quality = margin < -5 ? 'vague' : margin < 5 ? 'rough' : margin < 10 ? 'good' : 'exact'; let claimed = { name: t.name, dist: o.dist, dir: o.dir }; let text = '';
-    if (quality === 'vague') { const wrong = near.length > 1 && this.rng.chance(0.5) ? near[1] : t; const ow = offset(v, wrong); claimed = { name: wrong.name, dist: round5(ow.dist * (0.5 + this.rng.next() * 1.1)), dir: shift(ow.dir, this.rng.int(-2, 2)) }; text = `The locals disagree. One says there is a ${wrong.def.name.toLowerCase()} called ${wrong.name} perhaps ${claimed.dist} tiles ${claimed.dir}, but nobody seems sure.`; }
-    else if (quality === 'rough') { claimed = { name: t.name, dist: round5(o.dist * (0.75 + this.rng.next() * 0.55)), dir: this.rng.chance(0.5) ? o.dir : shift(o.dir, this.rng.chance(0.5) ? 1 : -1) }; text = `A trader says ${t.name}, a ${t.def.name.toLowerCase()}, lies somewhere ${claimed.dir} of here, about ${claimed.dist} tiles.`; }
-    else if (quality === 'good') { claimed = { name: t.name, dist: round5(o.dist * (0.9 + this.rng.next() * 0.2)), dir: o.dir }; text = `${t.name}, a ${t.def.name.toLowerCase()}, lies ${claimed.dir} of here, around ${claimed.dist} tiles.`; }
-    else { const walk = this.world.walkable(v, t); this.world.reveal(t.x, t.y, 2); text = `${t.name}, a ${t.def.name.toLowerCase()}, is exactly ${o.dist} tiles ${o.dir} of here (${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; water lies between, so take a ferry or port' : ''}). You mark it on your map.`; }
-    return (st.asked = { week: this.week, text: `${text} (Gather Information ${roll})`, quality, claimed, truth: { name: t.name, dist: o.dist, dir: o.dir } });
+    const lines: string[] = []; let first: { claimed: { name?: string; dist: number; dir: string }; truth: { name: string; dist: number; dir: string } } | null = null; const all = this.world.structuresNear(v.x, v.y, 240).filter((x) => x.key !== v.key);
+    for (const kind of ['town', 'city'] as const) {
+      const near = all.filter((x) => x.type === kind).sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y)); const label = kind === 'town' ? 'town' : 'city';
+      if (!near.length) { lines.push(`Nobody here knows of a ${label} within reach.`); continue; }
+      const t = near[0]; const o = offset(v, t); let claimed = { name: t.name, dist: o.dist, dir: o.dir }; let text = '';
+      if (quality === 'vague') { const wrong = near.length > 1 && this.rng.chance(0.5) ? near[1] : t; const ow = offset(v, wrong); claimed = { name: wrong.name, dist: round5(ow.dist * (0.5 + this.rng.next() * 1.1)), dir: shift(ow.dir, this.rng.int(-2, 2)) }; text = `The nearest ${label}? The locals disagree. One says ${wrong.name}, perhaps ${claimed.dist} tiles ${claimed.dir}, but nobody seems sure.`; }
+      else if (quality === 'rough') { claimed = { name: t.name, dist: round5(o.dist * (0.75 + this.rng.next() * 0.55)), dir: this.rng.chance(0.5) ? o.dir : shift(o.dir, this.rng.chance(0.5) ? 1 : -1) }; text = `The nearest ${label} is ${t.name}, somewhere ${claimed.dir} of here, about ${claimed.dist} tiles.`; }
+      else if (quality === 'good') { claimed = { name: t.name, dist: round5(o.dist * (0.9 + this.rng.next() * 0.2)), dir: o.dir }; text = `The nearest ${label} is ${t.name}, ${claimed.dir} of here, around ${claimed.dist} tiles.`; }
+      else { const walk = this.world.walkable(v, t); this.world.reveal(t.x, t.y, 2); text = `The nearest ${label} is ${t.name}, exactly ${o.dist} tiles ${o.dir} of here (${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; water lies between, so take a ferry or port' : ''}). You mark it on your map.`; }
+      lines.push(text); if (!first) first = { claimed, truth: { name: t.name, dist: o.dist, dir: o.dir } };
+    }
+    return (st.asked = { week: this.week, text: `${lines.join('\n')}\n(Gather Information ${roll})`, quality, claimed: first?.claimed, truth: first?.truth });
   }
   // ---------- crafting and selling ----------
   /** Commission a magic item. It is paid for now and ready after the craft time; collect it here when the time has passed. */
