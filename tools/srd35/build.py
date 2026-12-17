@@ -61,6 +61,9 @@ def magic_items():
             out.append({'id': f'{sid(name)}_{b}', 'name': f'{name} +{b}', 'kind': 'ability', 'ability': ab, 'bonus': b, 'slot': slot, 'price': b * b * 1000, 'tier': t})
     for nm, heal, price in (('Cure light wounds', '1d8+1', 50), ('Cure moderate wounds', '2d8+3', 300), ('Cure serious wounds', '3d8+5', 750)):
         out.append({'id': f'potion_{sid(nm)}', 'name': f'Potion of {nm.lower()}', 'kind': 'potionHeal', 'heal': heal, 'price': price, 'tier': 'minor' if price < 300 else 'medium'})
+    # special-material weapons: price is the extra cost on top of the base weapon (SRD special materials chapter)
+    for mat, label, tier, price in (('silver', 'Alchemically silvered weapon', 'minor', 90), ('cold_iron', 'Cold iron weapon', 'minor', 15), ('adamantine', 'Adamantine weapon', 'medium', 3000)):
+        out.append({'id': f'weapon_{mat}', 'name': label, 'kind': 'weaponMat', 'material': mat, 'price': price, 'tier': tier})
     for nm, kind, extra, slot, price in (('Eyes of the eagle', 'skill', {'skill': 'spot', 'bonus': 5}, 'helm', 2500), ('Cloak of elvenkind', 'skill', {'skill': 'hide', 'bonus': 5}, 'cloak', 2500), ('Boots of elvenkind', 'skill', {'skill': 'move_silently', 'bonus': 5}, 'boots', 2500),
                                        ('Boots of striding and springing', 'speed', {'bonus': 10}, 'boots', 5500), ('Gloves of swimming and climbing', 'skill', {'skill': 'climb', 'bonus': 5}, 'gloves', 6250), ('Goggles of minute seeing', 'skill', {'skill': 'search', 'bonus': 5}, 'helm', 2500)):
         out.append({'id': sid(nm), 'name': nm, 'kind': kind, 'slot': slot, 'price': price, 'tier': 'minor' if price <= 2500 else 'medium', **extra})

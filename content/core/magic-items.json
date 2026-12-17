@@ -459,6 +459,30 @@
   "tier": "medium"
  },
  {
+  "id": "weapon_silver",
+  "name": "Alchemically silvered weapon",
+  "kind": "weaponMat",
+  "material": "silver",
+  "price": 90,
+  "tier": "minor"
+ },
+ {
+  "id": "weapon_cold_iron",
+  "name": "Cold iron weapon",
+  "kind": "weaponMat",
+  "material": "cold_iron",
+  "price": 15,
+  "tier": "minor"
+ },
+ {
+  "id": "weapon_adamantine",
+  "name": "Adamantine weapon",
+  "kind": "weaponMat",
+  "material": "adamantine",
+  "price": 3000,
+  "tier": "medium"
+ },
+ {
   "id": "eyes_of_the_eagle",
   "name": "Eyes of the eagle",
   "kind": "skill",

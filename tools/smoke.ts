@@ -15,6 +15,8 @@ import { detectDistance, describeThreat, evadeChance, tierFor, TIER_AT } from '.
 import { forageYield } from '../src/game/game';
 import { xpFor } from '../src/rules/tables';
 import { runBattle, healAll } from './progression';
+import { verify } from './reachability';
+import { craftQuote } from '../src/rules/items';
 import { partyCanHurt, drBypassed } from '../src/rules/dr';
 import type { Party } from '../src/rules/types';
 
@@ -92,6 +94,20 @@ console.log('\n-- high-level creatures and damage reduction --');
   const dr = new Battle(content, p, [content.monsters.red_dragon_adult], 'plains', new Rng(3), 18); ok(dr.log.some((l) => l.text.includes('frightful presence')) || p.members.every((m) => m.level >= content.monsters.red_dragon_adult.hd), 'a dragon\'s frightful presence shakes heroes with fewer Hit Dice at the start of the fight');
   const g3 = makeParty(content, rng, ['fighter'], 10); const wraith = content.monsters.wraith; const b3 = new Battle(content, g3, [wraith], 'plains', new Rng(8), 10); const f3 = b3.units.find((u) => u.char)!; const t3 = b3.units.find((u) => u.side === 'foe')!; f3.x = 5; f3.y = 5; t3.x = 6; t3.y = 5; t3.hp = t3.hpMax = 500; b3.startTurn(f3); b3.strike(f3, t3, f3.single!); ok(b3.log.some((l) => l.text.includes('incorporeal')) && t3.hp === 500, 'a mundane weapon passes through an incorporeal wraith'); }
 
+console.log('\n-- crafting and selling valuables --');
+{ const cg = new Game(content, 'craft'); cg.startParty(mk('fighter', 5)); cg.party.gold = 100000; const village = cg.world.structureAt(cg.pos.x, cg.pos.y)!; const town = cg.world.structuresNear(cg.pos.x, cg.pos.y, 150).find((x) => x.def.tier === 2 && x.def.kind === 'settlement'); const city = cg.world.structuresNear(cg.pos.x, cg.pos.y, 250).find((x) => x.def.tier === 3 && x.def.kind === 'settlement');
+  const q = craftQuote(content, { def: 'weapon_plus_1', base: 'longsword' })!; ok(q.price === Math.ceil((15 + 300 + 2000) * 1.25) && q.days === 1 && q.tier === 'minor', `a +1 longsword costs 1.25 x market value (${q.price} gp) and takes ${q.days} day`);
+  ok(craftQuote(content, { def: 'weapon_plus_3', base: 'longsword' })!.days === 3 && craftQuote(content, { def: 'weapon_plus_5', base: 'longsword' })!.days === 7, 'craft time grows with tier: minor 1, medium 3, major 7 days');
+  ok(craftQuote(content, { def: 'armor_plus_1', base: 'shield_light_wooden' }) === null && craftQuote(content, { def: 'shield_plus_1', base: 'shield_light_wooden' }) !== null, 'armor enhancements need armor and shield enhancements need shields');
+  const g0 = cg.party.gold; ok(cg.commission(village, { def: 'weapon_plus_1', base: 'longsword' }) === null && g0 - cg.party.gold === q.price, 'commissioning takes the gold');
+  ok(!!cg.commission(village, { def: 'weapon_plus_3', base: 'longsword' }) && !!cg.commission(village, { def: 'ring_protection_4' }), 'a village cannot make medium or major items'); if (town) ok(cg.commission(town, { def: 'weapon_plus_3', base: 'longsword' }) === null && !!cg.commission(town, { def: 'ring_protection_4' }), 'a town makes medium items but not major ones'); if (city) ok(cg.commission(city, { def: 'ring_protection_4' }) === null, 'a city makes major items');
+  ok(cg.collectOrders(village).length === 0, 'an unfinished order cannot be collected'); const waited = cg.waitForOrders(village); ok(Math.abs(waited - 1) < 1e-6, 'waiting passes the craft time'); const got = cg.collectOrders(village); ok(got.length === 1 && cg.party.inventory.some((i) => i.kind === 'weapon' && i.enchant === 1), 'the finished item is collected into the pack');
+  const poor = new Game(content, 'craft2'); poor.startParty(mk('fighter', 5)); poor.party.gold = 10; ok(!!poor.commission(poor.world.structureAt(poor.pos.x, poor.pos.y)!, { def: 'weapon_plus_1', base: 'longsword' }), 'you cannot commission without the gold');
+  const v = new Game(content, 'sell'); v.startParty(mk('fighter', 5)); const before = v.party.gold; v.party.inventory.push({ uid: 't1', kind: 'trade', baseId: 'trade', name: 'Ruby (gem)', value: 500 } as any, { uid: 't2', kind: 'trade', baseId: 'trade', name: 'Silver ewer', value: 300 } as any, makeWeapon(content, 'dagger')); const r = v.sellValuables(); ok(r.n === 2 && r.gold === 800 && v.party.gold === before + 800 && v.party.inventory.every((i) => i.kind !== 'trade') && v.party.inventory.some((i) => i.kind === 'weapon'), 'selling valuables converts gems and art to gold and keeps gear'); }
+
+console.log('\n-- reachability --');
+{ const r = verify('smoke-reach-a', 150), r2 = verify('smoke-reach-b', 150); ok(!r.unreachable.length && !r2.unreachable.length && !r.asym && !r2.asym, `every generated place is reachable on foot or by ferry, and ferry routes run both ways (${r.total + r2.total} places checked, ${r.dropped + r2.dropped} unreachable ones left out)`); }
+
 console.log('\n-- quests --');
 for (const lvl of [1, 5, 10]) { const q = new Game(content, 'quest' + lvl); const hero2 = mk('fighter', lvl); q.startParty(hero2); const city = q.world.structuresNear(q.pos.x, q.pos.y, 80).find((s) => s.type === 'city' || s.type === 'town') ?? s0; const guild = q.offers(city, 'guild'); const board = q.offers(city, 'board');
   ok(guild.some((x) => x.tier === 'stretch'), `L${lvl}: guild offers a stretch hook`); ok(board.length > 0 && guild.length > 0, `L${lvl}: board ${board.length} hooks, guild ${guild.length} hooks`); }
@@ -125,7 +141,7 @@ console.log('\n-- foraging and detection --');
 
 console.log('\n-- persistence and ferries --');
 { const gs = new Game(content, 'save'); const hh = mk('cleric', 4); gs.startParty(hh); gs.step(1, 0); gs.step(0, 1); const json = JSON.stringify(gs.save()); const back = Game.load(content, JSON.parse(json)); ok(back.party.members[0].name === hh.name && back.pos.x === gs.pos.x && derive(back.party.members[0], content).ac === derive(hh, content).ac, 'save and load round-trips the party'); ok(JSON.stringify(back.save()) === json, 'a loaded game saves identically');
-  let threw = false; try { Game.load(content, { ...JSON.parse(json), v: 1 }); } catch { threw = true; } ok(threw, 'old Open00 saves are rejected cleanly');
+  let threw = false; try { Game.load(content, { ...JSON.parse(json), v: 2 }); } catch { threw = true; } ok(threw, 'saves from older versions are rejected cleanly');
   const gd = new Game(content, 'docks-test'); gd.startParty(mk('fighter')); const docks = gd.world.structuresNear(gd.world.start.x, gd.world.start.y, 200).filter((x) => x.def.kind === 'dock'); const wr = docks.find((x) => gd.world.dockRoutes(x).length > 0); ok(docks.length > 0 && !!wr, `world has ferry landings and ports (${docks.length})`); if (wr) { gd.pos = { x: wr.x, y: wr.y }; gd.party.gold = 500; const route = gd.world.dockRoutes(wr)[0]; const res = gd.sail(wr, route); ok(res.ok && gd.pos.x === route.dock.x, 'sailing moves the party across the water'); } }
 { const cm = mk('cleric', 5); const gg2 = new Game(content, 'mapspell'); gg2.startParty(cm); const cure = Object.keys(SPELLBOOK).find((i) => /^cure_light/.test(i))!; cm.prepared = [cure, cure]; cm.hp = 3; const msg = gg2.castOnMap(cm, cure, cm); ok(cm.hp > 3 && /heals/.test(msg), `cure light wounds works on the map (${msg})`);
   const dm = Object.keys(SPELLBOOK).includes('detect_magic') ? 'detect_magic' : ''; const wzz = mk('wizard', 3); wzz.prepared = [dm, dm, dm]; gg2.party.members.push(wzz); ok(/places of power|reveals/.test(gg2.castOnMap(wzz, dm)), 'detect magic works on the map'); void skillBonus; void setLevel; void restSpells; void createCharacter; void assignByPriority; }

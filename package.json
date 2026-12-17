@@ -20,7 +20,9 @@
     "spells": "tsx tools/spell-report.ts",
     "build-content": "python3 tools/srd35/build.py",
     "skills": "tsx tools/skills-test.ts",
-    "highlevel": "tsx tools/highlevel.ts"
+    "highlevel": "tsx tools/highlevel.ts",
+    "reach": "tsx tools/reachability.ts",
+    "magic-table": "tsx tools/magic-table.ts"
   },
   "build": {
     "appId": "dev.furys.playground",

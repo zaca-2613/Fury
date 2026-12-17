@@ -5,7 +5,7 @@ import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure, type D
 import { offset, walkDays, fmtDays } from './geo';
 import { SPELLBOOK } from '../rules/spellbook';
 import { castable, casterLevel, derive, grantXp, restSpells, skillBonus, spendCast, autoPrepare, classOf } from '../rules/character';
-import { addToInventory, buyPrice, encounterLoot, equipItem, levelLoot, makeGood, makeMagic, sellPrice, shopStock, startingKit, budgetForLevel } from '../rules/items';
+import { CRAFT_MIN_TIER, craftQuote, type CraftSpec, addToInventory, buyPrice, encounterLoot, equipItem, levelLoot, makeGood, makeMagic, sellPrice, shopStock, startingKit, budgetForLevel } from '../rules/items';
 import { autoEquip } from '../rules/gear';
 import { autoCharacter } from '../rules/party';
 import { challenge } from '../rules/challenge';
@@ -28,15 +28,17 @@ export type Encounter =
   | { kind: 'cache'; text: string; gold: number; items: Item[] };
 export interface Recruit { char: Character; price: number; pack: Item[] }
 export interface SaveData {
-  v: 2; seed: number; seedText: string; pos: { x: number; y: number }; day: number; party: Party; quests: Quest[]; siteState: World['siteState']; fog: Record<string, string>;
-  hookCache: Game['hookCache']; recruited: string[]; log: string[]; steps: number; counters: { idc: number }; packs: string[]; flags: Record<string, boolean>;
+  v: 3; seed: number; seedText: string; pos: { x: number; y: number }; day: number; party: Party; quests: Quest[]; siteState: World['siteState']; fog: Record<string, string>;
+  orders?: CraftOrder[]; hookCache: Game['hookCache']; recruited: string[]; log: string[]; steps: number; counters: { idc: number }; packs: string[]; flags: Record<string, boolean>;
 }
 
+/** An item commissioned from a shop's artisans: paid for, ready on a given day, collected at the same place. */
+export interface CraftOrder { id: string; name: string; item: Item; price: number; readyDay: number; key: string; town: string }
 export class Game {
   world: World; party: Party = { members: [], gold: 0, inventory: [], rations: 0 };
   pos = { x: 0, y: 0 }; day = 0; steps = 0; quests: Quest[] = []; log: string[] = []; recruited = new Set<string>(); flags: Record<string, boolean> = {};
   hookCache: Record<string, { week: number; level: number; size: number; hooks: Quest[]; extra?: number }> = {}; earnDay: Record<string, number> = {};
-  rumors: Quest[] = []; lightUntil = -1; idc = 1; rng: Rng; vision = 4; forageBoost = { day: -1, value: 0 };
+  orders: CraftOrder[] = []; rumors: Quest[] = []; lightUntil = -1; idc = 1; rng: Rng; vision = 4; forageBoost = { day: -1, value: 0 };
   constructor(public content: Content, public seedText: string) {
     this.rng = new Rng(hashString(seedText) ^ 0xabcdef);
     this.world = new World(hashString(seedText), content);
@@ -130,6 +132,21 @@ export class Game {
     else { const walk = this.world.walkable(v, t); this.world.reveal(t.x, t.y, 2); text = `${t.name}, a ${t.def.name.toLowerCase()}, is exactly ${o.dist} tiles ${o.dir} of here (${fmtDays(walkDays(o.dist))} on foot${walk === false ? '; water lies between, so take a ferry or port' : ''}). You mark it on your map.`; }
     return (st.asked = { week: this.week, text: `${text} (Gather Information ${roll})`, quality, claimed, truth: { name: t.name, dist: o.dist, dir: o.dir } });
   }
+  // ---------- crafting and selling ----------
+  /** Commission a magic item. It is paid for now and ready after the craft time; collect it here when the time has passed. */
+  commission(s: Structure, spec: CraftSpec): string | null {
+    const q = craftQuote(this.content, spec); if (!q) return 'That cannot be made.'; if (s.def.tier < CRAFT_MIN_TIER[q.tier]) return `Only ${q.tier === 'major' ? 'cities' : 'towns and cities'} have artisans able to make ${q.tier} items.`;
+    if (this.party.gold < q.price) return `That costs ${q.price} gold.`; this.party.gold -= q.price; const id = this.newId('o');
+    this.orders.push({ id, name: q.name, item: { ...q.item, uid: this.newId('crafted') }, price: q.price, readyDay: this.day + q.days, key: s.key, town: s.name }); this.say(`Commissioned ${q.name} in ${s.name} for ${q.price} gold; ready in ${q.days} day${q.days > 1 ? 's' : ''}.`); return null;
+  }
+  ordersAt(s: Structure) { return this.orders.filter((o) => o.key === s.key); }
+  /** Pick up everything that is finished. */
+  collectOrders(s: Structure): string[] { const out: string[] = []; for (const o of this.ordersAt(s)) if (o.readyDay <= this.day + 1e-9) { addToInventory(this.party, o.item); this.orders = this.orders.filter((x) => x.id !== o.id); out.push(`Collected ${o.name}.`); } out.forEach((t) => this.say(t)); return out; }
+  /** Wait in town until the next order is ready (rations are eaten as usual). Returns days waited. */
+  waitForOrders(s: Structure): number { const next = this.ordersAt(s).filter((o) => o.readyDay > this.day).sort((a, b) => a.readyDay - b.readyDay)[0]; if (!next) return 0; const d = next.readyDay - this.day; this.advanceTime(d); this.say(`You wait ${fmtDays(d)} in ${s.name}.`); return d; }
+  /** Gems, art objects, trophies and other trade goods: things only worth their sale price. */
+  valuables(): Item[] { return this.party.inventory.filter((i) => i.kind === 'trade'); }
+  sellValuables(): { n: number; gold: number } { const v = this.valuables(); let gold = 0; for (const it of v) gold += Math.floor(this.price(it, false) * (it.qty ?? 1)); this.party.inventory = this.party.inventory.filter((i) => i.kind !== 'trade'); this.party.gold += gold; if (v.length) this.say(`Sold ${v.length} valuables for ${gold} gold.`); return { n: v.length, gold }; }
   /** Earn coin at a tavern or workshop with Perform, Profession or Craft; one session per skill per day. */
   earn(skill: 'perform' | 'profession' | 'craft'): { gold: number; text: string } {
     const day = Math.floor(this.day); if (this.earnDay[skill] === day) return { gold: 0, text: 'You have already worked at that today.' }; const m = this.bestMember(skill); if (!m) return { gold: 0, text: 'Nobody has training in that.' }; this.earnDay[skill] = day;
@@ -431,13 +448,13 @@ export class Game {
 
   // ---------- persistence ----------
   save(): SaveData {
-    return { v: 2, seed: this.world.seed, seedText: this.seedText, pos: this.pos, day: this.day, party: this.party, quests: this.quests, siteState: this.world.siteState, fog: this.world.serializeFog(),
-      hookCache: this.hookCache, recruited: [...this.recruited], log: this.log.slice(-60), steps: this.steps, counters: { idc: this.idc }, packs: this.content.packs.map((p) => p.id), flags: this.flags };
+    return { v: 3, seed: this.world.seed, seedText: this.seedText, pos: this.pos, day: this.day, party: this.party, quests: this.quests, siteState: this.world.siteState, fog: this.world.serializeFog(),
+      orders: this.orders, hookCache: this.hookCache, recruited: [...this.recruited], log: this.log.slice(-60), steps: this.steps, counters: { idc: this.idc }, packs: this.content.packs.map((p) => p.id), flags: this.flags };
   }
   static load(content: Content, d: SaveData): Game {
-    if (d.v !== 2) throw new Error('This save is from an older ruleset and cannot be loaded.');
+    if (d.v !== 3) throw new Error('This save was made by an older version of the game (the world map changed) and cannot be loaded.');
     const g = new Game(content, d.seedText); g.pos = d.pos; g.day = d.day; g.party = d.party; g.quests = d.quests; g.world.siteState = d.siteState; g.world.loadFog(d.fog);
-    g.hookCache = d.hookCache; g.recruited = new Set(d.recruited); g.log = d.log; g.steps = d.steps; g.idc = d.counters.idc; g.flags = d.flags ?? {}; return g;
+    g.orders = d.orders ?? []; g.hookCache = d.hookCache; g.recruited = new Set(d.recruited); g.log = d.log; g.steps = d.steps; g.idc = d.counters.idc; g.flags = d.flags ?? {}; return g;
   }
 }
 export { CHUNK, WATER, equipItem };

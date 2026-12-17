@@ -123,11 +123,14 @@ function partyArmors(content: Content, party: Party | undefined, shield: boolean
   return out.size ? [...out] : all.map((a) => a.id);
 }
 /** One piece of gear or a magic item for a given tier. */
-export function randomMagic(content: Content, rng: Rng, tier: 'minor' | 'medium' | 'major', ctx: LootCtx = {}, ilvl?: number): Item {
+export function randomMagic(content: Content, rng: Rng, tierIn: 'minor' | 'medium' | 'major', ctx: LootCtx = {}, ilvl?: number): Item {
+  // the SRD's random item tables overlap: a "minor" roll sometimes gives a medium item, a "major" one a medium one, and so on
+  const r = rng.next(); const tier: 'minor' | 'medium' | 'major' = tierIn === 'minor' ? (r < 0.82 ? 'minor' : 'medium') : tierIn === 'medium' ? (r < 0.15 ? 'minor' : r < 0.85 ? 'medium' : 'major') : r < 0.25 ? 'medium' : 'major';
   const pool = Object.values(content.magicItems).filter((m) => m.tier === tier && (!ctx.cap || m.price <= ctx.cap)); const defs = pool.length ? pool : Object.values(content.magicItems).filter((m) => m.tier === 'minor');
-  const w = (m: MagicItemDef) => (m.kind === 'weaponEnh' ? 3 : m.kind === 'armorEnh' || m.kind === 'shieldEnh' ? 2 : m.kind === 'potionHeal' ? 3 : 1.5);
+  const w = (m: MagicItemDef) => (m.kind === 'weaponMat' ? 1.2 : m.kind === 'weaponEnh' ? 3 : m.kind === 'armorEnh' || m.kind === 'shieldEnh' ? 2 : m.kind === 'potionHeal' ? 3 : 1.5);
   const def = rng.weighted(defs, w);
   if (def.kind === 'weaponEnh') { const id = rng.pick(partyWeapons(content, ctx.party)); return { ...makeWeapon(content, id, { enchant: def.bonus, ilvl }) }; }
+  if (def.kind === 'weaponMat') { const id = rng.pick(partyWeapons(content, ctx.party)); return makeWeapon(content, id, { material: def.material, ilvl }); }
   if (def.kind === 'armorEnh') { const id = rng.pick(partyArmors(content, ctx.party, false)); return makeArmor(content, id, { enchant: def.bonus, ilvl }); }
   if (def.kind === 'shieldEnh') { const id = rng.pick(partyArmors(content, ctx.party, true)); return makeArmor(content, id, { enchant: def.bonus, ilvl }); }
   const it = makeMagic(content, def, ilvl); if (it.kind === 'consumable') it.qty = rng.int(1, 2); return it;
@@ -191,3 +194,20 @@ export const sellPrice = (it: Item) => Math.max(0, Math.floor((it.kind === 'trad
 export const buyPrice = (it: Item) => Math.max(1, Math.round(it.value * 1.0));
 export type { Weapon, Armor };
 void derive;
+
+// ---------- crafting ----------
+/** Commissioned items cost 1.25 x their market value and take longer the more powerful they are. */
+export const CRAFT_MARKUP = 1.25;
+export const CRAFT_DAYS: Record<'minor' | 'medium' | 'major', number> = { minor: 1, medium: 3, major: 7 };
+/** The smallest settlement tier whose artisans can make an item of this tier (village 1, town 2, city 3). */
+export const CRAFT_MIN_TIER: Record<'minor' | 'medium' | 'major', number> = { minor: 1, medium: 2, major: 3 };
+/** What to make: a magic item definition, plus a base weapon or armor for the enhancement and material entries. */
+export interface CraftSpec { def: string; base?: string }
+export interface CraftQuote { item: Item; price: number; days: number; tier: 'minor' | 'medium' | 'major'; name: string }
+export function craftQuote(content: Content, spec: CraftSpec): CraftQuote | null {
+  const def = content.magicItems[spec.def]; if (!def) return null; let item: Item;
+  if (def.kind === 'weaponEnh' || def.kind === 'weaponMat') { const w = content.weapons[spec.base ?? '']; if (!w) return null; item = makeWeapon(content, w.id, def.kind === 'weaponEnh' ? { enchant: def.bonus } : { material: def.material }); }
+  else if (def.kind === 'armorEnh' || def.kind === 'shieldEnh') { const a = content.armor[spec.base ?? '']; if (!a || (def.kind === 'shieldEnh') !== (a.kind === 'shield')) return null; item = makeArmor(content, a.id, { enchant: def.bonus }); }
+  else item = makeMagic(content, def);
+  return { item, price: Math.ceil(item.value * CRAFT_MARKUP), days: CRAFT_DAYS[def.tier], tier: def.tier, name: item.name };
+}

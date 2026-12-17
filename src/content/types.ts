@@ -22,7 +22,7 @@ export interface Armor { id: string; name: string; kind: 'light' | 'medium' | 'h
 export interface Good { id: string; name: string; cost: number; weight: string }
 export type ArmorSlot = 'helm' | 'torso' | 'gloves' | 'legs' | 'boots';
 export type TrinketSlot = 'belt' | 'neck' | 'ring' | 'cloak';
-export interface MagicItemDef { id: string; name: string; kind: 'weaponEnh' | 'armorEnh' | 'shieldEnh' | 'deflection' | 'resistance' | 'naturalArmor' | 'ability' | 'potionHeal' | 'skill' | 'speed'; bonus?: number; skill?: string; slot?: string; ability?: AbilityId; heal?: string; price: number; tier: 'minor' | 'medium' | 'major' }
+export interface MagicItemDef { id: string; name: string; kind: 'weaponEnh' | 'armorEnh' | 'shieldEnh' | 'deflection' | 'resistance' | 'naturalArmor' | 'ability' | 'potionHeal' | 'skill' | 'speed' | 'weaponMat'; bonus?: number; skill?: string; material?: 'silver' | 'cold_iron' | 'adamantine'; slot?: string; ability?: AbilityId; heal?: string; price: number; tier: 'minor' | 'medium' | 'major' }
 
 export interface MonsterAttack { name: string; enchant?: number; count: number; bonuses: number[]; kind: 'melee' | 'ranged'; touch: boolean; dice: string | null; mod: number; critRange: number; critMult: number; extra: string; auto?: boolean }
 export interface Monster {

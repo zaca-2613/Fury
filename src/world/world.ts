@@ -30,6 +30,8 @@ function fbm(seed: number, x: number, y: number, oct = 4): number {
 }
 
 export interface Structure { key: string; def: StructureDef; type: string; x: number; y: number; name: string; level: number; seed: number; /** docks only: the kind of water they serve */ water?: 'lake' | 'ocean' }
+export const REACH_BOX = 300;
+export interface ReachGrid { ox: number; oy: number; w: number; a: Uint8Array; has(x: number, y: number): boolean }
 export interface DockRoute { dock: Structure; steps: number; dist: number }
 const nk = (x: number, y: number) => (x + 32768) * 65536 + (y + 32768);
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -37,13 +39,15 @@ export interface SiteState { cleared?: boolean; looted?: boolean; visited?: bool
 export interface Tile { biome: BiomeId; elev: number; structure?: Structure }
 
 export class World {
-  chunks = new Map<string, { biome: Uint8Array; elev: Uint8Array }>();
+  /** Terrain and the flood from the start depend only on the seed, so worlds of one seed share them (a reload or a second game does not pay for them again). */
+  private static chunkStore = new Map<number, Map<string, { biome: Uint8Array; elev: Uint8Array }>>(); private static startGridStore = new Map<number, ReachGrid>();
+  chunks: Map<string, { biome: Uint8Array; elev: Uint8Array }>;
   explored = new Map<string, Uint8Array>();
   siteState: Record<string, SiteState> = {};
   start = { x: 0, y: 0 };
   private cellCache = new Map<string, Structure | null>();
   private forced = new Map<string, Structure>();
-  constructor(public seed: number, public content: Content) { this.findStart(); }
+  constructor(public seed: number, public content: Content) { this.chunks = World.chunkStore.get(seed) ?? new Map(); World.chunkStore.set(seed, this.chunks); if (World.chunkStore.size > 6) World.chunkStore.delete(World.chunkStore.keys().next().value!); this.findStart(); }
 
   // ----- terrain -----
   private raw(x: number, y: number): { biome: BiomeId; elev: number } {
@@ -78,8 +82,9 @@ export class World {
     }
     return c;
   }
+  private lastC: { biome: Uint8Array; elev: Uint8Array } | null = null; private lastCx = NaN; private lastCy = NaN;
   biomeAt(x: number, y: number): BiomeId {
-    const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK); const c = this.chunk(cx, cy);
+    const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK); let c = this.lastC; if (!c || cx !== this.lastCx || cy !== this.lastCy) { c = this.chunk(cx, cy); this.lastC = c; this.lastCx = cx; this.lastCy = cy; }
     return BIOMES[c.biome[(y - cy * CHUNK) * CHUNK + (x - cx * CHUNK)]];
   }
   elevAt(x: number, y: number): number { const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK); return this.chunk(cx, cy).elev[(y - cy * CHUNK) * CHUNK + (x - cx * CHUNK)] / 255; }
@@ -96,9 +101,16 @@ export class World {
   }
 
   // ----- structures -----
+  /** The structure in a placement cell, if the world can be traveled to it: places cut off by water with no ferry or port chain back to the start are never generated. */
   structureAtCell(gx: number, gy: number): Structure | null {
     const k = `${gx},${gy}`; if (this.cellCache.has(k)) return this.cellCache.get(k)!;
-    const f = this.forced.get(k); if (f) { this.cellCache.set(k, f); return f; }
+    const raw = this.rawCell(gx, gy); const out = raw && (this.forced.has(k) || this.reachableStructure(raw)) ? raw : null; this.cellCache.set(k, out); return out;
+  }
+  private rawCache = new Map<string, Structure | null>();
+  /** Structure generation before the reachability filter. */
+  rawCell(gx: number, gy: number): Structure | null {
+    const k = `${gx},${gy}`; if (this.rawCache.has(k)) return this.rawCache.get(k)!;
+    const f = this.forced.get(k); if (f) { this.rawCache.set(k, f); return f; }
     const rng = rngAt(this.seed + 31337, gx, gy); let out: Structure | null = null;
     if (rng.chance(0.55)) {
       for (let tries = 0; tries < 6 && !out; tries++) {
@@ -111,7 +123,7 @@ export class World {
       }
     }
     if (!out || out.def.kind !== 'settlement') { const dock = this.dockInCell(gx, gy); if (dock) out = dock; } // shoreline cells may get a ferry landing or port in place of a wild site; settlements are kept
-    this.cellCache.set(k, out); return out;
+    this.rawCache.set(k, out); return out;
   }
   /** A ferry landing (lakes) or port (oceans) on a shore tile of this cell, if any. */
   private dockInCell(gx: number, gy: number): Structure | null {
@@ -136,17 +148,30 @@ export class World {
     for (let i = 0; i < q.length && seen.size < cap; i++) { const [cx, cy, d] = q[i]; for (const [dx, dy] of DIRS8) { const nx = cx + dx, ny = cy + dy, k = nk(nx, ny); if (!seen.has(k) && this.biomeAt(nx, ny) === type) { seen.set(k, d + 1); q.push([nx, ny, d + 1]); } } }
     return seen;
   }
-  private routeCache = new Map<string, DockRoute[]>();
+  private routeCache = new Map<string, DockRoute[]>(); private rawRouteCache = new Map<string, DockRoute[]>();
   /** Other docks on the same body of water (up to 8, nearest first), with sailing distance in tiles. */
-  dockRoutes(dock: Structure): DockRoute[] {
-    const hit = this.routeCache.get(dock.key); if (hit) return hit;
+  dockRoutes(dock: Structure): DockRoute[] { return this.routesFrom(dock, false); }
+  private routesFrom(dock: Structure, raw: boolean): DockRoute[] {
+    const cache = raw ? this.rawRouteCache : this.routeCache; const hit = cache.get(dock.key); if (hit) return hit;
+    const cands = this.dockCandidates(dock, raw); const out = cands.slice(0, 8); const have = new Set(out.map((r) => r.dock.key)); const type = dock.water ?? 'lake';
+    // routes are two-way: a dock also lists any dock that has it among its own nearest eight, so a ferry that can take you somewhere can always bring you back
+    for (const d of raw ? this.rawStructuresNear(dock.x, dock.y, 170) : this.structuresNear(dock.x, dock.y, 170)) {
+      if (d.def.kind !== 'dock' || d.key === dock.key || d.water !== type || have.has(d.key)) continue; const back = this.dockCandidates(d, raw).slice(0, 8).find((t) => t.dock.key === dock.key);
+      if (back) { out.push({ dock: d, steps: back.steps, dist: back.dist }); have.add(d.key); }
+    }
+    out.sort((a, b) => a.steps - b.steps); cache.set(dock.key, out); return out;
+  }
+  private candCache = new Map<string, DockRoute[]>(); private rawCandCache = new Map<string, DockRoute[]>();
+  /** Every other dock on the same body of water within 170 tiles, nearest first. */
+  private dockCandidates(dock: Structure, raw: boolean): DockRoute[] {
+    const cache = raw ? this.rawCandCache : this.candCache; const hit = cache.get(dock.key); if (hit) return hit;
     const type = dock.water ?? 'lake'; const body = this.waterBody(dock.x, dock.y, type, type === 'ocean' ? 16000 : 6000); const out: DockRoute[] = [];
-    for (const s of this.structuresNear(dock.x, dock.y, 170)) {
+    for (const s of raw ? this.rawStructuresNear(dock.x, dock.y, 170) : this.structuresNear(dock.x, dock.y, 170)) {
       if (s.def.kind !== 'dock' || s.key === dock.key || s.water !== type) continue; let best = Infinity;
       for (const [dx, dy] of DIRS8) { const d = body.get(nk(s.x + dx, s.y + dy)); if (d !== undefined && d < best) best = d; }
       if (best < Infinity) out.push({ dock: s, steps: Math.max(1, Math.round(Math.max(best + 1, Math.hypot(s.x - dock.x, s.y - dock.y)))), dist: Math.hypot(s.x - dock.x, s.y - dock.y) });
     }
-    out.sort((a, b) => a.steps - b.steps); const res = out.slice(0, 8); this.routeCache.set(dock.key, res); return res;
+    out.sort((a, b) => a.steps - b.steps || a.dock.key.localeCompare(b.dock.key)); cache.set(dock.key, out); return out;
   }
   private reachCache = new Map<string, { set: Set<number>; complete: boolean }>();
   /** Land tiles walkable from a start tile (bounded). `complete` is false when the search hit its size cap, so absence from the set proves nothing. */
@@ -177,6 +202,43 @@ export class World {
     const s = this.structureAtCell(Math.floor(x / CELL), Math.floor(y / CELL));
     return s && s.x === x && s.y === y ? s : null;
   }
+  rawStructuresNear(x: number, y: number, r: number): Structure[] {
+    const out: Structure[] = [];
+    for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gy = Math.floor((y - r) / CELL); gy <= Math.floor((y + r) / CELL); gy++) {
+      const s = this.rawCell(gx, gy); if (s && Math.hypot(s.x - x, s.y - y) <= r) out.push(s);
+    }
+    return out;
+  }
+  // ----- reachability -----
+  private reachMemo = new Map<string, boolean>(); private startGrid?: ReachGrid; private compCache: { grid: ReachGrid; ok: boolean }[] = [];
+  /** Land (not lake or ocean) connected to a tile, within a box. */
+  floodGrid(sx: number, sy: number, box: number): ReachGrid {
+    const w = box * 2 + 1, ox = sx - box, oy = sy - box; const a = new Uint8Array(w * w); const q = new Int32Array(w * w); let h = 0, t = 0;
+    const land = new Uint8Array(w * w); const water0 = BIOME_INDEX.lake, water1 = BIOME_INDEX.ocean;
+    for (let cy = Math.floor(oy / CHUNK); cy <= Math.floor((oy + w - 1) / CHUNK); cy++) for (let cx = Math.floor(ox / CHUNK); cx <= Math.floor((ox + w - 1) / CHUNK); cx++) {
+      const ch = this.chunk(cx, cy); for (let j = 0; j < CHUNK; j++) { const y = cy * CHUNK + j; if (y < oy || y >= oy + w) continue; for (let i = 0; i < CHUNK; i++) { const x = cx * CHUNK + i; if (x < ox || x >= ox + w) continue; const bi = ch.biome[j * CHUNK + i]; land[(y - oy) * w + (x - ox)] = bi === water0 || bi === water1 ? 0 : 1; } }
+    }
+    const start = (sy - oy) * w + (sx - ox); const grid: ReachGrid = { ox, oy, w, a, has: (x, y) => x >= ox && y >= oy && x < ox + w && y < oy + w && a[(y - oy) * w + (x - ox)] === 1 }; if (!land[start]) return grid;
+    a[start] = 1; q[t++] = start;
+    while (h < t) { const c = q[h++]; const cx = c % w, cy = (c - cx) / w; for (let dy = -1; dy <= 1; dy++) { const ny = cy + dy; if (ny < 0 || ny >= w) continue; for (let dx = -1; dx <= 1; dx++) { const nx = cx + dx; if ((!dx && !dy) || nx < 0 || nx >= w) continue; const i = ny * w + nx; if (a[i] || !land[i]) continue; a[i] = 1; q[t++] = i; } } }
+    return grid;
+  }
+  /** Can a traveler get from the start to this tile on foot, or by a chain of ferries and ports? Looks as far as REACH_BOX tiles from the start. */
+  reachableTile(x: number, y: number): boolean {
+    if (!this.startGrid) { this.startGrid = World.startGridStore.get(this.seed) ?? this.floodGrid(this.start.x, this.start.y, REACH_BOX); World.startGridStore.set(this.seed, this.startGrid); if (World.startGridStore.size > 6) World.startGridStore.delete(World.startGridStore.keys().next().value!); } const sg = this.startGrid; if (sg.has(x, y)) return true;
+    for (const c of this.compCache) if (c.grid.has(x, y)) return c.ok;
+    const seen: ReachGrid[] = []; const seeds: [number, number][] = [[x, y]]; let ok = false; let steps = 0;
+    while (seeds.length && steps++ < 400 && !ok) {
+      const [sx, sy] = seeds.shift()!; if (seen.some((g) => g.has(sx, sy))) continue; if (sg.has(sx, sy)) { ok = true; break; }
+      const g = this.floodGrid(sx, sy, 120); seen.push(g);
+      for (const d of this.rawStructuresNear(sx, sy, 150)) { if (d.def.kind !== 'dock' || !g.has(d.x, d.y)) continue; for (const r of this.routesFrom(d, true)) seeds.push([r.dock.x, r.dock.y]); }
+    }
+    this.compCache.push({ grid: seen[0] ?? this.floodGrid(x, y, 1), ok }); if (this.compCache.length > 300) this.compCache.shift(); return ok;
+  }
+  reachableStructure(s: Structure): boolean {
+    if (Math.max(Math.abs(s.x - this.start.x), Math.abs(s.y - this.start.y)) > REACH_BOX - 8) return true; // too far to check: assumed fine
+    const hit = this.reachMemo.get(s.key); if (hit !== undefined) return hit; const ok = this.reachableTile(s.x, s.y); this.reachMemo.set(s.key, ok); return ok;
+  }
   structuresNear(x: number, y: number, r: number): Structure[] {
     const out: Structure[] = [];
     for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gy = Math.floor((y - r) / CELL); gy <= Math.floor((y + r) / CELL); gy++) {
@@ -197,7 +259,7 @@ export class World {
         const b = this.biomeAt(x, y); if (b !== 'plains' && b !== 'forest') continue;
         if (this.landmassSize(x, y, 1800) < 1800) continue;
         const rng = rngAt(this.seed, x, y, 5); const st = this.makeStructure(village, x, y, rng); st.name = `${rng.pick(this.content.names.placeA)}${rng.pick(this.content.names.placeB)}`; st.level = 1;
-        this.forced.set(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`, st); this.cellCache.delete(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`);
+        this.forced.set(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`, st); this.cellCache.delete(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`); this.rawCache.delete(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`);
         this.start = { x, y }; return;
       }
     }
