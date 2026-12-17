@@ -187,7 +187,8 @@
    "sense_motive",
    "spellcraft",
    "swim",
-   "tumble"
+   "tumble",
+   "use_magic_device"
   ],
   "bab": [
    0,
@@ -2532,6 +2533,7 @@
    "spot",
    "swim",
    "tumble",
+   "use_magic_device",
    "use_rope"
   ],
   "bab": [

@@ -1,0 +1,2156 @@
+[
+ {
+  "id": "wand_detect_magic",
+  "name": "Wand of detect magic",
+  "form": "wand",
+  "spell": "detect_magic",
+  "level": 0,
+  "cl": 1,
+  "price": 375,
+  "charges": 50,
+  "w": [
+   2,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_light",
+  "name": "Wand of light",
+  "form": "wand",
+  "spell": "light",
+  "level": 0,
+  "cl": 1,
+  "price": 375,
+  "charges": 50,
+  "w": [
+   2,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_burning_hands",
+  "name": "Wand of burning hands",
+  "form": "wand",
+  "spell": "burning_hands",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_charm_animal",
+  "name": "Wand of charm animal",
+  "form": "wand",
+  "spell": "charm_animal",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_charm_person",
+  "name": "Wand of charm person",
+  "form": "wand",
+  "spell": "charm_person",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_color_spray",
+  "name": "Wand of color spray",
+  "form": "wand",
+  "spell": "color_spray",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_cure_light_wounds",
+  "name": "Wand of cure light wounds",
+  "form": "wand",
+  "spell": "cure_light_wounds",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_detect_secret_doors",
+  "name": "Wand of detect secret doors",
+  "form": "wand",
+  "spell": "detect_secret_doors",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_enlarge_person",
+  "name": "Wand of enlarge person",
+  "form": "wand",
+  "spell": "enlarge_person",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_magic_missile_cl1",
+  "name": "Wand of magic missile (1st level)",
+  "form": "wand",
+  "spell": "magic_missile",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_shocking_grasp",
+  "name": "Wand of shocking grasp",
+  "form": "wand",
+  "spell": "shocking_grasp",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_summon_monster_i",
+  "name": "Wand of summon monster i",
+  "form": "wand",
+  "spell": "summon_monster_i",
+  "level": 1,
+  "cl": 1,
+  "price": 750,
+  "charges": 50,
+  "w": [
+   3,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_magic_missile_cl3",
+  "name": "Wand of magic missile (3rd level)",
+  "form": "wand",
+  "spell": "magic_missile",
+  "level": 1,
+  "cl": 3,
+  "price": 2250,
+  "charges": 50,
+  "w": [
+   2,
+   0,
+   0
+  ]
+ },
+ {
+  "id": "wand_magic_missile_cl5",
+  "name": "Wand of magic missile (5th level)",
+  "form": "wand",
+  "spell": "magic_missile",
+  "level": 1,
+  "cl": 5,
+  "price": 3750,
+  "charges": 50,
+  "w": [
+   1,
+   3,
+   0
+  ]
+ },
+ {
+  "id": "wand_bear_s_endurance",
+  "name": "Wand of bear's endurance",
+  "form": "wand",
+  "spell": "bear_s_endurance",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   4,
+   0
+  ]
+ },
+ {
+  "id": "wand_bull_s_strength",
+  "name": "Wand of bull's strength",
+  "form": "wand",
+  "spell": "bull_s_strength",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   4,
+   0
+  ]
+ },
+ {
+  "id": "wand_cat_s_grace",
+  "name": "Wand of cat's grace",
+  "form": "wand",
+  "spell": "cat_s_grace",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   4,
+   0
+  ]
+ },
+ {
+  "id": "wand_cure_moderate_wounds",
+  "name": "Wand of cure moderate wounds",
+  "form": "wand",
+  "spell": "cure_moderate_wounds",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   5,
+   0
+  ]
+ },
+ {
+  "id": "wand_darkness",
+  "name": "Wand of darkness",
+  "form": "wand",
+  "spell": "darkness",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   2,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_daylight",
+  "name": "Wand of daylight",
+  "form": "wand",
+  "spell": "daylight",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_delay_poison",
+  "name": "Wand of delay poison",
+  "form": "wand",
+  "spell": "delay_poison",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   3,
+   0
+  ]
+ },
+ {
+  "id": "wand_eagle_s_splendor",
+  "name": "Wand of eagle's splendor",
+  "form": "wand",
+  "spell": "eagle_s_splendor",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   4,
+   0
+  ]
+ },
+ {
+  "id": "wand_false_life",
+  "name": "Wand of false life",
+  "form": "wand",
+  "spell": "false_life",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_fox_s_cunning",
+  "name": "Wand of fox's cunning",
+  "form": "wand",
+  "spell": "fox_s_cunning",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   4,
+   0
+  ]
+ },
+ {
+  "id": "wand_ghoul_touch",
+  "name": "Wand of ghoul touch",
+  "form": "wand",
+  "spell": "ghoul_touch",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   2,
+   1,
+   0
+  ]
+ },
+ {
+  "id": "wand_hold_person",
+  "name": "Wand of hold person",
+  "form": "wand",
+  "spell": "hold_person",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   1,
+   0
+  ]
+ },
+ {
+  "id": "wand_invisibility",
+  "name": "Wand of invisibility",
+  "form": "wand",
+  "spell": "invisibility",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   3,
+   0
+  ]
+ },
+ {
+  "id": "wand_knock",
+  "name": "Wand of knock",
+  "form": "wand",
+  "spell": "knock",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_levitate",
+  "name": "Wand of levitate",
+  "form": "wand",
+  "spell": "levitate",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   1,
+   0
+  ]
+ },
+ {
+  "id": "wand_acid_arrow",
+  "name": "Wand of acid arrow",
+  "form": "wand",
+  "spell": "acid_arrow",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_mirror_image",
+  "name": "Wand of mirror image",
+  "form": "wand",
+  "spell": "mirror_image",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_owl_s_wisdom",
+  "name": "Wand of owl's wisdom",
+  "form": "wand",
+  "spell": "owl_s_wisdom",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   4,
+   0
+  ]
+ },
+ {
+  "id": "wand_shatter",
+  "name": "Wand of shatter",
+  "form": "wand",
+  "spell": "shatter",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   2,
+   1,
+   0
+  ]
+ },
+ {
+  "id": "wand_silence",
+  "name": "Wand of silence",
+  "form": "wand",
+  "spell": "silence",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_summon_monster_ii",
+  "name": "Wand of summon monster ii",
+  "form": "wand",
+  "spell": "summon_monster_ii",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   1,
+   0
+  ]
+ },
+ {
+  "id": "wand_web",
+  "name": "Wand of web",
+  "form": "wand",
+  "spell": "web",
+  "level": 2,
+  "cl": 3,
+  "price": 4500,
+  "charges": 50,
+  "w": [
+   3,
+   2,
+   0
+  ]
+ },
+ {
+  "id": "wand_magic_missile_cl7",
+  "name": "Wand of magic missile (7th level)",
+  "form": "wand",
+  "spell": "magic_missile",
+  "level": 1,
+  "cl": 7,
+  "price": 5250,
+  "charges": 50,
+  "w": [
+   0,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "wand_magic_missile_cl9",
+  "name": "Wand of magic missile (9th level)",
+  "form": "wand",
+  "spell": "magic_missile",
+  "level": 1,
+  "cl": 9,
+  "price": 6750,
+  "charges": 50,
+  "w": [
+   0,
+   2,
+   3
+  ]
+ },
+ {
+  "id": "wand_call_lightning_cl5",
+  "name": "Wand of call lightning (5th level)",
+  "form": "wand",
+  "spell": "call_lightning",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "wand_contagion",
+  "name": "Wand of contagion",
+  "form": "wand",
+  "spell": "contagion",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   2,
+   2
+  ]
+ },
+ {
+  "id": "wand_cure_serious_wounds",
+  "name": "Wand of cure serious wounds",
+  "form": "wand",
+  "spell": "cure_serious_wounds",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   4,
+   3
+  ]
+ },
+ {
+  "id": "wand_dispel_magic",
+  "name": "Wand of dispel magic",
+  "form": "wand",
+  "spell": "dispel_magic",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "wand_fireball_cl5",
+  "name": "Wand of fireball (5th level)",
+  "form": "wand",
+  "spell": "fireball",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   4,
+   2
+  ]
+ },
+ {
+  "id": "wand_keen_edge",
+  "name": "Wand of keen edge",
+  "form": "wand",
+  "spell": "keen_edge",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   2,
+   2
+  ]
+ },
+ {
+  "id": "wand_lightning_bolt_cl5",
+  "name": "Wand of lightning bolt (5th level)",
+  "form": "wand",
+  "spell": "lightning_bolt",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   4,
+   2
+  ]
+ },
+ {
+  "id": "wand_major_image",
+  "name": "Wand of major image",
+  "form": "wand",
+  "spell": "major_image",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   2,
+   2
+  ]
+ },
+ {
+  "id": "wand_slow",
+  "name": "Wand of slow",
+  "form": "wand",
+  "spell": "slow",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   2,
+   2
+  ]
+ },
+ {
+  "id": "wand_suggestion",
+  "name": "Wand of suggestion",
+  "form": "wand",
+  "spell": "suggestion",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "wand_summon_monster_iii",
+  "name": "Wand of summon monster iii",
+  "form": "wand",
+  "spell": "summon_monster_iii",
+  "level": 3,
+  "cl": 5,
+  "price": 11250,
+  "charges": 50,
+  "w": [
+   0,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "wand_fireball_cl6",
+  "name": "Wand of fireball (6th level)",
+  "form": "wand",
+  "spell": "fireball",
+  "level": 3,
+  "cl": 6,
+  "price": 13500,
+  "charges": 50,
+  "w": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "id": "wand_lightning_bolt_cl6",
+  "name": "Wand of lightning bolt (6th level)",
+  "form": "wand",
+  "spell": "lightning_bolt",
+  "level": 3,
+  "cl": 6,
+  "price": 13500,
+  "charges": 50,
+  "w": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "id": "wand_searing_light_cl6",
+  "name": "Wand of searing light (6th level)",
+  "form": "wand",
+  "spell": "searing_light",
+  "level": 3,
+  "cl": 6,
+  "price": 13500,
+  "charges": 50,
+  "w": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "id": "wand_call_lightning_cl8",
+  "name": "Wand of call lightning (8th level)",
+  "form": "wand",
+  "spell": "call_lightning",
+  "level": 3,
+  "cl": 8,
+  "price": 18000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   2
+  ]
+ },
+ {
+  "id": "wand_fireball_cl8",
+  "name": "Wand of fireball (8th level)",
+  "form": "wand",
+  "spell": "fireball",
+  "level": 3,
+  "cl": 8,
+  "price": 18000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   2
+  ]
+ },
+ {
+  "id": "wand_lightning_bolt_cl8",
+  "name": "Wand of lightning bolt (8th level)",
+  "form": "wand",
+  "spell": "lightning_bolt",
+  "level": 3,
+  "cl": 8,
+  "price": 18000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   2
+  ]
+ },
+ {
+  "id": "wand_charm_monster",
+  "name": "Wand of charm monster",
+  "form": "wand",
+  "spell": "charm_monster",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   4
+  ]
+ },
+ {
+  "id": "wand_cure_critical_wounds",
+  "name": "Wand of cure critical wounds",
+  "form": "wand",
+  "spell": "cure_critical_wounds",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ]
+ },
+ {
+  "id": "wand_dimensional_anchor",
+  "name": "Wand of dimensional anchor",
+  "form": "wand",
+  "spell": "dimensional_anchor",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   2
+  ]
+ },
+ {
+  "id": "wand_fear",
+  "name": "Wand of fear",
+  "form": "wand",
+  "spell": "fear",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   3
+  ]
+ },
+ {
+  "id": "wand_invisibility_greater",
+  "name": "Wand of greater invisibility",
+  "form": "wand",
+  "spell": "invisibility_greater",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   4
+  ]
+ },
+ {
+  "id": "wand_ice_storm",
+  "name": "Wand of ice storm",
+  "form": "wand",
+  "spell": "ice_storm",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ]
+ },
+ {
+  "id": "wand_inflict_critical_wounds",
+  "name": "Wand of inflict critical wounds",
+  "form": "wand",
+  "spell": "inflict_critical_wounds",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   3
+  ]
+ },
+ {
+  "id": "wand_neutralize_poison",
+  "name": "Wand of neutralize poison",
+  "form": "wand",
+  "spell": "neutralize_poison",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   4
+  ]
+ },
+ {
+  "id": "wand_poison",
+  "name": "Wand of poison",
+  "form": "wand",
+  "spell": "poison",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   2
+  ]
+ },
+ {
+  "id": "wand_polymorph",
+  "name": "Wand of polymorph",
+  "form": "wand",
+  "spell": "polymorph",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   3
+  ]
+ },
+ {
+  "id": "wand_summon_monster_iv",
+  "name": "Wand of summon monster iv",
+  "form": "wand",
+  "spell": "summon_monster_iv",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   3
+  ]
+ },
+ {
+  "id": "wand_wall_of_fire",
+  "name": "Wand of wall of fire",
+  "form": "wand",
+  "spell": "wall_of_fire",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   4
+  ]
+ },
+ {
+  "id": "wand_wall_of_ice",
+  "name": "Wand of wall of ice",
+  "form": "wand",
+  "spell": "wall_of_ice",
+  "level": 4,
+  "cl": 7,
+  "price": 21000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   4
+  ]
+ },
+ {
+  "id": "wand_dispel_magic_cl10",
+  "name": "Wand of dispel magic (10th level)",
+  "form": "wand",
+  "spell": "dispel_magic",
+  "level": 3,
+  "cl": 10,
+  "price": 22500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   1
+  ]
+ },
+ {
+  "id": "wand_fireball_cl10",
+  "name": "Wand of fireball (10th level)",
+  "form": "wand",
+  "spell": "fireball",
+  "level": 3,
+  "cl": 10,
+  "price": 22500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   1
+  ]
+ },
+ {
+  "id": "wand_lightning_bolt_cl10",
+  "name": "Wand of lightning bolt (10th level)",
+  "form": "wand",
+  "spell": "lightning_bolt",
+  "level": 3,
+  "cl": 10,
+  "price": 22500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   1
+  ]
+ },
+ {
+  "id": "wand_restoration",
+  "name": "Wand of restoration",
+  "form": "wand",
+  "spell": "restoration",
+  "level": 4,
+  "cl": 7,
+  "price": 26000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   2
+  ]
+ },
+ {
+  "id": "wand_stoneskin",
+  "name": "Wand of stoneskin",
+  "form": "wand",
+  "spell": "stoneskin",
+  "level": 4,
+  "cl": 7,
+  "price": 33500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   1
+  ]
+ },
+ {
+  "id": "staff_charming",
+  "name": "Staff of charming",
+  "form": "staff",
+  "cl": 8,
+  "price": 16500,
+  "charges": 50,
+  "w": [
+   0,
+   15,
+   3
+  ],
+  "spells": [
+   {
+    "spell": "charm_person",
+    "charges": 1
+   },
+   {
+    "spell": "charm_monster",
+    "charges": 2
+   }
+  ]
+ },
+ {
+  "id": "staff_fire",
+  "name": "Staff of fire",
+  "form": "staff",
+  "cl": 8,
+  "price": 17750,
+  "charges": 50,
+  "w": [
+   0,
+   15,
+   6
+  ],
+  "spells": [
+   {
+    "spell": "burning_hands",
+    "charges": 1
+   },
+   {
+    "spell": "fireball",
+    "charges": 1
+   },
+   {
+    "spell": "wall_of_fire",
+    "charges": 2
+   }
+  ]
+ },
+ {
+  "id": "staff_swarming_insects",
+  "name": "Staff of swarming insects",
+  "form": "staff",
+  "cl": 9,
+  "price": 24750,
+  "charges": 50,
+  "w": [
+   0,
+   10,
+   2
+  ],
+  "spells": [
+   {
+    "spell": "summon_swarm",
+    "charges": 1
+   },
+   {
+    "spell": "insect_plague",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_healing",
+  "name": "Staff of healing",
+  "form": "staff",
+  "cl": 8,
+  "price": 27750,
+  "charges": 50,
+  "w": [
+   0,
+   20,
+   6
+  ],
+  "spells": [
+   {
+    "spell": "restoration_lesser",
+    "charges": 1
+   },
+   {
+    "spell": "cure_serious_wounds",
+    "charges": 1
+   },
+   {
+    "spell": "remove_blindness_deafness",
+    "charges": 2
+   },
+   {
+    "spell": "remove_disease",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_size_alteration",
+  "name": "Staff of size alteration",
+  "form": "staff",
+  "cl": 8,
+  "price": 29000,
+  "charges": 50,
+  "w": [
+   0,
+   15,
+   2
+  ],
+  "spells": [
+   {
+    "spell": "enlarge_person",
+    "charges": 1
+   },
+   {
+    "spell": "reduce_person",
+    "charges": 1
+   },
+   {
+    "spell": "enlarge_person_mass",
+    "charges": 1
+   },
+   {
+    "spell": "reduce_person_mass",
+    "charges": 1
+   }
+  ]
+ },
+ {
+  "id": "staff_illumination",
+  "name": "Staff of illumination",
+  "form": "staff",
+  "cl": 15,
+  "price": 48250,
+  "charges": 50,
+  "w": [
+   0,
+   15,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "dancing_lights",
+    "charges": 1
+   },
+   {
+    "spell": "flare",
+    "charges": 1
+   },
+   {
+    "spell": "daylight",
+    "charges": 2
+   },
+   {
+    "spell": "sunburst",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_frost",
+  "name": "Staff of frost",
+  "form": "staff",
+  "cl": 10,
+  "price": 56250,
+  "charges": 50,
+  "w": [
+   0,
+   5,
+   7
+  ],
+  "spells": [
+   {
+    "spell": "ice_storm",
+    "charges": 1
+   },
+   {
+    "spell": "wall_of_ice",
+    "charges": 1
+   },
+   {
+    "spell": "cone_of_cold",
+    "charges": 2
+   }
+  ]
+ },
+ {
+  "id": "staff_defense",
+  "name": "Staff of defense",
+  "form": "staff",
+  "cl": 15,
+  "price": 58250,
+  "charges": 50,
+  "w": [
+   0,
+   5,
+   7
+  ],
+  "spells": [
+   {
+    "spell": "shield",
+    "charges": 1
+   },
+   {
+    "spell": "shield_of_faith",
+    "charges": 1
+   },
+   {
+    "spell": "shield_other",
+    "charges": 1
+   },
+   {
+    "spell": "shield_of_law",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_abjuration",
+  "name": "Staff of abjuration",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "shield",
+    "charges": 1
+   },
+   {
+    "spell": "resist_energy",
+    "charges": 1
+   },
+   {
+    "spell": "dispel_magic",
+    "charges": 1
+   },
+   {
+    "spell": "globe_of_invulnerability_lesser",
+    "charges": 2
+   },
+   {
+    "spell": "dismissal",
+    "charges": 2
+   },
+   {
+    "spell": "repulsion",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_conjuration",
+  "name": "Staff of conjuration",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "unseen_servant",
+    "charges": 1
+   },
+   {
+    "spell": "summon_swarm",
+    "charges": 1
+   },
+   {
+    "spell": "stinking_cloud",
+    "charges": 1
+   },
+   {
+    "spell": "minor_creation",
+    "charges": 2
+   },
+   {
+    "spell": "cloudkill",
+    "charges": 2
+   },
+   {
+    "spell": "summon_monster_vi",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_enchantment",
+  "name": "Staff of enchantment",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "sleep",
+    "charges": 1
+   },
+   {
+    "spell": "hideous_laughter",
+    "charges": 1
+   },
+   {
+    "spell": "suggestion",
+    "charges": 1
+   },
+   {
+    "spell": "crushing_despair",
+    "charges": 2
+   },
+   {
+    "spell": "mind_fog",
+    "charges": 2
+   },
+   {
+    "spell": "suggestion_mass",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_evocation",
+  "name": "Staff of evocation",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "magic_missile",
+    "charges": 1
+   },
+   {
+    "spell": "shatter",
+    "charges": 1
+   },
+   {
+    "spell": "fireball",
+    "charges": 1
+   },
+   {
+    "spell": "ice_storm",
+    "charges": 2
+   },
+   {
+    "spell": "wall_of_force",
+    "charges": 2
+   },
+   {
+    "spell": "chain_lightning",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_illusion",
+  "name": "Staff of illusion",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "disguise_self",
+    "charges": 1
+   },
+   {
+    "spell": "mirror_image",
+    "charges": 1
+   },
+   {
+    "spell": "major_image",
+    "charges": 1
+   },
+   {
+    "spell": "rainbow_pattern",
+    "charges": 2
+   },
+   {
+    "spell": "persistent_image",
+    "charges": 2
+   },
+   {
+    "spell": "mislead",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_necromancy",
+  "name": "Staff of necromancy",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "cause_fear",
+    "charges": 1
+   },
+   {
+    "spell": "ghoul_touch",
+    "charges": 1
+   },
+   {
+    "spell": "halt_undead",
+    "charges": 1
+   },
+   {
+    "spell": "enervation",
+    "charges": 2
+   },
+   {
+    "spell": "waves_of_fatigue",
+    "charges": 2
+   },
+   {
+    "spell": "circle_of_death",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_transmutation",
+  "name": "Staff of transmutation",
+  "form": "staff",
+  "cl": 13,
+  "price": 65000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "expeditious_retreat",
+    "charges": 1
+   },
+   {
+    "spell": "alter_self",
+    "charges": 1
+   },
+   {
+    "spell": "blink",
+    "charges": 1
+   },
+   {
+    "spell": "polymorph",
+    "charges": 2
+   },
+   {
+    "spell": "baleful_polymorph",
+    "charges": 2
+   },
+   {
+    "spell": "disintegrate",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_divination",
+  "name": "Staff of divination",
+  "form": "staff",
+  "cl": 13,
+  "price": 73500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   4
+  ],
+  "spells": [
+   {
+    "spell": "detect_secret_doors",
+    "charges": 1
+   },
+   {
+    "spell": "locate_object",
+    "charges": 1
+   },
+   {
+    "spell": "tongues",
+    "charges": 1
+   },
+   {
+    "spell": "locate_creature",
+    "charges": 2
+   },
+   {
+    "spell": "prying_eyes",
+    "charges": 2
+   },
+   {
+    "spell": "true_seeing",
+    "charges": 3
+   }
+  ]
+ },
+ {
+  "id": "staff_earth_and_stone",
+  "name": "Staff of earth and stone",
+  "form": "staff",
+  "cl": 11,
+  "price": 80500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "passwall",
+    "charges": 1
+   },
+   {
+    "spell": "move_earth",
+    "charges": 1
+   }
+  ]
+ },
+ {
+  "id": "staff_woodlands",
+  "name": "Staff of woodlands",
+  "form": "staff",
+  "cl": 13,
+  "price": 101250,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "charm_animal",
+    "charges": 1
+   },
+   {
+    "spell": "speak_with_animals",
+    "charges": 1
+   },
+   {
+    "spell": "barkskin",
+    "charges": 2
+   },
+   {
+    "spell": "wall_of_thorns",
+    "charges": 3
+   },
+   {
+    "spell": "summon_nature_s_ally_vi",
+    "charges": 3
+   },
+   {
+    "spell": "animate_plants",
+    "charges": 4
+   }
+  ],
+  "weapon": {
+   "base": "quarterstaff",
+   "enchant": 2
+  }
+ },
+ {
+  "id": "staff_life",
+  "name": "Staff of life",
+  "form": "staff",
+  "cl": 11,
+  "price": 155750,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "heal",
+    "charges": 1
+   },
+   {
+    "spell": "raise_dead",
+    "charges": 5
+   }
+  ]
+ },
+ {
+  "id": "staff_passage",
+  "name": "Staff of passage",
+  "form": "staff",
+  "cl": 17,
+  "price": 170500,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "spells": [
+   {
+    "spell": "dimension_door",
+    "charges": 1
+   },
+   {
+    "spell": "passwall",
+    "charges": 1
+   },
+   {
+    "spell": "phase_door",
+    "charges": 2
+   },
+   {
+    "spell": "teleport_greater",
+    "charges": 2
+   },
+   {
+    "spell": "astral_projection",
+    "charges": 2
+   }
+  ]
+ },
+ {
+  "id": "staff_power",
+  "name": "Staff of power",
+  "form": "staff",
+  "cl": 15,
+  "price": 211000,
+  "charges": 50,
+  "w": [
+   0,
+   0,
+   3
+  ],
+  "spells": [
+   {
+    "spell": "magic_missile",
+    "charges": 1
+   },
+   {
+    "spell": "ray_of_enfeeblement",
+    "charges": 1,
+    "level": 5
+   },
+   {
+    "spell": "continual_flame",
+    "charges": 1
+   },
+   {
+    "spell": "levitate",
+    "charges": 1
+   },
+   {
+    "spell": "lightning_bolt",
+    "charges": 1,
+    "level": 5
+   },
+   {
+    "spell": "fireball",
+    "charges": 1,
+    "level": 5
+   },
+   {
+    "spell": "cone_of_cold",
+    "charges": 2
+   },
+   {
+    "spell": "hold_monster",
+    "charges": 2
+   },
+   {
+    "spell": "wall_of_force",
+    "charges": 2
+   },
+   {
+    "spell": "globe_of_invulnerability",
+    "charges": 2
+   }
+  ],
+  "weapon": {
+   "base": "quarterstaff",
+   "enchant": 2
+  }
+ },
+ {
+  "id": "rod_metamagic_extend_lesser",
+  "name": "Rod of metamagic, extend (lesser)",
+  "form": "rod",
+  "price": 3000,
+  "w": [
+   0,
+   7,
+   0
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "extend",
+   "maxLevel": 3,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Extend Spell to a spell of level 3 or lower without raising its level."
+ },
+ {
+  "id": "rod_metamagic_empower_lesser",
+  "name": "Rod of metamagic, empower (lesser)",
+  "form": "rod",
+  "price": 9000,
+  "w": [
+   0,
+   7,
+   0
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "empower",
+   "maxLevel": 3,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Empower Spell to a spell of level 3 or lower without raising its level."
+ },
+ {
+  "id": "rod_metamagic_extend",
+  "name": "Rod of metamagic, extend",
+  "form": "rod",
+  "price": 11000,
+  "w": [
+   0,
+   4,
+   2
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "extend",
+   "maxLevel": 6,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Extend Spell to a spell of level 6 or lower without raising its level."
+ },
+ {
+  "id": "rod_wonder",
+  "name": "Rod of wonder",
+  "form": "rod",
+  "price": 4500,
+  "w": [
+   0,
+   6,
+   4
+  ],
+  "cl": 10,
+  "rod": {
+   "kind": "wonder"
+  },
+  "text": "A standard action points the rod at a foe and something random happens."
+ },
+ {
+  "id": "rod_metamagic_maximize_lesser",
+  "name": "Rod of metamagic, maximize (lesser)",
+  "form": "rod",
+  "price": 14000,
+  "w": [
+   0,
+   4,
+   0
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "maximize",
+   "maxLevel": 3,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Maximize Spell to a spell of level 3 or lower without raising its level."
+ },
+ {
+  "id": "rod_metamagic_extend_greater",
+  "name": "Rod of metamagic, extend (greater)",
+  "form": "rod",
+  "price": 24500,
+  "w": [
+   0,
+   0,
+   6
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "extend",
+   "maxLevel": 9,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Extend Spell to a spell of level 9 or lower without raising its level."
+ },
+ {
+  "id": "rod_withering",
+  "name": "Rod of withering",
+  "form": "rod",
+  "price": 25000,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "cl": 13,
+  "weapon": {
+   "base": "mace_light",
+   "enchant": 1,
+   "specials": [
+    "withering"
+   ]
+  },
+  "text": "Acts as a +1 light mace that deals no hit point damage: a hit on touch drains 1d4 Strength and 1d4 Constitution (Fort DC 17 negates)."
+ },
+ {
+  "id": "rod_metamagic_empower",
+  "name": "Rod of metamagic, empower",
+  "form": "rod",
+  "price": 32500,
+  "w": [
+   0,
+   2,
+   6
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "empower",
+   "maxLevel": 6,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Empower Spell to a spell of level 6 or lower without raising its level."
+ },
+ {
+  "id": "rod_thunder_and_lightning",
+  "name": "Rod of thunder and lightning",
+  "form": "rod",
+  "price": 33000,
+  "w": [
+   0,
+   0,
+   5
+  ],
+  "cl": 9,
+  "weapon": {
+   "base": "mace_light",
+   "enchant": 2
+  },
+  "rod": {
+   "kind": "powers",
+   "powers": [
+    "thunder",
+    "lightning",
+    "thunderclap",
+    "lightning_stroke"
+   ]
+  },
+  "text": "+2 light mace. Once a day each: thunder (+1 and stun), lightning (+2d6 electricity), thunderclap (cone, 2d6 sonic), lightning stroke (9d6 line)."
+ },
+ {
+  "id": "rod_metamagic_quicken_lesser",
+  "name": "Rod of metamagic, quicken (lesser)",
+  "form": "rod",
+  "price": 35000,
+  "w": [
+   0,
+   1,
+   4
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "quicken",
+   "maxLevel": 3,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Quicken Spell to a spell of level 3 or lower without raising its level."
+ },
+ {
+  "id": "rod_flailing",
+  "name": "Rod of flailing",
+  "form": "rod",
+  "price": 50000,
+  "w": [
+   0,
+   0,
+   4
+  ],
+  "cl": 9,
+  "weapon": {
+   "base": "flail_dire",
+   "enchant": 3
+  },
+  "rod": {
+   "kind": "powers",
+   "powers": [
+    "aegis"
+   ]
+  },
+  "text": "+3 dire flail. Once a day: +4 deflection bonus to AC and +4 on saves for the fight."
+ },
+ {
+  "id": "rod_metamagic_maximize",
+  "name": "Rod of metamagic, maximize",
+  "form": "rod",
+  "price": 54000,
+  "w": [
+   0,
+   0,
+   2
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "maximize",
+   "maxLevel": 6,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Maximize Spell to a spell of level 6 or lower without raising its level."
+ },
+ {
+  "id": "rod_metamagic_empower_greater",
+  "name": "Rod of metamagic, empower (greater)",
+  "form": "rod",
+  "price": 73000,
+  "w": [
+   0,
+   0,
+   2
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "empower",
+   "maxLevel": 9,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Empower Spell to a spell of level 9 or lower without raising its level."
+ },
+ {
+  "id": "rod_metamagic_quicken",
+  "name": "Rod of metamagic, quicken",
+  "form": "rod",
+  "price": 75500,
+  "w": [
+   0,
+   0,
+   2
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "quicken",
+   "maxLevel": 6,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Quicken Spell to a spell of level 6 or lower without raising its level."
+ },
+ {
+  "id": "rod_alertness",
+  "name": "Rod of alertness",
+  "form": "rod",
+  "price": 85000,
+  "w": [
+   0,
+   0,
+   2
+  ],
+  "cl": 11,
+  "weapon": {
+   "base": "mace_light",
+   "enchant": 1
+  },
+  "rod": {
+   "kind": "powers",
+   "powers": [
+    "prayer"
+   ]
+  },
+  "init": 1,
+  "text": "+1 light mace, +1 on initiative. Once a day, a prayer that blesses the party."
+ },
+ {
+  "id": "rod_metamagic_maximize_greater",
+  "name": "Rod of metamagic, maximize (greater)",
+  "form": "rod",
+  "price": 121500,
+  "w": [
+   0,
+   0,
+   1
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "maximize",
+   "maxLevel": 9,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Maximize Spell to a spell of level 9 or lower without raising its level."
+ },
+ {
+  "id": "rod_metamagic_quicken_greater",
+  "name": "Rod of metamagic, quicken (greater)",
+  "form": "rod",
+  "price": 170000,
+  "w": [
+   0,
+   0,
+   1
+  ],
+  "rod": {
+   "kind": "meta",
+   "meta": "quicken",
+   "maxLevel": 9,
+   "perDay": 3
+  },
+  "cl": 17,
+  "text": "Three times a day, apply Quicken Spell to a spell of level 9 or lower without raising its level."
+ }
+]

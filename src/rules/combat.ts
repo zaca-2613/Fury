@@ -7,8 +7,10 @@ import { hasFeat } from './feats';
 import { SPELLBOOK, type CondId, type Eff, type Range } from './spellbook';
 import { makeCharUnit, makeMonsterUnit, charAttacks, type Atk, type Unit } from './units';
 import { THROWN, usableConsumable, itemQty } from './items';
+import { available, eligibility, itemSpellOk, spellOf, spend, usesOf, type Use } from './activated';
 import { xpTotal } from './challenge';
 import { drBypassed } from './dr';
+import { alignmentsOf, baneMatches, fxOf, hasFx } from './specials';
 import { hasFeatFor } from './feats';
 
 export const GW = 14, GH = 10;
@@ -26,6 +28,7 @@ function casterOf(m: Monster, content: Content): Character | undefined {
   const ab = (id: AbilityId) => m.abilities[id] ?? 10; const abilities = { str: ab('str'), dex: ab('dex'), con: ab('con'), int: Math.max(10, ab('int')), wis: Math.max(10, ab('wis')), cha: Math.max(10, ab('cha')) };
   const c = createCharacter({ name: m.name, raceId: 'human', classId, abilities, portrait: { accent: '#888' } }, content, `m_${m.id}`); setLevel(c, lvl, content); c.abilities = abilities; autoPrepare(c, content); c.used = {}; return c;
 }
+export interface CastOpts { /** cast from an item: its caster level, spell level and save DC (no slot is spent) */ item?: { cl: number; level: number; dc: number }; /** a metamagic rod applied to this spell */ meta?: { rod: Item; use: Use } }
 export class Battle {
   units: Unit[] = []; w = GW; h = GH; blocked = new Set<string>(); round = 1; order: Unit[] = []; turn = 0; log: LogEntry[] = []; over: null | 'party' | 'foe' = null; fled = false; fleeBonus = 0; initBonus = 0; foes: Monster[];
   spotted = false; plan?: unknown; private frightDone = false;
@@ -94,6 +97,7 @@ export class Battle {
     if (u.char && u.hp < 0) { // dying
       if (u.hp <= -10) { this.kill(u); return; } if (!u.stable) { if (this.rng.chance(0.1)) { u.stable = true; this.say(`${u.name} stabilizes.`, 'info'); } else { u.hp -= 1; this.say(`${u.name} bleeds (${u.hp} hp).`, 'info'); if (u.hp <= -10) this.kill(u); } } u.std = true; u.full = true; u.moved = u.speed; return; }
     if (u.down) { u.std = true; u.full = true; return; }
+    if (u.char) { u.effects = u.effects.filter((e) => e.source !== 'Defending'); u.defXfer = 0; const mw = u.char.equip.main; if (mw?.enchant && fxOf(this.content, mw).some((f) => f.t === 'defending') && (this.enemiesOf(u).filter((e) => cheb(e, u) <= Math.max(1, e.reach)).length >= 2 || u.hp < u.hpMax * 0.6)) { u.defXfer = mw.enchant; this.setEffect(u, 'ac', mw.enchant, 2, 'Defending'); this.say(`${u.name} shifts the weapon's power into defense (+${mw.enchant} AC).`, 'info', u.id); } }
     if (u.side === 'foe') for (const h of this.units) if (h.hidden && !h.down && !h.dead && cheb(h, u) <= 4 && !this.incapacitated(u)) { const m0 = u.mon!; const aware = Math.max(m0.skills.spot ?? -99, m0.skills.listen ?? -99, Math.floor(m0.hd / 2) + u.mods.wis); const hideMod = h.res.hideMod ?? 0; if (d20(this.rng) + aware - cheb(h, u) >= d20(this.rng) + hideMod) { h.hidden = false; this.say(`${u.name} spots ${h.name}!`, 'info', u.id, h.id); } }
     const m = u.mon; if (m && u.hp > 0 && !u.noRegen) { const h = Math.max(m.regen, m.fastHeal); if (h && u.hp < u.hpMax) { u.hp = Math.min(u.hpMax, u.hp + h); this.say(`${u.name} regenerates ${h}.`, 'heal'); } } u.noRegen = false;
     const pc = u.conds.find((c) => c.id === 'poisoned'); if (pc) { const dmg = this.rng.int(1, 3); this.say(`${u.name} suffers from poison (${dmg}).`, 'hit'); this.damageRaw(u, dmg, null); if (this.save(u, 'fort', pc.dc ?? 12)) u.conds = u.conds.filter((c) => c !== pc); if (u.dead || u.down) return; }
@@ -124,7 +128,7 @@ export class Battle {
     void src; return amount;
   }
   heal(u: Unit, n: number) { if (u.dead) return 0; const before = u.hp; u.hp = Math.min(u.hpMax, u.hp + n); if (u.char) { u.char.hp = u.hp; if (u.hp >= 0 && u.down) { u.down = false; u.stable = false; this.say(`${u.name} wakes up.`, 'heal'); } } return u.hp - before; }
-  private drBlocks(att: Unit, tgt: Unit, a: Atk): number { void att; const dr = tgt.dr; if (!dr) return 0; return drBypassed(dr.bypass, { enchant: a.enchant, dtype: a.dtype, material: a.material }) ? 0 : dr.amount; }
+  private drBlocks(att: Unit, tgt: Unit, a: Atk): number { void att; const dr = tgt.dr; if (!dr) return 0; return drBypassed(dr.bypass, { enchant: a.enchant, dtype: a.dtype, material: a.material, align: a.align }) ? 0 : dr.amount; }
   /** Can this attack get through the target's damage reduction? (Used by the AI to pick a weapon.) */
   drBlocked(att: Unit, tgt: Unit, a: Atk) { return this.drBlocks(att, tgt, a) > 0; }
   /** Energy damage after immunity and resistance. */
@@ -146,29 +150,56 @@ export class Battle {
     const melee = !a.ranged; const flank = melee && this.flanked(att, tgt); const flat = this.deniedDex(att, tgt); let bonus = a.bonus + (o.bonus ?? 0);
     bonus += this.eff(att, 'atk') + (flank ? 2 : 0) + (o.charge ? 2 : 0) + (att.raging && melee ? 2 : 0) + (this.has(att, 'frightened') || this.has(att, 'shaken') ? -2 : 0) + (this.has(att, 'entangled') ? -2 : 0) + (this.has(att, 'slowed') ? -1 : 0) + (this.has(att, 'hasted') ? 1 : 0) + (this.has(att, 'prone') ? -4 : 0) - (att.res.nonlethal ?? 0);
     if (att.hits < 0) bonus += 0; if (att.char && att.powerAttack && melee && !a.natural) bonus -= att.powerAttack * (a.light ? 0 : 1); if (att.res.negLevels) bonus -= att.res.negLevels;
-    if (att.char?.raceId && tgt.mon) { const r = att.char; void r; }
+    const fxs = a.fx; const brill = !!hasFx(fxs, 'brilliant'); const baneHit = !!fxs?.some((f) => f.t === 'bane' && baneMatches(f, tgt.mon)); const xfer = !a.natural ? att.defXfer ?? 0 : 0; const weak = Math.floor((att.res.strDmg ?? 0) / 2);
+    if (brill && (tgt.mon?.type === 'Undead' || tgt.mon?.type === 'Construct')) { this.say(`${att.name}'s ${a.name} passes harmlessly through ${tgt.name} (brilliant energy cannot harm the undead or constructs).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
+    if (baneHit) bonus += 2; bonus -= xfer + weak;
     if (this.helpless(tgt) && melee) bonus += 4; if (this.has(tgt, 'blind')) bonus += 2; if (melee && this.has(tgt, 'prone')) bonus += 0;
     if (a.ranged && att.char && !hasFeat(att.char, 'precise_shot') && this.units.some((x) => x !== tgt && x.side === tgt.side && !x.dead && !x.down && cheb(x, tgt) <= 1) && this.units.some((x) => x.side === att.side && x !== att && cheb(x, tgt) <= 1)) bonus -= 4;
     if (att.smiting && att.char && /evil/i.test(tgt.mon?.alignment ?? '')) bonus += Math.max(0, att.mods.cha);
     if (att.char && tgt.mon && favoredBonus(att.char, tgt.genotype)) bonus += 0; if (att.char && tgt.mon) { const fb = favoredBonus(att.char, tgt.genotype); bonus += fb; }
-    if (tgt.tags.includes('incorporeal') && !a.natural && !a.auto) { if (a.enchant < 1) { this.say(`${att.name}'s ${a.name} passes through ${tgt.name} (incorporeal: only magic weapons harm it).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } if (this.rng.chance(0.5)) { this.say(`${att.name}'s ${a.name} misses the incorporeal ${tgt.name} (50% miss chance).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } }
-    const r = d20(this.rng); const ac = this.acOf(tgt, { melee, touch: a.touch, flat: this.deniedDex(att, tgt), attacker: att }); const total = r + bonus; let hit = a.auto || r === 20 || (r !== 1 && total >= ac);
-    const miss = Math.max(this.effMax(tgt, 'miss'), this.has(att, 'blind') ? 50 : 0); if (hit && miss && !a.auto && this.rng.int(1, 100) <= miss) { this.say(`${att.name}'s ${a.name} strikes true but the target is not where it seems (${miss}% miss).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
+    if (tgt.tags.includes('incorporeal') && !a.natural && !a.auto && !hasFx(fxs, 'ghost')) { if (a.enchant < 1) { this.say(`${att.name}'s ${a.name} passes through ${tgt.name} (incorporeal: only magic weapons harm it).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } if (this.rng.chance(0.5)) { this.say(`${att.name}'s ${a.name} misses the incorporeal ${tgt.name} (50% miss chance).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } }
+    const r = d20(this.rng); const ac = this.acOf(tgt, { melee, touch: a.touch || brill, flat: this.deniedDex(att, tgt), attacker: att }); const total = r + bonus; let hit = a.auto || r === 20 || (r !== 1 && total >= ac);
+    const miss = Math.max(hasFx(fxs, 'seeking') ? 0 : this.effMax(tgt, 'miss'), this.has(att, 'blind') ? 50 : 0); if (hit && miss && !a.auto && this.rng.int(1, 100) <= miss) { this.say(`${att.name}'s ${a.name} strikes true but the target is not where it seems (${miss}% miss).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
     if (!hit) { this.say(`${att.name} ${a.name} vs ${tgt.name}: ${total} vs AC ${ac}: miss.`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; }
-    let crit = false; if (!a.auto && r >= a.critRange && !tgt.immune.includes('critical hits')) { const c2 = d20(this.rng) + bonus; if (c2 >= ac || r === 20 && c2 >= ac - 0) crit = c2 >= ac; }
-    const base = parseDice(a.dice); let dmgMod = a.dmgMod + this.eff(att, 'dmg') + (att.raging && melee ? 2 : 0) + (att.char && att.powerAttack && melee && !a.natural && !a.light ? att.powerAttack * (a.reach === 2 && false ? 1 : (att.char.equip.off?.kind === 'weapon' || att.char.equip.off?.kind === 'shield') ? 1 : 2) : 0) + (att.res.negLevels ? 0 : 0);
+    if (a.ranged && tgt.deflect && tgt.res.deflected !== this.round && !tgt.flatFooted && !a.auto && !this.incapacitated(tgt)) { tgt.res.deflected = this.round; const dr = d20(this.rng) + this.saveBonus(tgt, 'ref'); if (dr >= 20 + a.enchant) { this.say(`${tgt.name}'s shield deflects ${att.name}'s ${a.name} (Reflex ${dr} vs DC ${20 + a.enchant}).`, 'miss', att.id, tgt.id); return { hit: false, crit: false, dmg: 0 }; } }
+    let crit = false, critFx = false; if (!a.auto && r >= a.critRange) { const c2 = d20(this.rng) + bonus; if (c2 >= ac) { critFx = true; crit = !tgt.immune.includes('critical hits'); } }
+    if (critFx && tgt.fortPct && this.rng.int(1, 100) <= tgt.fortPct) { critFx = false; crit = false; this.say(`${tgt.name}'s armor turns the critical hit into a normal blow.`, 'info', tgt.id); }
+    const base = parseDice(a.dice); let dmgMod = a.dmgMod - xfer - weak + (baneHit ? 2 : 0) + this.eff(att, 'dmg') + (att.raging && melee ? 2 : 0) + (att.char && att.powerAttack && melee && !a.natural && !a.light ? att.powerAttack * (a.reach === 2 && false ? 1 : (att.char.equip.off?.kind === 'weapon' || att.char.equip.off?.kind === 'shield') ? 1 : 2) : 0) + (att.res.negLevels ? 0 : 0);
     if (att.char && tgt.mon) dmgMod += favoredBonus(att.char, tgt.genotype);
     let dmg = critMultiplied(base, crit ? a.critMult : 1, this.rng) + dmgMod * (crit ? a.critMult : 1);
     const sd = o.sneakOk !== false && a.sneak !== false ? this.sneakDice(att) : 0; let sneak = 0; if (sd && (flank || flat) && !tgt.immune.includes('critical hits') && !(a.ranged && cheb(att, tgt) > 6)) { for (let i = 0; i < sd; i++) sneak += this.rng.int(1, 6); }
+    if (sneak && tgt.fortPct && this.rng.int(1, 100) <= tgt.fortPct) { sneak = 0; this.say(`${tgt.name}'s armor turns the sneak attack aside.`, 'info', tgt.id); }
     if (att.smiting && att.char && /evil/i.test(tgt.mon?.alignment ?? '')) dmg += att.level;
-    dmg = Math.max(1, dmg); dmg = Math.max(0, dmg - this.drBlocks(att, tgt, a)); dmg += sneak; let rider = '';
+    const rd = this.riders(att, tgt, a, crit, critFx, r === 20); dmg += rd.phys; dmg = Math.max(1, dmg); dmg = Math.max(0, dmg - this.drBlocks(att, tgt, a)); dmg += sneak + rd.energy; if (rd.wither) dmg = 0; let rider = rd.notes.length ? ` (${rd.notes.join(', ')})` : '';
     // energy and special riders in the attack text
     const ex = a.extra.toLowerCase(); const en = /(\d+d\d+)(?:\+\d+)?\s+(acid|cold|electricity|fire|sonic)/.exec(ex); if (en) { const e = this.energy(tgt, en[2], rollDice(parseDice(en[1]), this.rng)); dmg += e; if (e && (en[2] === 'fire' || en[2] === 'acid')) tgt.noRegen = true; }
     if (att.char?.classId === 'monk' && false) rider = '';
     this.damageRaw(tgt, dmg, att); att.hits++;
     this.say(`${att.name} ${a.name} vs ${tgt.name}: ${a.auto ? 'auto' : total} vs AC ${ac}: ${crit ? 'CRITICAL ' : ''}hit for ${dmg}${sneak ? ` (incl. ${sneak} sneak attack)` : ''}${rider}.`, crit ? 'crit' : 'hit', att.id, tgt.id);
+    for (const f of rd.post) f();
     if (dmg > 0 && !tgt.dead) this.onHitSpecials(att, tgt, a, ex);
     return { hit: true, crit, dmg };
+  }
+  /** Extra effects of a weapon's special abilities on a hit: extra dice (`phys` is reduced by damage reduction, `energy` is not), notes for the log, and effects that happen after the damage. */
+  private riders(att: Unit, tgt: Unit, a: Atk, crit: boolean, critFx: boolean, nat20: boolean) {
+    const out = { phys: 0, energy: 0, notes: [] as string[], post: [] as (() => void)[], wither: false }; const tm = tgt.mon; const rd = (dice: string, times = 1) => { let n = 0; for (let i = 0; i < times; i++) n += rollDice(parseDice(dice), this.rng); return n; };
+    const energy = (type: string, n: number) => { const e = this.energy(tgt, type, n); if (e && (type === 'fire' || type === 'acid')) tgt.noRegen = true; out.energy += e; out.notes.push(`+${e} ${type}`); };
+    const conDamage = (n: number) => { if (tgt.immune.includes('critical hits')) return; const before = tgt.res.conDmg ?? 0; tgt.res.conDmg = before + n; const mods = Math.floor(tgt.res.conDmg / 2) - Math.floor(before / 2); if (mods > 0) { const loss = mods * Math.max(1, tgt.hd); this.say(`${tgt.name} weakens (Constitution damage: -${loss} hp).`, 'hit', att.id, tgt.id); this.damageRaw(tgt, loss, att); } };
+    for (const f of a.fx ?? []) switch (f.t) {
+      case 'energy': { let n = rd(f.dice); if (critFx && f.burst) n += rd(f.burst, Math.max(1, a.critMult - 1)); energy(f.type, n); break; }
+      case 'bane': if (baneMatches(f, tm)) { out.phys += rd('2d6'); out.notes.push('+2d6 bane'); } break;
+      case 'align': if (alignmentsOf(tm).includes(f.vs)) { out.phys += rd(f.dice); out.notes.push(`+${f.dice} vs ${f.vs}`); } break;
+      case 'vicious': { out.phys += rd('2d6'); out.notes.push('+2d6 vicious'); const back = rd('1d6'); out.post.push(() => { this.say(`${att.name} is jarred by the vicious blade (${back}).`, 'hit', att.id); this.damageRaw(att, back, null); }); break; }
+      case 'thundering': if (critFx) { energy('sonic', rd('1d8', Math.max(1, a.critMult - 1))); if (!this.save(tgt, 'fort', 14)) out.post.push(() => { this.addCond(tgt, 'deaf', 10); }); } break;
+      case 'wounding': out.post.push(() => conDamage(1)); break;
+      case 'withering': { out.wither = true; out.post.push(() => { if (this.save(tgt, 'fort', f.dc)) { this.say(`${tgt.name} shrugs off the withering touch.`, 'miss', att.id, tgt.id); return; } const s = rd('1d4') * (critFx ? 2 : 1), c = rd('1d4') * (critFx ? 2 : 1); tgt.res.strDmg = (tgt.res.strDmg ?? 0) + s; this.say(`${tgt.name} withers: -${s} Strength, -${c} Constitution.`, 'hit', att.id, tgt.id); conDamage(c); }); break; }
+      case 'disruption': if (tm?.type === 'Undead') out.post.push(() => { if (!tgt.dead && !this.save(tgt, 'will', f.dc)) { this.say(`${tgt.name} is destroyed by the weapon of disruption!`, 'dead', att.id, tgt.id); this.damageRaw(tgt, tgt.hp + 20, att); } }); break;
+      case 'vorpal': if (critFx && nat20 && !tgt.immune.includes('critical hits')) out.post.push(() => { if (!tgt.dead) { this.say(`${att.name}'s vorpal blade severs ${tgt.name}'s head!`, 'dead', att.id, tgt.id); this.damageRaw(tgt, tgt.hp + 20, att); } }); break;
+      default: break;
+    }
+    if (att.res.lightning) { att.res.lightning = 0; energy('electricity', rd('2d6')); }
+    if (att.res.thunder) { att.res.thunder = 0; out.post.push(() => { if (!tgt.dead && !this.save(tgt, 'fort', 16)) { this.addCond(tgt, 'stunned', 1, 16); this.say(`${tgt.name} is stunned by the thunder!`, 'hit', att.id, tgt.id); } }); }
+    void crit; return out;
   }
   private onHitSpecials(att: Unit, tgt: Unit, a: Atk, ex: string) {
     const m = att.mon; if (!m) return; const dc = 10 + Math.floor(m.hd / 2) + (att.mods.con ?? 0);
@@ -187,7 +218,10 @@ export class Battle {
     const list = opts.single || u.moved > 0 || opts.charge ? atks : this.fullList(u, t); u.std = true; if (list.length > 1 || (!opts.single && u.moved === 0 && u.atks.length > 1)) u.full = true; u.acted = true; this.turnToward(u, t);
     const smite = u.smiting; void smite; let n = 0; let target = t;
     for (const a of list) { if (target.dead || target.down) { const nx = this.enemiesOf(u).filter((e) => cheb(u, e) <= (a.ranged ? a.range : u.reach)).sort((p, q) => cheb(u, p) - cheb(u, q))[0]; if (!nx) break; target = nx; } if (cheb(u, target) > (a.ranged ? (a.range || 8) : u.reach)) continue;
-      const wasUp = !target.down; const res = this.strike(u, target, a, { charge: opts.charge }); n++; if (wasUp && (target.down || target.dead) && u.char && hasFeat(u.char, 'cleave') && !u.res.cleaved) { u.res.cleaved = 1; const nx = this.enemiesOf(u).find((e) => cheb(u, e) <= u.reach && e !== target); if (nx) { this.say(`${u.name} cleaves into ${nx.name}!`, 'info'); this.strike(u, nx, a, {}); } } void res; }
+      const wasUp = !target.down; this.strike(u, target, a, { charge: opts.charge }); n++;
+      // Cleave: a blow that drops its target earns one more attack against another foe in reach (two with a mighty cleaving weapon); each blow that drops a foe can earn the next
+      const cleaves = 1 + (hasFx(a.fx, 'cleaving') ? 1 : 0); let from = target; let dropped = wasUp && (target.down || target.dead);
+      while (dropped && u.char && hasFeat(u.char, 'cleave') && (u.res.cleaved ?? 0) < cleaves) { u.res.cleaved = (u.res.cleaved ?? 0) + 1; const nx = this.enemiesOf(u).find((e) => cheb(u, e) <= u.reach && e !== from); if (!nx) break; this.say(`${u.name} cleaves into ${nx.name}!`, 'info'); this.strike(u, nx, a, {}); from = nx; dropped = nx.down || nx.dead; } }
     u.res.cleaved = 0; if (u.raging) { /* rage lasts */ } this.checkOver(); return n > 0;
   }
   private fullList(u: Unit, t: Unit): Atk[] { const l = u.atks.filter((a) => (a.ranged ? cheb(u, t) <= (a.range || 8) : cheb(u, t) <= u.reach)); const extra = this.has(u, 'hasted') && l.length ? [{ ...l[0] }] : []; return [...extra, ...(l.length ? l : [u.single!])].filter(Boolean); }
@@ -258,7 +292,7 @@ export class Battle {
   setEffect(u: Unit, stat: string, amount: number, rounds: number, source: string) { u.effects = u.effects.filter((e) => !(e.stat === stat && e.source === source)); u.effects.push({ stat, amount, rounds, source }); }
   // ---------- spells ----------
   spellDc(u: Unit, sp: SpellDef) { const d = u.char ? derive(u.char, this.content, this.day) : null; return d ? d.dc(sp.levels[u.char!.classId]) : 10 + sp.levels.wizard; }
-  rangeFor(u: Unit, sp: SpellDef, r: Range) { const cl = u.char ? casterLevel(u.char, this.content) : u.level; void sp; return RANGE_SQ(r, cl); }
+  rangeFor(u: Unit, sp: SpellDef, r: Range, clOverride?: number) { const cl = clOverride ?? (u.char ? casterLevel(u.char, this.content) : u.level); void sp; return RANGE_SQ(r, cl); }
   spellTargetKind(sp: SpellDef): 'self' | 'ally' | 'allies' | 'enemy' | 'point' | 'area' {
     const e = SPELLBOOK[sp.id]; if (!e) return 'self';
     switch (e.k) { case 'buff': return e.who === 'self' ? 'self' : e.who === 'allies' ? 'allies' : 'ally'; case 'heal': return e.mass ? 'allies' : 'ally'; case 'util': return 'self';
@@ -271,19 +305,23 @@ export class Battle {
     const r = typeof area === 'number' ? area : 1; return live.filter((x) => cheb(x, center) <= r);
   }
   /** Cast a spell. `target` is the unit or square chosen. Returns true if the action was used. */
-  cast(u: Unit, sp: SpellDef, target?: Unit | { x: number; y: number }): boolean {
-    const c = u.char ?? u.caster; const e = SPELLBOOK[sp.id]; if (!c || !e || u.std || this.incapacitated(u) || this.has(u, 'nauseated') || this.over) return false; if (!castable(c, this.content).some((o) => o.sp.id === sp.id && o.left > 0)) return false;
-    const lvl = sp.levels[c.classId]; const cl = Math.max(1, casterLevel(c, this.content)); const kind = this.spellTargetKind(sp); const range = e.k === 'util' ? 0 : this.rangeFor(u, sp, (e as any).rng ?? 'self');
+  cast(u: Unit, sp: SpellDef, target?: Unit | { x: number; y: number }, o: CastOpts = {}): boolean {
+    const c = u.char ?? u.caster; const e = SPELLBOOK[sp.id]; const it = o.item; let meta = o.meta?.use.meta; const quick = meta === 'quicken';
+    if (!c || !e || (u.std && !quick) || this.incapacitated(u) || this.has(u, 'nauseated') || this.over) return false; if (!it && !castable(c, this.content).some((x) => x.sp.id === sp.id && x.left > 0)) return false;
+    const lvl = it ? it.level : sp.levels[c.classId]; const cl = it ? it.cl : Math.max(1, casterLevel(c, this.content)); const kind = this.spellTargetKind(sp); const range = e.k === 'util' ? 0 : this.rangeFor(u, sp, (e as any).rng ?? 'self', cl);
+    if (meta && (it || lvl > (o.meta!.use.maxLevel ?? 0) || !available(o.meta!.rod, o.meta!.use) || (quick && u.res.quickened === this.round) || (['empower', 'maximize'].includes(meta) && !['dmg', 'heal'].includes(e.k)) || (meta === 'extend' && !['buff', 'debuff', 'cond'].includes(e.k)))) meta = undefined; if (u.std && meta !== 'quicken') return false;
     let center = target ?? { x: u.x, y: u.y }; if (kind === 'self' || kind === 'allies') center = { x: u.x, y: u.y };
     if (kind !== 'self' && kind !== 'allies' && kind !== 'area' && cheb(u, center) > Math.max(range, 1)) return false;
     if (kind === 'area') { /* cone from caster toward target */ }
     // defensive casting and armor failure
-    u.std = true; u.acted = true; if (e.k === 'dmg' || e.k === 'cond' || e.k === 'debuff' || e.k === 'kill') u.hidden = false; const dev = derive(c, this.content, this.day);
-    if (this.enemiesOf(u).some((en) => cheb(en, u) <= 1) && e.k !== 'util') { const conc = d20(this.rng) + skillBonus(c, 'concentration', this.content, this.day) + (hasFeat(c, 'combat_casting') ? 4 : 0); if (conc < 15 + lvl) { spendCast(c, this.content, sp.id); this.say(`${u.name} loses ${sp.name} (concentration ${conc} vs ${15 + lvl}).`, 'miss', u.id); return true; } }
-    if (dev.spellFail && this.rng.int(1, 100) <= dev.spellFail) { spendCast(c, this.content, sp.id); this.say(`${u.name}'s ${sp.name} fizzles in armor.`, 'miss', u.id); return true; }
-    spendCast(c, this.content, sp.id); const dc = dev.dc(lvl); const sc = skillBonus(c, 'spellcraft', this.content, this.day); const spen = (hasFeat(c, 'spell_penetration') ? 2 : 0) + srBonus(sc);
-    /** Spellcraft crit: threat on a high d20, confirmed with a Spellcraft check. Returns true for double damage. */
-    const spellCrit = (): boolean => { if (d20(this.rng) < spellCritMin(sc)) return false; return d20(this.rng) + sc >= spellCritDc(lvl); }; this.say(`${u.name} casts ${sp.name}.`, 'spell', u.id);
+    if (quick && meta) u.res.quickened = this.round; else u.std = true; u.acted = true; if (e.k === 'dmg' || e.k === 'cond' || e.k === 'debuff' || e.k === 'kill') u.hidden = false; const dev = derive(c, this.content, this.day);
+    if (meta) { spend(this.content, this.party, o.meta!.rod, o.meta!.use); this.say(`${u.name} channels ${o.meta!.rod.name}: ${meta} spell.`, 'spell', u.id); }
+    if (!it && this.enemiesOf(u).some((en) => cheb(en, u) <= 1) && e.k !== 'util') { const conc = d20(this.rng) + skillBonus(c, 'concentration', this.content, this.day) + (hasFeat(c, 'combat_casting') ? 4 : 0); if (conc < 15 + lvl) { spendCast(c, this.content, sp.id); this.say(`${u.name} loses ${sp.name} (concentration ${conc} vs ${15 + lvl}).`, 'miss', u.id); return true; } }
+    if (!it && dev.spellFail && this.rng.int(1, 100) <= dev.spellFail) { spendCast(c, this.content, sp.id); this.say(`${u.name}'s ${sp.name} fizzles in armor.`, 'miss', u.id); return true; }
+    if (!it) spendCast(c, this.content, sp.id); const dc = it ? it.dc : dev.dc(lvl); const sc = it ? 0 : skillBonus(c, 'spellcraft', this.content, this.day); const spen = it ? 0 : (hasFeat(c, 'spell_penetration') ? 2 : 0) + srBonus(sc);
+    const ext = (n: number) => (meta === 'extend' ? n * 2 : n); const shape = (n: number, d: { n: number; sides: number; bonus: number }) => (meta === 'maximize' ? d.n * d.sides + d.bonus : meta === 'empower' ? Math.floor(n * 1.5) : n);
+    /** Spellcraft crit: threat on a high d20, confirmed with a Spellcraft check. Returns true for double damage. Items do not get it. */
+    const spellCrit = (): boolean => { if (it || d20(this.rng) < spellCritMin(sc)) return false; return d20(this.rng) + sc >= spellCritDc(lvl); }; this.say(`${u.name} casts ${sp.name}.`, 'spell', u.id);
     const resisted = (t: Unit) => { if (t.sr > 0 && t.side !== u.side) { const roll = d20(this.rng) + cl + spen; if (roll < t.sr) { this.say(`${t.name} resists ${sp.name} (caster level check ${roll} vs SR ${t.sr}).`, 'miss', u.id, t.id); return true; } } return false; };
     const immuneTo = (t: Unit, cond: CondId) => { const im = COND_IMMUNITY[cond]; return !!im && t.immune.includes(im); };
     switch (e.k) {
@@ -294,7 +332,7 @@ export class Battle {
           if (resisted(t)) continue; const reps = e.bolts ? e.bolts(cl) : e.rays ? e.rays(cl) : 1;
           for (let i = 0; i < reps; i++) {
             if (t.dead || t.down && t.side === 'foe') break; if (e.atk) { const touch = e.atk === 'melee' || e.atk === 'ranged'; const r = d20(this.rng); const bonus = (e.atk === 'melee' ? derive(c, this.content, this.day).bab + dev.mods.str : derive(c, this.content, this.day).bab + dev.mods.dex) + this.eff(u, 'atk'); const ac = this.acOf(t, { melee: e.atk === 'melee', touch }); if (!(r === 20 || (r !== 1 && r + bonus >= ac))) { this.say(`${sp.name} misses ${t.name} (${r + bonus} vs touch AC ${ac}).`, 'miss', u.id, t.id); continue; } }
-            let n = rollDice(dice, this.rng); if (e.vsUndeadX2 && t.mon?.type === 'Undead') n *= 2; let halved = false; const crit = !t.immune.includes('critical hits') && (e.area ? areaCrit : spellCrit()); if (crit) { n *= 2; if (!e.area) this.say(`${sp.name} strikes ${t.name}: SPELL CRITICAL!`, 'crit', u.id, t.id); }
+            let n = shape(rollDice(dice, this.rng), dice); if (e.vsUndeadX2 && t.mon?.type === 'Undead') n *= 2; let halved = false; const crit = !t.immune.includes('critical hits') && (e.area ? areaCrit : spellCrit()); if (crit) { n *= 2; if (!e.area) this.say(`${sp.name} strikes ${t.name}: SPELL CRITICAL!`, 'crit', u.id, t.id); }
             if (e.save) { if (this.save(t, e.save, dc)) { if (e.half) { n = Math.floor(n / 2); halved = true; } else if (e.k === 'dmg' && !e.half) { n = e.save === 'will' || e.save === 'fort' ? 0 : n; } } }
             if (e.type === 'negative' && t.mon?.type === 'Undead') { this.heal(t, n); this.say(`${t.name} is healed by negative energy (${n}).`, 'heal'); continue; }
             const dmg = ELEMENTS.includes(e.type) ? this.energy(t, e.type, n) : t.immune.includes(e.type) ? 0 : n; if ((e.type === 'fire' || e.type === 'acid') && dmg) t.noRegen = true;
@@ -306,12 +344,12 @@ export class Battle {
       }
       case 'heal': {
         const targets = e.mass ? this.alliesOf(u).filter((x) => !x.dead) : [this.unitAt(center) ?? u]; for (const t of targets) {
-          const n = rollDice(parseDice(e.dice(cl)), this.rng); if (t.side !== u.side && t.mon?.type === 'Undead') { const dmg = this.save(t, 'will', dc) ? Math.floor(n / 2) : n; this.damageRaw(t, dmg, u); this.say(`${sp.name} sears ${t.name} for ${dmg}.`, 'hit', u.id, t.id); continue; }
+          const hd = parseDice(e.dice(cl)); const n = shape(rollDice(hd, this.rng), hd); if (t.side !== u.side && t.mon?.type === 'Undead') { const dmg = this.save(t, 'will', dc) ? Math.floor(n / 2) : n; this.damageRaw(t, dmg, u); this.say(`${sp.name} sears ${t.name} for ${dmg}.`, 'hit', u.id, t.id); continue; }
           if (t.mon?.type === 'Undead' || t.mon?.type === 'Construct') { this.damageRaw(t, n, u); continue; } const got = this.heal(t, n); this.say(`${sp.name} heals ${t.name} for ${got}.`, 'heal', u.id, t.id);
         } break;
       }
       case 'buff': {
-        const targets = e.who === 'self' ? [u] : e.who === 'allies' ? this.alliesOf(u).filter((x) => !x.down) : [this.unitAt(center) ?? u]; const rounds = Math.min(40, e.rounds(cl));
+        const targets = e.who === 'self' ? [u] : e.who === 'allies' ? this.alliesOf(u).filter((x) => !x.down) : [this.unitAt(center) ?? u]; const rounds = ext(Math.min(40, e.rounds(cl)));
         for (const t of targets) { const apply = (stat: string, amount: number) => { if (stat === 'temphp') { t.temp = Math.max(t.temp, amount); return; } if (stat === 'dr') { t.dr = { amount, bypass: 'magic' }; return; } this.setEffect(t, stat, amount, rounds, sp.name); }; apply(e.stat, e.amount(cl)); for (const a of e.also ?? []) apply(a.stat, a.amount(cl));
           if (sp.id === 'haste') this.addCond(t, 'hasted', rounds); if (sp.id === 'speed') void 0; if (e.stat === 'speed') t.speed += Math.floor(e.amount(cl) / 5); if (e.also?.some((x) => x.stat === 'speed')) t.speed += 6;
           this.say(`${t.name} is affected by ${sp.name}.`, 'spell', u.id, t.id); }
@@ -319,14 +357,14 @@ export class Battle {
       }
       case 'debuff': {
         const tg = e.area ? this.areaTargets(u, e, sp.id, center).filter((x) => x.side !== u.side) : [this.unitAt(center)].filter(Boolean) as Unit[]; for (const t of tg) { if (resisted(t)) continue; if (e.save && this.save(t, e.save, dc)) { this.say(`${t.name} resists ${sp.name}.`, 'miss', u.id, t.id); continue; }
-          if (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(e.stat)) { const am = e.amount(cl); if (e.stat === 'str') { for (const a of t.atks) { a.bonus += Math.floor(am / 2); a.dmgMod += Math.floor(am / 2); } } else if (e.stat === 'dex') { t.ac += Math.floor(am / 2); } else this.setEffect(t, 'atk', Math.floor(am / 4), 10, sp.name); } else this.setEffect(t, e.stat, e.amount(cl), Math.min(30, e.rounds(cl)), sp.name);
+          if (['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(e.stat)) { const am = e.amount(cl); if (e.stat === 'str') { for (const a of t.atks) { a.bonus += Math.floor(am / 2); a.dmgMod += Math.floor(am / 2); } } else if (e.stat === 'dex') { t.ac += Math.floor(am / 2); } else this.setEffect(t, 'atk', Math.floor(am / 4), 10, sp.name); } else this.setEffect(t, e.stat, e.amount(cl), ext(Math.min(30, e.rounds(cl))), sp.name);
           this.say(`${t.name} is weakened by ${sp.name}.`, 'spell', u.id, t.id); } break;
       }
       case 'cond': {
         const tg = e.area ? this.areaTargets(u, e, sp.id, center).filter((x) => x.side !== u.side || e.allies) : [this.unitAt(center)].filter(Boolean) as Unit[]; let hdLeft = e.hd ? e.hd(cl) * (e.cond === 'sleep' ? 1 : 1) : 99; const sorted = e.cond === 'sleep' ? [...tg].sort((a, b) => a.hd - b.hd) : tg;
         for (const t of sorted) { if (resisted(t)) continue; if (immuneTo(t, e.cond)) { this.say(`${t.name} is immune to ${sp.name}.`, 'miss', u.id, t.id); continue; } if (e.hd && e.cond === 'sleep') { if (t.hd > hdLeft && !(hdLeft >= 4 && t.hd <= 4)) continue; } else if (e.hd && t.hd > (e.hd(cl) ?? 99) && e.hd(cl) < 99) { this.say(`${t.name} is too powerful for ${sp.name}.`, 'miss', u.id, t.id); continue; }
           if (e.save && this.save(t, e.save, dc)) { this.say(`${t.name} resists ${sp.name}.`, 'miss', u.id, t.id); continue; }
-          this.addCond(t, e.cond, Math.min(30, e.rounds(cl)), dc, sp.id); if (e.cond === 'sleep' || e.cond === 'held') hdLeft -= t.hd; this.say(`${t.name} is ${e.cond}.`, 'spell', u.id, t.id); }
+          this.addCond(t, e.cond, ext(Math.min(30, e.rounds(cl))), dc, sp.id); if (e.cond === 'sleep' || e.cond === 'held') hdLeft -= t.hd; this.say(`${t.name} is ${e.cond}.`, 'spell', u.id, t.id); }
         break;
       }
       case 'kill': { const t = this.unitAt(center); if (!t) break; if (resisted(t)) break; if (t.hd > (e.hdMax ?? 999)) break; if (t.immune.includes('death') || t.mon?.type === 'Undead' || t.mon?.type === 'Construct') { this.say(`${t.name} is unaffected.`, 'miss', u.id, t.id); break; }
@@ -346,6 +384,42 @@ export class Battle {
       if (it.baseId === 'tanglefoot_bag') { this.addCond(t, 'entangled', 6, 15); this.say(`${t.name} is stuck in tanglefoot glue!`, 'hit', u.id, t.id); this.consume(it); return true; }
       for (const x of this.units.filter((q) => !q.dead && !q.down && cheb(q, t) <= (th.splash > 0 ? 1 : 0))) { if (th.undeadOnly && x.mon?.type !== 'Undead' && !/evil/i.test(x.mon?.alignment ?? '')) continue; const n = (x === t ? rollDice(parseDice(th.dice), this.rng) : Math.max(1, Math.floor(th.splash))); const dmg = this.energy(x, th.type, n); this.damageRaw(x, dmg, u); if (th.type === 'fire' || th.type === 'acid') x.noRegen = true; this.say(`${it.name} burns ${x.name} for ${dmg}.`, 'hit', u.id, x.id); } this.consume(it); this.checkOver(); return true; }
     return false;
+  }
+  /** Use a scroll, wand, staff or rod power. Spells use the item's caster level and DC and spend a charge (or the scroll); heroes whose class cannot cast the spell need Use Magic Device. */
+  activate(u: Unit, it: Item, use: Use, target?: Unit | { x: number; y: number }): boolean {
+    const c = u.char; if (!c || this.over || this.incapacitated(u) || use.kind === 'meta') return false; if (!(this.party.inventory.includes(it) || c.equip.main === it)) return false;
+    if (!available(it, use)) { this.say(`${it.name} has nothing left for that.`, 'info', u.id); return false; } if (!use.free && u.std) return false;
+    const el = eligibility(this.content, c, it, use); if (!el.ok) { this.say(`${u.name} cannot use ${it.name}: ${el.why}.`, 'info', u.id); return false; }
+    if (el.via === 'umd') { const roll = d20(this.rng) + skillBonus(c, 'use_magic_device', this.content, this.day); if (roll < el.dc!) { this.say(`${u.name} fumbles with ${it.name} (Use Magic Device ${roll} vs DC ${el.dc}).`, 'miss', u.id); if (!use.free) u.std = true; return true; } this.say(`${u.name} coaxes ${it.name} to life (Use Magic Device ${roll} vs DC ${el.dc}).`, 'info', u.id); }
+    if (use.kind === 'spell') {
+      const sp = spellOf(this.content, use.spell!); if (!sp || !itemSpellOk(this.content, sp.id) && !SPELLBOOK[sp.id]) return false;
+      if (it.kind === 'scroll' && el.via === 'class') { const mine = Math.max(1, casterLevel(c, this.content)); if (mine < use.cl && d20(this.rng) + mine < use.cl + 1) { this.say(`${u.name} misreads ${it.name} (caster level check failed); the scroll crumbles.`, 'miss', u.id); spend(this.content, this.party, it, use); u.std = true; return true; } }
+      if (!this.cast(u, sp, target, { item: { cl: use.cl, level: use.level, dc: use.dc } })) return false; spend(this.content, this.party, it, use); return true;
+    }
+    if (use.kind === 'aegis') { spend(this.content, this.party, it, use); this.setEffect(u, 'deflect', 4, 60, 'Aegis'); this.setEffect(u, 'saves', 4, 60, 'Aegis'); this.say(`${u.name} calls on the rod: +4 deflection AC and +4 on saves.`, 'spell', u.id); return true; }
+    if (use.kind === 'flag') { spend(this.content, this.party, it, use); u.res[use.flag!] = 1; this.say(`${u.name}'s rod crackles: the next hit carries ${use.flag}.`, 'spell', u.id); return true; }
+    if (use.kind === 'wonder') { const t = this.unitAt(target); if (!t || t.side === u.side || cheb(u, t) > 12) return false; return this.wonder(u, t); }
+    return false;
+  }
+  /** Rod of wonder: a standard action, something random happens (the SRD table, with the effects the game can show). */
+  private wonder(u: Unit, t: Unit): boolean {
+    const r = this.rng.int(1, 100); const cast = (id: string, cl: number, level: number, dc: number, at: Unit | { x: number; y: number } = t) => { const sp = spellOf(this.content, id); if (sp) this.cast(u, sp, at, { item: { cl, level, dc } }); }; const cond = (id: CondId, rounds: number, save: SaveId, dc: number) => { if (COND_IMMUNITY[id] && t.immune.includes(COND_IMMUNITY[id]!)) return; if (!this.save(t, save, dc)) this.addCond(t, id, rounds, dc); };
+    this.say(`${u.name} points the rod of wonder at ${t.name}...`, 'spell', u.id, t.id); let used = false;
+    if (r <= 5) { cond('slowed', 10, 'will', 15); this.say(`${t.name} slows.`, 'spell', u.id, t.id); }
+    else if (r <= 10) { this.setEffect(t, 'ac', -2, 10, 'Faerie fire'); this.say(`Faerie fire outlines ${t.name} (-2 AC).`, 'spell'); }
+    else if (r <= 20) { cond('prone', 1, 'fort', 14); this.say('A windstorm howls over the field.', 'spell'); }
+    else if (r <= 30) { cast('stinking_cloud', 10, 3, 15); used = u.std; }
+    else if (r <= 46) { cast('lightning_bolt', 6, 3, 15); used = u.std; }
+    else if (r <= 49) { this.say('A stream of butterflies blinds everyone nearby.', 'spell'); for (const x of this.units.filter((q) => !q.dead && !q.down && cheb(q, u) <= 5)) if (!this.save(x, 'ref', 14)) this.addCond(x, 'blind', 2); }
+    else if (r <= 53) { if (!this.save(t, 'fort', 13)) { this.setEffect(t, 'dmg', 1, 10, 'Enlarge person'); this.setEffect(t, 'ac', -1, 10, 'Enlarge person'); this.say(`${t.name} grows larger and clumsier!`, 'spell'); } }
+    else if (r <= 69) { if (r >= 66) { this.setEffect(u, 'dmg', -2, 20, 'Shrunk'); this.say(`${u.name} shrinks to a twelfth of their height.`, 'spell'); } else this.say('Nothing useful happens.', 'info'); }
+    else if (r <= 79) { cast('fireball', 6, 3, 15); used = u.std; }
+    else if (r <= 84) { cast('invisibility', 10, 2, 15, u); used = u.std; }
+    else if (r <= 90) { const n = 5 * 2 + this.rng.int(0, 10); this.damageRaw(t, n, u); this.say(`A stream of gems pelts ${t.name} (${n}).`, 'hit', u.id, t.id); }
+    else if (r <= 95) { if (!this.save(t, 'fort', 15)) { this.addCond(t, 'blind', this.rng.int(1, 6)); this.say(`${t.name} is dazzled blind.`, 'spell'); } }
+    else if (r <= 97) this.say('Someone turns a startling shade of blue.', 'info');
+    else if (r >= 98) { if (!t.immune.includes('paralysis') && !this.save(t, 'fort', 18)) { this.addCond(t, 'held', 99, 18); this.say(`${t.name} turns to stone!`, 'dead', u.id, t.id); } else this.say(`${t.name} resists the petrifying ray.`, 'miss'); }
+    if (!used) u.std = true; this.checkOver(); return true;
   }
   private consume(it: Item) { it.qty = itemQty(it) - 1; if ((it.qty ?? 0) <= 0) this.party.inventory = this.party.inventory.filter((i) => i !== it); }
   /** Draw another weapon. Costs the move action (or the standard action if you already moved or are engaged). */

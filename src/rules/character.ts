@@ -1,4 +1,5 @@
-import type { AbilityId, ClassDef, Content, SpellDef, Weapon, Armor } from '../content/types';
+import type { AbilityId, ClassDef, Content, SpellDef, SpecialFx, Weapon, Armor } from '../content/types';
+import { armorFx, fxOf, hasFx } from './specials';
 import { ABILITY_IDS } from '../content/types';
 import type { Character, Derived, Item } from './types';
 import { Rng } from '../core/rng';
@@ -22,6 +23,7 @@ export const applyRace = (base: Record<AbilityId, number>, race: { abilityMods: 
 export interface WeaponProfile {
   item?: Item; weapon?: Weapon; name: string; enchant: number; mw: boolean; ranged: boolean; thrown: boolean; reach: boolean; range: number; dice: string; critRange: number; critMult: number;
   twoHanded: boolean; light: boolean; dtype: 'S' | 'P' | 'B' | 'M'; proficient: boolean; finesse: boolean; unarmed: boolean; composite: boolean; double: boolean; material?: string;
+  /** special abilities of the weapon (flaming, keen, holy ...) */ fx?: SpecialFx[];
 }
 const MONK_DMG = ['1d6', '1d6', '1d6', '1d8', '1d8', '1d8', '1d8', '1d10', '1d10', '1d10', '1d10', '2d6', '2d6', '2d6', '2d6', '2d8', '2d8', '2d8', '2d8', '2d10'];
 export function proficientWith(c: Character, w: Weapon | undefined, content: Content): boolean {
@@ -37,9 +39,9 @@ export function weaponProfile(c: Character, item: Item | undefined, content: Con
     return { name: 'Unarmed strike', enchant: 0, mw: false, ranged: false, thrown: false, reach: false, range: 0, dice, critRange: 20, critMult: 2, twoHanded: false, light: true, dtype: 'B', proficient: true, finesse: false, unarmed: true, composite: false, double: false };
   }
   const w = content.weapons[item.baseId]; const light = w.hands === 'light'; const ranged = w.type === 'ranged' || (w.range > 0 && w.hands === 'ranged');
-  const dmg = (small ? w.dmgS : w.dmgM) ?? w.dmgM ?? '1d4'; const ic = hasFeatFor(c, 'improved_critical', w.id);
-  return { item, weapon: w, name: item.name, enchant: item.enchant ?? 0, mw: !!item.masterwork, ranged, thrown: w.type === 'melee' && w.range > 0, reach: w.reach, range: w.range, dice: dmg, critRange: ic ? 21 - 2 * (21 - w.critRange) : w.critRange, critMult: w.critMult,
-    twoHanded: w.hands === 'twohanded', light, dtype: w.dtype, proficient: proficientWith(c, w, content), finesse: false, unarmed: false, composite: /composite/.test(w.id), double: w.double, material: item.material };
+  const dmg = (small ? w.dmgS : w.dmgM) ?? w.dmgM ?? '1d4'; const fx = fxOf(content, item); const ic = hasFeatFor(c, 'improved_critical', w.id) || !!hasFx(fx, 'keen');
+  return { item, weapon: w, name: item.name, enchant: item.enchant ?? 0, mw: !!item.masterwork, ranged, thrown: w.type === 'melee' && w.range > 0, reach: w.reach, range: hasFx(fx, 'distance') ? w.range * 2 : w.range, dice: dmg, critRange: ic ? 21 - 2 * (21 - w.critRange) : w.critRange, critMult: w.critMult,
+    twoHanded: w.hands === 'twohanded', light, dtype: w.dtype, proficient: proficientWith(c, w, content), finesse: false, unarmed: false, composite: /composite/.test(w.id), double: w.double, material: item.material, fx };
 }
 
 // ---------- spells ----------
@@ -149,7 +151,7 @@ export function derive(c: Character, content: Content, now = 0): Derived {
   let speed = race.speed; const heavy = g.armor && g.armor.kind !== 'light' && g.armor.kind !== 'shield';
   if (heavy && race.armorSlowing !== false) speed = race.speed >= 30 ? g.armor!.speed30 : g.armor!.speed20;
   if (c.classId === 'barbarian' && !(g.armor?.kind === 'heavy')) speed += 10; if (c.classId === 'monk' && !g.armor) speed += 10 * Math.floor(c.level / 3); speed += ib.speed + (em.speed ?? 0);
-  const init = mods.dex + (hasFeat(c, 'improved_initiative') ? 4 : 0);
+  const rodInit = c.equip.main?.act?.def ? content.activated[c.equip.main.act.def]?.init ?? 0 : 0; const init = mods.dex + (hasFeat(c, 'improved_initiative') ? 4 : 0) + rodInit;
   const main = weaponProfile(c, c.equip.main, content); const slots = slotsPerDay(c, content, cls.casting ? ab[cls.casting.ability] : undefined); const castAb = cls.casting ? mods[cls.casting.ability] : 0;
   const cl = casterLevel(c, content); const useFinesse = hasFeat(c, 'weapon_finesse') && main.light; const abAtk = main.ranged ? mods.dex : useFinesse ? mods.dex : mods.str;
   const mainP = main.proficient; const armorOk = prof.armor && prof.shield;
@@ -170,7 +172,7 @@ export function skillBonus(c: Character, id: string, content: Content, now = 0):
   let feat = 0; for (const [f, ids] of Object.entries(SKILL_FEATS)) if (hasFeat(c, f) && ids.includes(id)) feat += 2; if (hasFeatFor(c, 'skill_focus', id)) feat += 3;
   const buffs = (c.buffs ?? []).filter((b) => b.until > now && b.stat === `skill:${id}`).reduce((s2, b) => s2 + b.amount, 0);
   const syn = (SYNERGY[id] ?? []).filter((o) => (c.skills[o] ?? 0) >= 5).length * 2;
-  return Math.floor(c.skills[id] ?? 0) + syn + m + acp + feat + (race.skillBonus?.[id] ?? 0) + (itemBonuses(c).skills[id] ?? 0) + buffs + (em[`skill:${id}`] ?? 0);
+  return Math.floor(c.skills[id] ?? 0) + syn + m + acp + feat + (race.skillBonus?.[id] ?? 0) + (itemBonuses(c).skills[id] ?? 0) + (armorFx(content, c).skills[id] ?? 0) + buffs + (em[`skill:${id}`] ?? 0);
 }
 /** Spellcraft makes spells hit harder and cut through resistance. A damaging spell threatens a critical on a natural d20 at or above this number
  *  (20, then one lower per 6 points of Spellcraft, down to 16); the caster confirms with a Spellcraft check against 18 + spell level for double damage. */

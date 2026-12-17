@@ -14,12 +14,13 @@ import { SPELLBOOK, effectLine } from '../rules/spellbook';
 import { Game as G } from '../game/game';
 import { rollDice, parseDice, mod, signed } from '../rules/dice';
 import { usableConsumable } from '../rules/items';
+import { available, eligibility, itemsOf, usesOf } from '../rules/activated';
 
 export const spriteEl = (game: Game, id: string, px = 44) => {
   const c = game.party.members.find((m) => m.id === id)!; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.style.cssText = `width:${px}px;height:${px}px;image-rendering:pixelated;background:#0c0c12;border-radius:6px`;
   cv.getContext('2d')!.drawImage(heroSprite(c), 0, 0); return cv;
 };
-export const itemLabel = (it: Item) => `${it.name}${it.qty && it.qty > 1 ? ` ×${it.qty}` : ''}`;
+export const itemLabel = (it: Item) => `${it.name}${it.qty && it.qty > 1 ? ` ×${it.qty}` : ''}${it.act?.charges !== undefined && it.kind !== 'weapon' ? ` (${it.act.charges} charges)` : ''}`;
 const cap = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (x) => x.toUpperCase());
 
 function prepareModal(game: Game, c: Character, onDone: () => void) {
@@ -56,13 +57,18 @@ export function partySheet(game: Game, onChange: () => void, startId?: string): 
       };
       const ab = abilityScores(c, game.day); const feats = c.feats.length;
       const cons = game.party.inventory.filter((i) => usableConsumable(i) === 'heal');
+      /** Wands, staffs and scrolls of healing spells: anyone who can use them (class list or Use Magic Device) works the item on the selected hero. */
+      const healItems = (target: Character) => itemsOf(game.party, target).flatMap((it) => usesOf(content, target, it).filter((u) => u.kind === 'spell' && u.spell && SPELLBOOK[u.spell]?.k === 'heal' && available(it, u)).map((u) => ({ it, u }))).map(({ it, u }) => {
+        const user = game.party.members.find((m) => m.alive && eligibility(content, m, it, u).ok); const full = target.hp >= dv.hpMax;
+        return h('div', { class: 'row' }, h('span', { class: 'grow' }, `${itemLabel(it)} · ${u.label}`), h('span', { class: 'small dim' }, user ? `used by ${user.name}` : 'nobody can use it'), h('button', { class: 'small', disabled: !user || full || !target.alive, onclick: () => { toast(game.useOnMap(user!, it, u, target)); done(); } }, 'Use'));
+      });
       body = h('div', { class: 'grid g2' },
         h('div', { class: 'col' }, h('h3', null, 'Abilities'), h('div', null, ABILITY_IDS.map((a) => h('span', { class: 'stat', title: ABILITY_NAME[a] }, h('b', null, `${ab[a]} (${sign(dv.mods[a])})`), a.toUpperCase()))),
           h('h3', null, 'Combat'), h('div', null, [['AC', dv.ac], ['Touch', dv.touch], ['Flat-footed', dv.flat], ['BAB', sign(dv.bab)], ['Initiative', sign(dv.init)], ['Speed', `${dv.speed} ft`], ['Fort', sign(dv.fort)], ['Ref', sign(dv.ref)], ['Will', sign(dv.will)], ['Attack', sign(dv.attackBonus)], ...(dv.acp ? [['Check pen.', dv.acp]] : []), ...(dv.spellFail ? [['Spell fail', `${dv.spellFail}%`]] : [])].map(([k, v]) => h('span', { class: 'stat' }, h('b', null, String(v)), String(k)))),
           h('div', { class: 'small dim' }, `Wielding ${dv.weapon}${dv.twoWeapon ? ' and ' + dv.offWeapon : ''}. ${dv.weaponProfOk ? '' : 'Not proficient with this weapon (-4). '}${dv.armorProfOk ? '' : 'Not proficient with this armor or shield. '}`),
           h('div', { class: 'small' }, [rageUses(c) ? `Rage ${rageUses(c) - (c.res.rage ?? 0)}/${rageUses(c)}` : '', smiteUses(c) ? `Smite evil ${smiteUses(c) - (c.res.smite ?? 0)}/${smiteUses(c)}` : '', layOnHandsPool(c) ? `Lay on hands ${layOnHandsPool(c) - (c.res.loh ?? 0)}/${layOnHandsPool(c)}` : '', turnUses(c) ? `Turn undead ${turnUses(c) - (c.res.turn ?? 0)}/${turnUses(c)}` : '', musicUses(c) ? `Bardic music ${musicUses(c) - (c.res.music ?? 0)}/${musicUses(c)}` : '', sneakDice(c) ? `Sneak attack +${sneakDice(c)}d6` : '', c.favored?.length ? `Favored enemy ${c.favored.join(', ')} (+${favoredBonus(c, c.favored[0])})` : ''].filter(Boolean).join(' · ')),
           h('div', { class: 'small dim' }, `${race.traits.join('; ')}`), h('div', { class: 'small dim' }, `${feats} feat${feats === 1 ? '' : 's'}; see the Feats tab.`),
-          h('h3', null, 'Potions'), ...(cons.length ? cons.map((it) => h('div', { class: 'row' }, h('span', { class: 'grow' }, itemLabel(it)), h('button', { class: 'small', disabled: c.hp >= dv.hpMax || !c.alive, onclick: () => { const n = rollDice(parseDice(it.magic?.heal ?? '1d8')); c.hp = Math.min(dv.hpMax, Math.max(c.hp, 0) + n); it.qty = (it.qty ?? 1) - 1; if (it.qty <= 0) game.party.inventory = game.party.inventory.filter((x) => x.uid !== it.uid); toast(`${c.name} heals ${n}`); done(); } }, 'Drink'))) : [h('div', { class: 'small dim' }, 'No potions.')])),
+          h('h3', null, 'Potions and healing items'), ...healItems(c), ...(cons.length ? cons.map((it) => h('div', { class: 'row' }, h('span', { class: 'grow' }, itemLabel(it)), h('button', { class: 'small', disabled: c.hp >= dv.hpMax || !c.alive, onclick: () => { const n = rollDice(parseDice(it.magic?.heal ?? '1d8')); c.hp = Math.min(dv.hpMax, Math.max(c.hp, 0) + n); it.qty = (it.qty ?? 1) - 1; if (it.qty <= 0) game.party.inventory = game.party.inventory.filter((x) => x.uid !== it.uid); toast(`${c.name} heals ${n}`); done(); } }, 'Drink'))) : [h('div', { class: 'small dim' }, 'No potions.')])),
         h('div', { class: 'col', style: { gap: '4px' } }, h('div', { class: 'row' }, h('h3', { style: { margin: 0 } }, 'Equipment'), h('span', { class: 'grow' }), h('button', { class: 'small', onclick: () => { const n = autoEquip(content, game.party, [c]); toast(n ? `Equipped ${n} item${n > 1 ? 's' : ''}` : 'Nothing better in the pack'); done(); } }, 'Auto-equip best')), ...EQUIP_SLOTS.map(slotRow)));
     } else if (tab === 'skills') {
       const pts = Object.values(content.skills);

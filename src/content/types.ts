@@ -24,6 +24,22 @@ export type ArmorSlot = 'helm' | 'torso' | 'gloves' | 'legs' | 'boots';
 export type TrinketSlot = 'belt' | 'neck' | 'ring' | 'cloak';
 export interface MagicItemDef { id: string; name: string; kind: 'weaponEnh' | 'armorEnh' | 'shieldEnh' | 'deflection' | 'resistance' | 'naturalArmor' | 'ability' | 'potionHeal' | 'skill' | 'speed' | 'weaponMat'; bonus?: number; skill?: string; material?: 'silver' | 'cold_iron' | 'adamantine'; slot?: string; ability?: AbilityId; heal?: string; price: number; tier: 'minor' | 'medium' | 'major' }
 
+/** What a weapon, armor or shield special ability does (interpreted by src/rules/specials.ts and combat.ts). */
+export type SpecialFx =
+  | { t: 'energy'; type: 'acid' | 'cold' | 'electricity' | 'fire' | 'sonic'; dice: string; burst?: string }
+  | { t: 'bane'; type: string; sub?: string }
+  | { t: 'align'; as: 'good' | 'evil' | 'lawful' | 'chaotic'; vs: 'good' | 'evil' | 'lawful' | 'chaotic'; dice: string }
+  | { t: 'thundering' } | { t: 'keen' } | { t: 'ghost' } | { t: 'defending' } | { t: 'cleaving' } | { t: 'vicious' } | { t: 'wounding' } | { t: 'disruption'; dc: number } | { t: 'speed' } | { t: 'brilliant' } | { t: 'vorpal' } | { t: 'distance' } | { t: 'seeking' }
+  | { t: 'withering'; dc: number }
+  | { t: 'fortify'; pct: number } | { t: 'sr'; sr: number } | { t: 'resist'; type: string; amount: number } | { t: 'skill'; skill: string; bonus: number } | { t: 'dr'; amount: number; bypass: string } | { t: 'deflect' };
+/** A special ability: it adds `eq` to the item's bonus for pricing (bonus squared times 2,000 gp for weapons, 1,000 gp for armor) and/or a flat price. `w` holds the SRD random-generation weights (minor, medium, major). */
+export interface SpecialDef { id: string; name: string; applies: 'melee' | 'ranged' | 'weapon' | 'armor' | 'shield' | 'armorShield'; eq: number; flat?: number; group: string; dtype?: string[]; w: { melee?: number[]; ranged?: number[]; armor?: number[] }; fx: SpecialFx; text: string }
+/** Wands, staffs and rods. A wand holds one spell, a staff several (each costing charges), a rod has a unique power. */
+export interface ActivatedDef {
+  id: string; name: string; form: 'wand' | 'staff' | 'rod'; price: number; cl: number; /** spell level (wands) */ level?: number; spell?: string; charges?: number; w: number[];
+  spells?: { spell: string; charges: number; level?: number }[]; weapon?: { base: string; enchant: number; specials?: string[] }; init?: number; text?: string;
+  rod?: { kind: 'meta'; meta: 'empower' | 'extend' | 'maximize' | 'quicken'; maxLevel: number; perDay: number } | { kind: 'powers'; powers: string[] } | { kind: 'wonder' };
+}
 export interface MonsterAttack { name: string; enchant?: number; count: number; bonuses: number[]; kind: 'melee' | 'ranged'; touch: boolean; dice: string | null; mod: number; critRange: number; critMult: number; extra: string; auto?: boolean }
 export interface Monster {
   id: string; name: string; size: string; type: string; genotype: Genotype; subtypes: string[]; hd: number; die: number; hdBonus: number; hp: number; init: number;
@@ -50,6 +66,6 @@ export interface PackManifest { id: string; name: string; version: string; prior
 export interface Content {
   packs: PackManifest[];
   races: Record<string, Race>; classes: Record<string, ClassDef>; skills: Record<string, Skill>; feats: Record<string, Feat>; spells: Record<string, SpellDef>;
-  weapons: Record<string, Weapon>; armor: Record<string, Armor>; goods: Record<string, Good>; magicItems: Record<string, MagicItemDef>; monsters: Record<string, Monster>;
+  weapons: Record<string, Weapon>; armor: Record<string, Armor>; goods: Record<string, Good>; magicItems: Record<string, MagicItemDef>; monsters: Record<string, Monster>; specials: Record<string, SpecialDef>; activated: Record<string, ActivatedDef>;
   structures: Record<string, StructureDef>; quests: Record<string, QuestTemplate>; treasure: TreasureDef; names: NamesDef;
 }

@@ -2,7 +2,7 @@
 Usage: python3 tools/srd35/build.py   (needs the SRD 3.5 markdown checkout; see common.py)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import classes, equipment, monsters, spells, treasure, dragons
+import classes, equipment, monsters, spells, treasure, dragons, activated
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'content', 'core')
 
@@ -70,7 +70,7 @@ def magic_items():
     return out
 
 # skills with no role in this game (removed from the pack)
-REMOVED_SKILLS = {'disguise', 'forgery', 'handle_animal', 'ride', 'sleight_of_hand', 'speak_language', 'use_magic_device'}
+REMOVED_SKILLS = {'disguise', 'forgery', 'handle_animal', 'ride', 'sleight_of_hand', 'speak_language'}  # use_magic_device returned: it activates wands, staffs and scrolls
 
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
@@ -89,7 +89,7 @@ def main():
         if x['kind'] == 'shields': x['kind'] = 'shield'
     g = equipment.goods(); ms = monsters.parse_blocks() + dragons.parse_dragons(); sp = spells.parse_spells(); fe = spells.parse_feats(); tr = treasure.treasure()
     write('races.json', RACES); write('skills.json', sk); write('classes.json', cl); write('weapons.json', w); write('armor.json', a); write('goods.json', g)
-    write('bestiary.json', ms); write('spells.json', sp); write('feats.json', fe); write('treasure.json', tr); write('magic-items.json', magic_items())
+    write('bestiary.json', ms); write('spells.json', sp); write('feats.json', fe); write('treasure.json', tr); write('magic-items.json', magic_items()); write('specials.json', activated.specials()); write('activated.json', activated.activated({x['id'] for x in sp}))
     print({k: len(v) for k, v in {'races': RACES, 'skills': sk, 'classes': cl, 'weapons': w, 'armor': a, 'goods': g, 'monsters': ms, 'spells': sp, 'feats': fe}.items()})
 
 if __name__ == '__main__': main()

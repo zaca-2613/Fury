@@ -12,21 +12,21 @@ Applied to any weapon, armor or shield (the base item is chosen when it drops or
 
 | Item | Tier | Extra price (gp) | Craft: example | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| +1 weapon | minor | 2,300 | +1 Longsword: 2,894 gp | 1 | 25.5 | 80.5 | 143.0 | 21.5 |
-| +2 weapon | medium | 8,300 | +2 Longsword: 10,394 gp | 3 | 2.0 | 15.5 | 34.0 | 62.5 |
-| +3 weapon | medium | 18,300 | +3 Longsword: 22,894 gp | 3 | 5.5 | 14.0 | 31.0 | 59.0 |
-| +4 weapon | major | 32,300 | +4 Longsword: 40,394 gp | 7 | - | 0.5 | 4.0 | 32.5 |
-| +5 weapon | major | 50,300 | +5 Longsword: 62,894 gp | 7 | - | 1.5 | 3.5 | 28.5 |
-| +1 armor | minor | 1,150 | +1 Chainmail: 1,625 gp | 1 | 9.0 | 61.0 | 85.0 | 15.0 |
-| +2 armor | medium | 4,150 | +2 Chainmail: 5,375 gp | 3 | 2.0 | 15.0 | 26.5 | 39.0 |
-| +3 armor | medium | 9,150 | +3 Chainmail: 11,625 gp | 3 | 4.0 | 9.5 | 25.5 | 47.0 |
-| +4 armor | major | 16,150 | +4 Chainmail: 20,375 gp | 7 | - | 0.5 | 2.0 | 21.0 |
-| +5 armor | major | 25,150 | +5 Chainmail: 31,625 gp | 7 | - | 0.5 | 5.5 | 27.0 |
-| +1 shield | minor | 1,150 | +1 Shield, heavy steel: 1,463 gp | 1 | 10.5 | 61.5 | 76.0 | 12.5 |
-| +2 shield | medium | 4,150 | +2 Shield, heavy steel: 5,213 gp | 3 | 2.0 | 10.5 | 22.0 | 43.0 |
-| +3 shield | medium | 9,150 | +3 Shield, heavy steel: 11,463 gp | 3 | 2.0 | 9.5 | 20.0 | 43.0 |
-| +4 shield | major | 16,150 | +4 Shield, heavy steel: 20,213 gp | 7 | - | 0.5 | 1.5 | 28.5 |
-| +5 shield | major | 25,150 | +5 Shield, heavy steel: 31,463 gp | 7 | - | - | 2.5 | 25.0 |
+| +1 weapon | minor | 2,300 | +1 Longsword: 2,894 gp | 1 | 17.5 | 64.5 | 105.0 | 21.5 |
+| +2 weapon | medium | 8,300 | +2 Longsword: 10,394 gp | 3 | 2.5 | 12.5 | 27.0 | 53.0 |
+| +3 weapon | medium | 18,300 | +3 Longsword: 22,894 gp | 3 | 2.0 | 17.0 | 29.5 | 55.5 |
+| +4 weapon | major | 32,300 | +4 Longsword: 40,394 gp | 7 | - | - | 1.0 | 23.5 |
+| +5 weapon | major | 50,300 | +5 Longsword: 62,894 gp | 7 | - | 1.0 | 1.5 | 29.0 |
+| +1 armor | minor | 1,150 | +1 Chainmail: 1,625 gp | 1 | 5.5 | 46.0 | 64.5 | 13.0 |
+| +2 armor | medium | 4,150 | +2 Chainmail: 5,375 gp | 3 | 2.0 | 7.0 | 17.5 | 30.0 |
+| +3 armor | medium | 9,150 | +3 Chainmail: 11,625 gp | 3 | 3.5 | 5.5 | 16.0 | 34.5 |
+| +4 armor | major | 16,150 | +4 Chainmail: 20,375 gp | 7 | - | - | 0.5 | 14.5 |
+| +5 armor | major | 25,150 | +5 Chainmail: 31,625 gp | 7 | - | 0.5 | 0.5 | 16.0 |
+| +1 shield | minor | 1,150 | +1 Shield, heavy steel: 1,463 gp | 1 | 14.0 | 52.0 | 61.0 | 12.0 |
+| +2 shield | medium | 4,150 | +2 Shield, heavy steel: 5,213 gp | 3 | 1.5 | 9.0 | 20.5 | 27.0 |
+| +3 shield | medium | 9,150 | +3 Shield, heavy steel: 11,463 gp | 3 | 3.0 | 6.0 | 20.5 | 37.5 |
+| +4 shield | major | 16,150 | +4 Shield, heavy steel: 20,213 gp | 7 | - | 1.5 | 2.5 | 15.5 |
+| +5 shield | major | 25,150 | +5 Shield, heavy steel: 31,463 gp | 7 | - | 1.0 | 2.0 | 17.5 |
 
 ## Special-material weapons
 
@@ -34,91 +34,276 @@ Needed against damage reduction such as /silver, /cold iron and /adamantine. Pri
 
 | Item | Tier | Extra price (gp) | Craft: example (longsword) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Alchemically silvered weapon | minor | 90 | Silver Longsword: 132 gp | 1 | 31.0 | 34.5 | 58.0 | 10.0 |
-| Cold iron weapon | minor | x2 base | Cold iron Longsword: 38 gp | 1 | 33.0 | 28.0 | 57.0 | 9.5 |
-| Adamantine weapon | medium | 3,000 | Adamantine Longsword: 4,144 gp | 3 | 0.5 | 9.0 | 15.0 | 24.5 |
+| Alchemically silvered weapon | minor | 90 | Silver Longsword: 132 gp | 1 | 36.5 | 27.5 | 40.5 | 6.0 |
+| Cold iron weapon | minor | x2 base | Cold iron Longsword: 38 gp | 1 | 23.0 | 26.0 | 47.5 | 9.0 |
+| Adamantine weapon | medium | 3,000 | Adamantine Longsword: 4,144 gp | 3 | 0.5 | 6.5 | 8.0 | 17.5 |
 
 ## Rings
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ring of protection +1 | +1 deflection AC | minor | 2,000 | 2,500 | 1 | 10.0 | 44.5 | 79.5 | 14.5 |
-| Ring of protection +2 | +2 deflection AC | medium | 8,000 | 10,000 | 3 | 1.0 | 7.5 | 15.0 | 26.5 |
-| Ring of protection +3 | +3 deflection AC | medium | 18,000 | 22,500 | 3 | 3.5 | 8.5 | 20.5 | 28.5 |
-| Ring of protection +4 | +4 deflection AC | major | 32,000 | 40,000 | 7 | - | 1.5 | 2.5 | 16.5 |
-| Ring of protection +5 | +5 deflection AC | major | 50,000 | 62,500 | 7 | - | 0.5 | 1.0 | 16.5 |
+| Ring of protection +1 | +1 deflection AC | minor | 2,000 | 2,500 | 1 | 11.5 | 37.5 | 50.5 | 11.5 |
+| Ring of protection +2 | +2 deflection AC | medium | 8,000 | 10,000 | 3 | 2.0 | 4.5 | 12.5 | 26.0 |
+| Ring of protection +3 | +3 deflection AC | medium | 18,000 | 22,500 | 3 | - | 8.0 | 11.0 | 24.5 |
+| Ring of protection +4 | +4 deflection AC | major | 32,000 | 40,000 | 7 | - | 0.5 | 2.0 | 13.5 |
+| Ring of protection +5 | +5 deflection AC | major | 50,000 | 62,500 | 7 | - | 0.5 | 1.0 | 13.0 |
 
 ## Amulets and periapts
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amulet of natural armor +1 | +1 natural armor | minor | 2,000 | 2,500 | 1 | 12.5 | 47.5 | 73.5 | 8.0 |
-| Periapt of Wisdom +2 | Wisdom +2 | minor | 4,000 | 5,000 | 1 | 14.0 | 42.0 | 65.0 | 12.5 |
-| Amulet of natural armor +2 | +2 natural armor | medium | 8,000 | 10,000 | 3 | 1.5 | 10.5 | 21.0 | 31.0 |
-| Periapt of Wisdom +4 | Wisdom +4 | medium | 16,000 | 20,000 | 3 | 2.5 | 10.0 | 15.0 | 41.0 |
-| Amulet of natural armor +3 | +3 natural armor | medium | 18,000 | 22,500 | 3 | 2.5 | 10.5 | 15.5 | 24.5 |
-| Amulet of natural armor +4 | +4 natural armor | major | 32,000 | 40,000 | 7 | - | 0.5 | - | 17.0 |
-| Periapt of Wisdom +6 | Wisdom +6 | major | 36,000 | 45,000 | 7 | - | 0.5 | 2.5 | 13.5 |
-| Amulet of natural armor +5 | +5 natural armor | major | 50,000 | 62,500 | 7 | - | 0.5 | 1.0 | 16.5 |
+| Amulet of natural armor +1 | +1 natural armor | minor | 2,000 | 2,500 | 1 | 12.0 | 25.5 | 54.5 | 7.0 |
+| Periapt of Wisdom +2 | Wisdom +2 | minor | 4,000 | 5,000 | 1 | 8.5 | 42.0 | 57.0 | 8.5 |
+| Amulet of natural armor +2 | +2 natural armor | medium | 8,000 | 10,000 | 3 | 1.0 | 7.5 | 15.0 | 29.0 |
+| Periapt of Wisdom +4 | Wisdom +4 | medium | 16,000 | 20,000 | 3 | 0.5 | 11.5 | 7.5 | 31.5 |
+| Amulet of natural armor +3 | +3 natural armor | medium | 18,000 | 22,500 | 3 | 1.5 | 5.0 | 13.5 | 33.5 |
+| Amulet of natural armor +4 | +4 natural armor | major | 32,000 | 40,000 | 7 | - | - | 0.5 | 12.5 |
+| Periapt of Wisdom +6 | Wisdom +6 | major | 36,000 | 45,000 | 7 | - | - | 1.0 | 13.0 |
+| Amulet of natural armor +5 | +5 natural armor | major | 50,000 | 62,500 | 7 | - | 0.5 | 1.0 | 8.5 |
 
 ## Belts
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Belt of giant strength +2 | Strength +2 | minor | 4,000 | 5,000 | 1 | 11.0 | 46.0 | 69.0 | 11.5 |
-| Belt of incredible Constitution +2 | Constitution +2 | minor | 4,000 | 5,000 | 1 | 8.5 | 43.0 | 66.5 | 13.0 |
-| Belt of giant strength +4 | Strength +4 | medium | 16,000 | 20,000 | 3 | 1.0 | 5.5 | 15.5 | 27.5 |
-| Belt of incredible Constitution +4 | Constitution +4 | medium | 16,000 | 20,000 | 3 | 2.0 | 10.0 | 16.5 | 32.0 |
-| Belt of giant strength +6 | Strength +6 | major | 36,000 | 45,000 | 7 | - | - | 1.5 | 18.0 |
-| Belt of incredible Constitution +6 | Constitution +6 | major | 36,000 | 45,000 | 7 | - | - | 2.5 | 16.5 |
+| Belt of giant strength +2 | Strength +2 | minor | 4,000 | 5,000 | 1 | 11.5 | 34.5 | 51.5 | 10.0 |
+| Belt of incredible Constitution +2 | Constitution +2 | minor | 4,000 | 5,000 | 1 | 13.0 | 28.5 | 60.0 | 12.5 |
+| Belt of giant strength +4 | Strength +4 | medium | 16,000 | 20,000 | 3 | 1.0 | 9.0 | 14.0 | 30.5 |
+| Belt of incredible Constitution +4 | Constitution +4 | medium | 16,000 | 20,000 | 3 | 2.0 | 5.0 | 17.0 | 23.0 |
+| Belt of giant strength +6 | Strength +6 | major | 36,000 | 45,000 | 7 | - | 1.0 | 1.5 | 10.5 |
+| Belt of incredible Constitution +6 | Constitution +6 | major | 36,000 | 45,000 | 7 | - | 0.5 | 2.0 | 9.0 |
 
 ## Helms and eyewear
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Eyes of the eagle | +5 spot | minor | 2,500 | 3,125 | 1 | 11.0 | 41.5 | 75.5 | 11.0 |
-| Goggles of minute seeing | +5 search | minor | 2,500 | 3,125 | 1 | 15.0 | 40.5 | 77.0 | 9.5 |
-| Headband of intellect +2 | Intelligence +2 | minor | 4,000 | 5,000 | 1 | 15.5 | 49.0 | 70.5 | 9.0 |
-| Headband of intellect +4 | Intelligence +4 | medium | 16,000 | 20,000 | 3 | 1.5 | 8.0 | 18.0 | 32.5 |
-| Headband of intellect +6 | Intelligence +6 | major | 36,000 | 45,000 | 7 | - | 0.5 | 1.5 | 15.5 |
+| Eyes of the eagle | +5 spot | minor | 2,500 | 3,125 | 1 | 11.0 | 30.5 | 62.0 | 10.0 |
+| Goggles of minute seeing | +5 search | minor | 2,500 | 3,125 | 1 | 11.0 | 29.0 | 49.0 | 11.5 |
+| Headband of intellect +2 | Intelligence +2 | minor | 4,000 | 5,000 | 1 | 8.0 | 37.0 | 41.0 | 11.5 |
+| Headband of intellect +4 | Intelligence +4 | medium | 16,000 | 20,000 | 3 | 1.5 | 7.0 | 11.5 | 23.0 |
+| Headband of intellect +6 | Intelligence +6 | major | 36,000 | 45,000 | 7 | - | 0.5 | 1.5 | 7.0 |
 
 ## Gloves
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gloves of Dexterity +2 | Dexterity +2 | minor | 4,000 | 5,000 | 1 | 8.0 | 38.0 | 62.5 | 9.0 |
-| Gloves of swimming and climbing | +5 climb | medium | 6,250 | 7,813 | 3 | 4.0 | 7.5 | 16.0 | 30.5 |
-| Gloves of Dexterity +4 | Dexterity +4 | medium | 16,000 | 20,000 | 3 | 1.5 | 10.0 | 14.5 | 33.5 |
-| Gloves of Dexterity +6 | Dexterity +6 | major | 36,000 | 45,000 | 7 | - | - | 2.5 | 18.0 |
+| Gloves of Dexterity +2 | Dexterity +2 | minor | 4,000 | 5,000 | 1 | 10.0 | 32.5 | 58.0 | 12.0 |
+| Gloves of swimming and climbing | +5 climb | medium | 6,250 | 7,813 | 3 | 1.0 | 7.0 | 15.5 | 26.0 |
+| Gloves of Dexterity +4 | Dexterity +4 | medium | 16,000 | 20,000 | 3 | 2.0 | 9.5 | 16.5 | 25.0 |
+| Gloves of Dexterity +6 | Dexterity +6 | major | 36,000 | 45,000 | 7 | - | - | - | 11.0 |
 
 ## Boots
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Boots of elvenkind | +5 move silently | minor | 2,500 | 3,125 | 1 | 10.0 | 37.0 | 65.0 | 8.5 |
-| Boots of striding and springing | +10 ft speed | medium | 5,500 | 6,875 | 3 | 2.0 | 6.5 | 21.0 | 31.0 |
+| Boots of elvenkind | +5 move silently | minor | 2,500 | 3,125 | 1 | 9.5 | 32.5 | 57.5 | 6.5 |
+| Boots of striding and springing | +10 ft speed | medium | 5,500 | 6,875 | 3 | 1.5 | 3.0 | 13.0 | 23.5 |
 
 ## Cloaks
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Cloak of resistance +1 | +1 on all saves | minor | 1,000 | 1,250 | 1 | 15.5 | 41.0 | 73.5 | 13.5 |
-| Cloak of elvenkind | +5 hide | minor | 2,500 | 3,125 | 1 | 9.0 | 32.0 | 63.0 | 7.5 |
-| Cloak of resistance +2 | +2 on all saves | medium | 4,000 | 5,000 | 3 | 0.5 | 8.5 | 17.5 | 35.0 |
-| Cloak of Charisma +2 | Charisma +2 | minor | 4,000 | 5,000 | 1 | 11.0 | 36.0 | 67.0 | 8.5 |
-| Cloak of resistance +3 | +3 on all saves | medium | 9,000 | 11,250 | 3 | 1.0 | 8.0 | 20.5 | 33.5 |
-| Cloak of resistance +4 | +4 on all saves | major | 16,000 | 20,000 | 7 | - | 0.5 | 0.5 | 16.5 |
-| Cloak of Charisma +4 | Charisma +4 | medium | 16,000 | 20,000 | 3 | 2.0 | 7.5 | 25.0 | 29.0 |
-| Cloak of resistance +5 | +5 on all saves | major | 25,000 | 31,250 | 7 | - | - | 2.5 | 20.0 |
-| Cloak of Charisma +6 | Charisma +6 | major | 36,000 | 45,000 | 7 | - | 1.0 | 0.5 | 19.0 |
+| Cloak of resistance +1 | +1 on all saves | minor | 1,000 | 1,250 | 1 | 7.5 | 28.5 | 53.5 | 11.0 |
+| Cloak of elvenkind | +5 hide | minor | 2,500 | 3,125 | 1 | 11.5 | 37.0 | 58.0 | 13.0 |
+| Cloak of resistance +2 | +2 on all saves | medium | 4,000 | 5,000 | 3 | 1.5 | 8.0 | 12.0 | 20.5 |
+| Cloak of Charisma +2 | Charisma +2 | minor | 4,000 | 5,000 | 1 | 8.5 | 37.5 | 41.0 | 6.5 |
+| Cloak of resistance +3 | +3 on all saves | medium | 9,000 | 11,250 | 3 | 2.0 | 5.5 | 10.0 | 27.5 |
+| Cloak of resistance +4 | +4 on all saves | major | 16,000 | 20,000 | 7 | - | - | 1.0 | 7.5 |
+| Cloak of Charisma +4 | Charisma +4 | medium | 16,000 | 20,000 | 3 | 2.5 | 6.5 | 14.5 | 22.5 |
+| Cloak of resistance +5 | +5 on all saves | major | 25,000 | 31,250 | 7 | - | - | 0.5 | 12.5 |
+| Cloak of Charisma +6 | Charisma +6 | major | 36,000 | 45,000 | 7 | - | - | 1.0 | 12.0 |
 
 ## Potions
 
 | Item | Effect | Tier | Market value (gp) | Craft cost (gp) | Days | L1-5 | L6-10 | L11-15 | L16-20 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Potion of cure light wounds | heals 1d8+1 | minor | 50 | 63 | 1 | 42.0 | 126.5 | 217.5 | 31.0 |
-| Potion of cure moderate wounds | heals 2d8+3 | medium | 300 | 375 | 3 | 11.5 | 33.0 | 50.5 | 95.5 |
-| Potion of cure serious wounds | heals 3d8+5 | medium | 750 | 938 | 3 | 4.0 | 26.5 | 51.0 | 104.5 |
+| Potion of cure light wounds | heals 1d8+1 | minor | 50 | 63 | 1 | 19.5 | 111.0 | 162.0 | 28.0 |
+| Potion of cure moderate wounds | heals 2d8+3 | medium | 300 | 375 | 3 | 5.0 | 16.0 | 39.0 | 83.5 |
+| Potion of cure serious wounds | heals 3d8+5 | medium | 750 | 938 | 3 | 1.5 | 9.0 | 34.5 | 65.5 |
+
+## Weapon special abilities
+
+A weapon needs at least a +1 enhancement bonus to carry one. An ability counts as extra bonus for the price: the item costs the weapon, +300 gp (masterwork), and (enhancement + ability bonus) squared x 2,000 gp. Enhancement plus abilities never total more than +10. Abilities of the same family do not combine (flaming and flaming burst, holy and unholy ...). Choose them in the Craft tab of a shop. Bane comes in 25 kinds (one per creature type or subtype); the table lists them as one entry.
+
+| Ability | Applies to | Bonus | Effect | L1-5 per 1000 items | L6-10 per 1000 items | L11-15 per 1000 items | L16-20 per 1000 items |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Defending | melee | +0.5 bonus | Moves some or all of its enhancement bonus into AC at the start of your turn (the game does it for you when two or more foes are on you or you are below 60% health). | - | 1.5 | 1.5 | 2.5 |
+| Distance | ranged | +0.5 bonus | Double range increment. | - | 0.5 | 2.5 | 0.5 |
+| Keen | melee (slashing or piercing) | +0.5 bonus | Doubles the threat range. Piercing or slashing weapons only. | 0.5 | 1.5 | 0.5 | 1.0 |
+| Mighty cleaving | melee | +0.5 bonus | With the Cleave feat, one extra cleave per round. | 0.5 | 1.0 | 1.5 | 2.5 |
+| Thundering | any weapon | +0.5 bonus | A critical hit adds 1d8 sonic damage (x3: 2d8, x4: 3d8) and the target must save (Fort DC 14) or be deafened. | - | 1.0 | 1.0 | 3.0 |
+| Flaming | any weapon | +1 bonus | +1d6 fire damage on a hit. | 0.5 | 5.5 | 6.0 | 7.0 |
+| Frost | any weapon | +1 bonus | +1d6 cold damage on a hit. | - | 3.0 | 6.0 | 9.5 |
+| Ghost touch | melee | +1 bonus | Damages incorporeal creatures normally (no 50% miss chance). | 0.5 | 1.0 | 6.0 | 4.5 |
+| Seeking | ranged | +1 bonus | Ignores miss chances from concealment (blur, displacement, invisibility). | - | 1.0 | 0.5 | - |
+| Shock | any weapon | +1 bonus | +1d6 electricity damage on a hit. | - | 3.0 | 8.5 | 7.0 |
+| Flaming burst | any weapon | +1.5 bonus | +1d6 fire damage on a hit; a critical hit adds 1d10 (x3: 2d10, x4: 3d10) more. | 0.5 | 0.5 | 1.5 | 4.0 |
+| Icy burst | any weapon | +1.5 bonus | +1d6 cold damage on a hit; a critical hit adds 1d10 (x3: 2d10, x4: 3d10) more. | - | - | 1.0 | 4.0 |
+| Shocking burst | any weapon | +1.5 bonus | +1d6 electricity damage on a hit; a critical hit adds 1d10 (x3: 2d10, x4: 3d10) more. | - | 0.5 | 2.0 | 3.0 |
+| Vicious | melee | +1.5 bonus | +2d6 damage to the target and 1d6 to the wielder on every hit. | 1.0 | 1.0 | 2.5 | 2.0 |
+| Anarchic | any weapon | +2 bonus | Chaotic-aligned (beats DR/chaotic): +2d6 damage against lawful creatures. | - | - | 2.0 | 3.5 |
+| Axiomatic | any weapon | +2 bonus | Lawful-aligned (beats DR/lawful): +2d6 damage against chaotic creatures. | - | 0.5 | 0.5 | 2.0 |
+| Disruption | melee (bludgeoning) | +2 bonus | Bludgeoning only. An undead creature that is hit must make a DC 14 Will save or be destroyed. | - | - | 0.5 | 1.0 |
+| Holy | any weapon | +2 bonus | Good-aligned (beats DR/good): +2d6 damage against evil creatures. | - | 0.5 | 1.0 | 4.5 |
+| Unholy | any weapon | +2 bonus | Evil-aligned (beats DR/evil): +2d6 damage against good creatures. | - | 0.5 | 0.5 | 2.0 |
+| Wounding | any weapon | +2 bonus | Each hit causes 1 point of Constitution damage from blood loss (the target bleeds for a point or more of hit points a round; immune: creatures not subject to critical hits). | - | 0.5 | 1.0 | 0.5 |
+| Speed | any weapon | +3 bonus | One extra attack at full bonus when you make a full attack (does not stack with haste). | - | - | - | - |
+| Brilliant energy | any weapon | +4 bonus | Ignores armor, shield and natural armor bonuses to AC. Cannot harm undead or constructs. | - | - | - | - |
+| Vorpal | melee (slashing) | +5 bonus | Slashing only. A natural 20 that is confirmed as a critical severs the head: the target dies (not oozes, plants, undead or constructs). | - | - | - | - |
+| Bane (26 kinds, e.g. aberration bane, animal bane, construct bane, dragon bane) | any weapon | +1 bonus | Against its foe: +2 on attack and damage rolls and +2d6 damage. | 0.5 | 4.0 | 4.5 | 3.5 |
+
+## Armor and shield special abilities
+
+Armor or a shield needs at least +1 enhancement. Price: (enhancement + ability bonus) squared x 1,000 gp, plus any flat price below.
+
+| Ability | Applies to | Price | Effect | L1-5 per 1000 items | L6-10 per 1000 items | L11-15 per 1000 items | L16-20 per 1000 items |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Shadow | armor | +3,750 gp | +5 competence bonus on Hide checks. | 1.5 | 2.5 | 1.5 | 2.5 |
+| Silent moves | armor | +3,750 gp | +5 competence bonus on Move Silently checks. | - | 2.5 | 3.0 | 2.0 |
+| Slick | armor | +3,750 gp | +5 competence bonus on Escape Artist checks. | - | 3.0 | 2.5 | 1.0 |
+| Acid resistance | armor or shield | +6,000 gp | Absorbs the first 10 points of acid damage from each attack. | 0.5 | 2.0 | 1.5 | 5.0 |
+| Cold resistance | armor or shield | +6,000 gp | Absorbs the first 10 points of cold damage from each attack. | 1.0 | 0.5 | 2.0 | 3.5 |
+| Electricity resistance | armor or shield | +6,000 gp | Absorbs the first 10 points of electricity damage from each attack. | 0.5 | 1.0 | 2.0 | 5.5 |
+| Fire resistance | armor or shield | +6,000 gp | Absorbs the first 10 points of fire damage from each attack. | - | 1.5 | 3.0 | 6.0 |
+| Sonic resistance | armor or shield | +6,000 gp | Absorbs the first 10 points of sonic damage from each attack. | 0.5 | 0.5 | 3.0 | 5.5 |
+| Acid resistance, improved | armor or shield | +14,000 gp | Absorbs the first 20 points of acid damage from each attack. | - | 0.5 | 0.5 | 5.0 |
+| Cold resistance, improved | armor or shield | +14,000 gp | Absorbs the first 20 points of cold damage from each attack. | - | - | 0.5 | 2.5 |
+| Electricity resistance, improved | armor or shield | +14,000 gp | Absorbs the first 20 points of electricity damage from each attack. | - | 0.5 | - | 2.5 |
+| Fire resistance, improved | armor or shield | +14,000 gp | Absorbs the first 20 points of fire damage from each attack. | - | - | 0.5 | 2.5 |
+| Sonic resistance, improved | armor or shield | +14,000 gp | Absorbs the first 20 points of sonic damage from each attack. | - | - | 0.5 | 4.0 |
+| Shadow, improved | armor | +15,000 gp | +10 competence bonus on Hide checks. | 0.5 | - | 1.5 | 5.0 |
+| Silent moves, improved | armor | +15,000 gp | +10 competence bonus on Move Silently checks. | 0.5 | 2.5 | 0.5 | 3.5 |
+| Slick, improved | armor | +15,000 gp | +10 competence bonus on Escape Artist checks. | 1.5 | 0.5 | 2.0 | 3.0 |
+| Acid resistance, greater | armor or shield | +22,000 gp | Absorbs the first 30 points of acid damage from each attack. | - | - | - | - |
+| Cold resistance, greater | armor or shield | +22,000 gp | Absorbs the first 30 points of cold damage from each attack. | - | - | - | 0.5 |
+| Electricity resistance, greater | armor or shield | +22,000 gp | Absorbs the first 30 points of electricity damage from each attack. | - | - | 0.5 | 0.5 |
+| Fire resistance, greater | armor or shield | +22,000 gp | Absorbs the first 30 points of fire damage from each attack. | - | - | - | - |
+| Sonic resistance, greater | armor or shield | +22,000 gp | Absorbs the first 30 points of sonic damage from each attack. | - | - | - | 0.5 |
+| Shadow, greater | armor | +33,750 gp | +15 competence bonus on Hide checks. | - | - | - | 1.5 |
+| Silent moves, greater | armor | +33,750 gp | +15 competence bonus on Move Silently checks. | - | - | - | 1.5 |
+| Slick, greater | armor | +33,750 gp | +15 competence bonus on Escape Artist checks. | - | - | - | 0.5 |
+| Fortification, light | armor or shield | +0.5 bonus | 25% chance to turn a critical hit or sneak attack into normal damage. | 1.5 | 4.5 | 6.5 | 1.5 |
+| Spell resistance (13) | armor or shield | +1 bonus | Spell resistance 13 while worn. | 1.5 | 4.0 | 2.0 | 2.5 |
+| Arrow deflection | shield | +1.5 bonus | Once per round a ranged hit can be deflected (Reflex DC 20 + the missile's enhancement). | 2.5 | 3.5 | 4.5 | 5.0 |
+| Fortification, moderate | armor or shield | +1.5 bonus | 75% chance to turn a critical hit or sneak attack into normal damage. | - | - | 1.5 | 5.0 |
+| Spell resistance (15) | armor or shield | +1.5 bonus | Spell resistance 15 while worn. | 1.0 | 2.0 | 1.5 | 4.0 |
+| Spell resistance (17) | armor or shield | +2 bonus | Spell resistance 17 while worn. | - | - | 0.5 | 3.0 |
+| Fortification, heavy | armor or shield | +2.5 bonus | Critical hits and sneak attacks do normal damage. | - | - | - | 1.5 |
+| Spell resistance (19) | armor or shield | +2.5 bonus | Spell resistance 19 while worn. | - | - | 0.5 | - |
+| Invulnerability | armor | +4 bonus | Damage reduction 5/magic. | - | - | 1.0 | 2.5 |
+
+## Scrolls
+
+A scroll holds one spell, cast once. Any spell the game can play in battle can be scribed. Price = spell level x caster level x 25 gp (a 0-level spell counts as a half level); the caster level is the lowest that can cast it (twice the spell level minus one). Casters read scrolls of their kind (arcane or divine) if the spell is on their class list; anyone else needs Use Magic Device (DC 20 + the scroll's caster level). If the scroll's caster level is higher than yours you must roll d20 + your caster level against its caster level + 1 or the scroll is lost.
+
+| Spell level | Caster level | Price (gp) | Craft cost (gp) | Craft time | Spells available |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 13 | 16 | 1 day (village) | 9 |
+| 1 | 1 | 25 | 32 | 1 day (village) | 35 |
+| 2 | 3 | 150 | 188 | 1 day (village) | 28 |
+| 3 | 5 | 375 | 469 | 3 days (town) | 21 |
+| 4 | 7 | 700 | 875 | 3 days (town) | 14 |
+| 5 | 9 | 1,125 | 1,407 | 3 days (town) | 9 |
+| 6 | 11 | 1,650 | 2,063 | 7 days (city) | 15 |
+| 7 | 13 | 2,275 | 2,844 | 7 days (city) | 11 |
+| 8 | 15 | 3,000 | 3,750 | 7 days (city) | 6 |
+| 9 | 17 | 3,825 | 4,782 | 7 days (city) | 3 |
+
+Scrolls are about 0.13 per treasure roll on average.
+
+## Wands
+
+A wand holds one spell and has 50 charges (found ones are partly used). Price = spell level x caster level x 750 gp for a full wand; an empty wand is worth nothing. Using one is a standard action. Casters use wands of spells on their class list; anyone else needs Use Magic Device (DC 20). Save DCs are 10 + spell level + half the spell level.
+
+| Item | Caster level | Price (gp) | Effect | Craft cost (gp) | Craft time (needs) | L1-5 per 1000 items | L6-10 per 1000 items | L11-15 per 1000 items | L16-20 per 1000 items |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Wand of burning hands | 1 | 750 | 5d4@CL10 fire damage (area), ref save half | 938 | 1 days (village) | 1.0 | 1.0 | 7.5 | - |
+| Wand of charm person | 1 | 750 | charmed, will save | 938 | 1 days (village) | 1.0 | 3.0 | 4.0 | - |
+| Wand of color spray | 1 | 750 | stunned (area) | 938 | 1 days (village) | 1.0 | 3.5 | 4.5 | 1.0 |
+| Wand of cure light wounds | 1 | 750 | heals 1d8+5@CL10 | 938 | 1 days (village) | 1.0 | 3.0 | 9.0 | 0.5 |
+| Wand of enlarge person | 1 | 750 | str +2 and more | 938 | 1 days (village) | 0.5 | 3.5 | 5.5 | - |
+| Wand of magic missile (1st level) | 1 | 750 | auto-hit bolts@CL10 force damage | 938 | 1 days (village) | 1.0 | 4.0 | 3.0 | - |
+| Wand of shocking grasp | 1 | 750 | 5d6@CL10 electricity damage | 938 | 1 days (village) | - | 3.5 | 5.0 | 0.5 |
+| Wand of magic missile (3rd level) | 3 | 2,250 | auto-hit bolts@CL10 force damage | 2,813 | 1 days (village) | 1.0 | 2.0 | 1.0 | - |
+| Wand of magic missile (5th level) | 5 | 3,750 | auto-hit bolts@CL10 force damage | 4,688 | 1 days (village) | 0.5 | 1.5 | 3.5 | 5.0 |
+| Wand of bear's endurance | 3 | 4,500 | con +4 | 5,625 | 1 days (village) | 2.0 | 3.0 | 10.0 | 8.0 |
+| Wand of bull's strength | 3 | 4,500 | str +4 | 5,625 | 1 days (village) | 3.5 | 4.5 | 8.0 | 6.5 |
+| Wand of cat's grace | 3 | 4,500 | dex +4 | 5,625 | 1 days (village) | 1.0 | 2.0 | 4.0 | 8.0 |
+| Wand of cure moderate wounds | 3 | 4,500 | heals 2d8+10@CL10 | 5,625 | 1 days (village) | 1.5 | 1.5 | 12.0 | 7.0 |
+| Wand of eagle's splendor | 3 | 4,500 | cha +4 | 5,625 | 1 days (village) | 0.5 | 3.0 | 8.5 | 4.0 |
+| Wand of false life | 3 | 4,500 | temphp +18 | 5,625 | 1 days (village) | 0.5 | 3.5 | 7.5 | 5.5 |
+| Wand of fox's cunning | 3 | 4,500 | int +4 | 5,625 | 1 days (village) | - | 5.0 | 8.0 | 9.5 |
+| Wand of hold person | 3 | 4,500 | held, will save | 5,625 | 1 days (village) | 0.5 | 3.0 | 7.5 | 0.5 |
+| Wand of invisibility | 3 | 4,500 | miss +50 | 5,625 | 1 days (village) | 1.5 | 4.5 | 6.5 | 3.5 |
+| Wand of acid arrow | 3 | 4,500 | 2d4@CL10 acid damage | 5,625 | 1 days (village) | 2.0 | 6.5 | 3.0 | 2.0 |
+| Wand of mirror image | 3 | 4,500 | miss +30 | 5,625 | 1 days (village) | 0.5 | 3.5 | 6.5 | 3.5 |
+| Wand of owl's wisdom | 3 | 4,500 | wis +4 | 5,625 | 1 days (village) | - | 5.0 | 4.5 | 6.0 |
+| Wand of shatter | 3 | 4,500 | 10d6@CL10 sonic damage, will save | 5,625 | 1 days (village) | 0.5 | 4.5 | 2.0 | 2.5 |
+| Wand of web | 3 | 4,500 | entangled, ref save (area) | 5,625 | 1 days (village) | 1.5 | 2.0 | 5.0 | 3.0 |
+| Wand of magic missile (7th level) | 7 | 5,250 | auto-hit bolts@CL10 force damage | 6,563 | 3 days (town) | 0.5 | - | 2.0 | 2.5 |
+| Wand of magic missile (9th level) | 9 | 6,750 | auto-hit bolts@CL10 force damage | 8,438 | 3 days (town) | - | 0.5 | 1.5 | 6.5 |
+| Wand of call lightning (5th level) | 5 | 11,250 | 3d6@CL10 electricity damage, ref save half | 14,063 | 3 days (town) | - | - | 3.5 | 4.0 |
+| Wand of cure serious wounds | 5 | 11,250 | heals 3d8+10@CL10 | 14,063 | 3 days (town) | - | 0.5 | 3.5 | 7.5 |
+| Wand of fireball (5th level) | 5 | 11,250 | 10d6@CL10 fire damage (area), ref save half | 14,063 | 3 days (town) | - | 1.0 | 1.0 | 9.0 |
+| Wand of lightning bolt (5th level) | 5 | 11,250 | 10d6@CL10 electricity damage (area), ref save half | 14,063 | 3 days (town) | 0.5 | 1.5 | 6.0 | 6.0 |
+| Wand of slow | 5 | 11,250 | slowed, will save (area) | 14,063 | 3 days (town) | - | 0.5 | 1.5 | 2.5 |
+| Wand of fireball (6th level) | 6 | 13,500 | 10d6@CL10 fire damage (area), ref save half | 16,875 | 3 days (town) | - | 2.0 | - | 3.5 |
+| Wand of lightning bolt (6th level) | 6 | 13,500 | 10d6@CL10 electricity damage (area), ref save half | 16,875 | 3 days (town) | - | 0.5 | 0.5 | 1.0 |
+| Wand of searing light (6th level) | 6 | 13,500 | 5d8@CL10 positive damage | 16,875 | 3 days (town) | - | - | 2.0 | 1.5 |
+| Wand of call lightning (8th level) | 8 | 18,000 | 3d6@CL10 electricity damage, ref save half | 22,500 | 3 days (town) | - | - | - | 1.0 |
+| Wand of fireball (8th level) | 8 | 18,000 | 10d6@CL10 fire damage (area), ref save half | 22,500 | 3 days (town) | - | - | - | 1.0 |
+| Wand of lightning bolt (8th level) | 8 | 18,000 | 10d6@CL10 electricity damage (area), ref save half | 22,500 | 3 days (town) | - | - | - | 1.0 |
+| Wand of charm monster | 7 | 21,000 | charmed, will save | 26,250 | 3 days (town) | - | - | - | 0.5 |
+| Wand of cure critical wounds | 7 | 21,000 | heals 4d8+10@CL10 | 26,250 | 3 days (town) | - | - | - | 4.0 |
+| Wand of fear | 7 | 21,000 | frightened, will save (area) | 26,250 | 3 days (town) | - | - | - | - |
+| Wand of greater invisibility | 7 | 21,000 | miss +50 | 26,250 | 3 days (town) | - | - | 1.0 | 0.5 |
+| Wand of ice storm | 7 | 21,000 | 5d6@CL10 cold damage (area) | 26,250 | 3 days (town) | - | - | - | 4.0 |
+| Wand of inflict critical wounds | 7 | 21,000 | 4d8+10@CL10 negative damage, will save half | 26,250 | 3 days (town) | - | - | - | 0.5 |
+| Wand of wall of fire | 7 | 21,000 | 2d6+10@CL10 fire damage (area), ref save half | 26,250 | 3 days (town) | - | - | - | 2.0 |
+| Wand of fireball (10th level) | 10 | 22,500 | 10d6@CL10 fire damage (area), ref save half | 28,125 | 3 days (town) | - | - | 0.5 | 0.5 |
+| Wand of lightning bolt (10th level) | 10 | 22,500 | 10d6@CL10 electricity damage (area), ref save half | 28,125 | 3 days (town) | - | - | - | - |
+| Wand of stoneskin | 7 | 33,500 | dr +10 | 41,875 | 3 days (town) | - | - | 0.5 | - |
+
+## Staffs
+
+A staff holds several spells; each costs charges (shown). 50 charges. A caster uses their own casting ability for the save DC and their own caster level if it is higher than the staff's. Staffs of power and woodlands double as +2 quarterstaffs.
+
+| Item | Caster level | Price (gp) | Spells (charges each) | Craft cost (gp) | Craft time (needs) | L1-5 per 1000 items | L6-10 per 1000 items | L11-15 per 1000 items | L16-20 per 1000 items |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Staff of charming | 8 | 16,500 | Charm Person (1), Charm Monster (2) | 20,625 | 3 days (town) | - | 1.5 | 4.0 | 10.5 |
+| Staff of fire | 8 | 17,750 | Burning Hands (1), Fireball (1), Wall of Fire (2) | 22,188 | 3 days (town) | 1.0 | 1.5 | 3.0 | 10.5 |
+| Staff of healing | 8 | 27,750 | Restoration, Lesser (1), Cure Serious Wounds (1) | 34,688 | 3 days (town) | 0.5 | 3.5 | 6.5 | 10.5 |
+| Staff of frost | 10 | 56,250 | Ice Storm (1), Cone of Cold (2) | 70,313 | 7 days (city) | - | 1.5 | 1.5 | 8.0 |
+| Staff of defense | 15 | 58,250 | Shield (1), Shield of Faith (1), Shield of Law (3) | 72,813 | 7 days (city) | - | 0.5 | - | 7.5 |
+| Staff of enchantment | 13 | 65,000 | Sleep (1), Hideous Laughter (1), Mind Fog (2) | 81,250 | 7 days (city) | - | - | 0.5 | 1.0 |
+| Staff of evocation | 13 | 65,000 | Magic Missile (1), Shatter (1), Fireball (1), Ice Storm (2), Chain Lightning (3) | 81,250 | 7 days (city) | - | - | - | 2.0 |
+| Staff of illusion | 13 | 65,000 | Mirror Image (1), Rainbow Pattern (2), Mislead (3) | 81,250 | 7 days (city) | - | - | - | 2.0 |
+| Staff of woodlands | 13 | 101,250 | Barkskin (2) (weapon: +2 Quarterstaff) | 126,563 | 7 days (city) | - | - | - | - |
+| Staff of life | 11 | 155,750 | Heal (1) | 194,688 | 7 days (city) | - | - | - | - |
+| Staff of power | 15 | 211,000 | Magic Missile (1), Ray of Enfeeblement (1), Lightning Bolt (1), Fireball (1), Cone of Cold (2), Hold Monster (2), Globe of Invulnerability (2) (weapon: +2 Quarterstaff) | 263,750 | 7 days (city) | - | - | - | - |
+
+## Rods
+
+Rods have unique powers and can be used by anyone. Metamagic rods apply a metamagic feat to your next spell three times a day without raising its level (lesser: up to 3rd level, normal: 6th, greater: 9th). Rods that are weapons go in the main hand.
+
+| Item | Caster level | Price (gp) | Effect | Craft cost (gp) | Craft time (needs) | L1-5 per 1000 items | L6-10 per 1000 items | L11-15 per 1000 items | L16-20 per 1000 items |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rod of metamagic, extend (lesser) | 17 | 3,000 | Three times a day, apply Extend Spell to a spell of level 3 or lower without raising its level. | 3,750 | 1 days (village) | - | 3.0 | 2.5 | 7.5 |
+| Rod of wonder | 10 | 4,500 | A standard action points the rod at a foe and something random happens. | 5,625 | 1 days (village) | 0.5 | 1.5 | 3.5 | 10.5 |
+| Rod of metamagic, empower (lesser) | 17 | 9,000 | Three times a day, apply Empower Spell to a spell of level 3 or lower without raising its level. | 11,250 | 3 days (town) | 1.5 | 0.5 | 3.0 | 4.5 |
+| Rod of metamagic, extend | 17 | 11,000 | Three times a day, apply Extend Spell to a spell of level 6 or lower without raising its level. | 13,750 | 3 days (town) | - | 1.0 | 3.0 | 3.0 |
+| Rod of metamagic, maximize (lesser) | 17 | 14,000 | Three times a day, apply Maximize Spell to a spell of level 3 or lower without raising its level. | 17,500 | 3 days (town) | 1.5 | 1.5 | 1.0 | 2.0 |
+| Rod of metamagic, extend (greater) | 17 | 24,500 | Three times a day, apply Extend Spell to a spell of level 9 or lower without raising its level. | 30,625 | 3 days (town) | - | - | 0.5 | 3.0 |
+| Rod of withering | 13 | 25,000 | Acts as a +1 light mace that deals no hit point damage: a hit on touch drains 1d4 Strength and 1d4 Constitution (Fort DC 17 negates). (weapon: +1 Mace, light) | 31,250 | 3 days (town) | - | - | 0.5 | 4.0 |
+| Rod of metamagic, empower | 17 | 32,500 | Three times a day, apply Empower Spell to a spell of level 6 or lower without raising its level. | 40,625 | 3 days (town) | - | 1.0 | 1.0 | 5.5 |
+| Rod of thunder and lightning | 9 | 33,000 | +2 light mace. Once a day each: thunder (+1 and stun), lightning (+2d6 electricity), thunderclap (cone, 2d6 sonic), lightning stroke (9d6 line). (weapon: +2 Mace, light) | 41,250 | 3 days (town) | - | - | 0.5 | 1.5 |
+| Rod of metamagic, quicken (lesser) | 17 | 35,000 | Three times a day, apply Quicken Spell to a spell of level 3 or lower without raising its level. | 43,750 | 3 days (town) | - | 0.5 | 0.5 | 5.0 |
+| Rod of flailing | 9 | 50,000 | +3 dire flail. Once a day: +4 deflection bonus to AC and +4 on saves for the fight. (weapon: +3 Flail, dire) | 62,500 | 7 days (city) | - | - | 0.5 | 2.5 |
+| Rod of metamagic, maximize | 17 | 54,000 | Three times a day, apply Maximize Spell to a spell of level 6 or lower without raising its level. | 67,500 | 7 days (city) | - | - | - | 2.0 |
+| Rod of metamagic, empower (greater) | 17 | 73,000 | Three times a day, apply Empower Spell to a spell of level 9 or lower without raising its level. | 91,250 | 7 days (city) | - | - | - | 0.5 |
+| Rod of metamagic, quicken | 17 | 75,500 | Three times a day, apply Quicken Spell to a spell of level 6 or lower without raising its level. | 94,375 | 7 days (city) | - | - | - | 1.0 |
+| Rod of alertness | 11 | 85,000 | +1 light mace, +1 on initiative. Once a day, a prayer that blesses the party. (weapon: +1 Mace, light) | 106,250 | 7 days (city) | - | - | - | 2.0 |
+| Rod of metamagic, maximize (greater) | 17 | 121,500 | Three times a day, apply Maximize Spell to a spell of level 9 or lower without raising its level. | 151,875 | 7 days (city) | - | - | - | - |
+| Rod of metamagic, quicken (greater) | 17 | 170,000 | Three times a day, apply Quicken Spell to a spell of level 9 or lower without raising its level. | 212,500 | 7 days (city) | - | - | - | - |
 
 ## Summary
 
@@ -127,4 +312,8 @@ Needed against damage reduction such as /silver, /cold iron and /adamantine. Pri
 
 ## Not in the game
 
-The SRD describes many more magic items. These categories are **not implemented**: scrolls, wands, staffs, rods, most wondrous items (bags of holding, crystal balls, figurines...), weapon and armor special abilities (flaming, keen, holy, bane...), intelligent items, cursed items, artifacts, and specific named items (vorpal sword, holy avenger...). Each needs its own rules, and the game currently has no activated-item system.
+Not implemented: most wondrous items (bags of holding, crystal balls, figurines ...), intelligent items, cursed items, artifacts and specific named items (holy avenger, a named vorpal sword ...). Weapon abilities: ki focus, merciful, spell storing, dancing, throwing and returning. Armor abilities: glamered, ghost touch, wild, etherealness, undead controlling, animated, arrow catching, bashing, blinding and reflecting. Wands and staffs hold only spells the game plays in battle (about 190 of the SRD's 600), so wands of detect magic or summon monster, and staffs of passage or divination, are left out. Rods left out: cancellation, flame extinguishing, immovable, metal and mineral detection, enemy detection, splendor, python, viper, negation, absorption, rulership, security, lordly might, and the enlarge and silent metamagic rods (the viper and python need an evil or good wielder, which the game does not track).
+
+## Balance notes
+
+Prices follow the SRD except where noted. `npm run items` (functional checks of every ability and item) and `npm run items:balance` (damage per attack round, paired party battles) were used to tune them. Bursts, keen, thundering, mighty cleaving, defending and distance cost half-bonus steps less than the SRD price because they add less than plain enchantment. Vicious costs more. Fortification, spell resistance and arrow deflection cost less and energy resistance about a third of the SRD price, because they only matter against some foes. Invulnerability costs +4. The rod of wonder costs 4,500 gp.

@@ -196,6 +196,13 @@
   "acp": true
  },
  {
+  "id": "use_magic_device",
+  "name": "Use Magic Device",
+  "ability": "cha",
+  "trainedOnly": true,
+  "acp": false
+ },
+ {
   "id": "use_rope",
   "name": "Use Rope",
   "ability": "dex",

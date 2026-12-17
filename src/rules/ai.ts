@@ -8,6 +8,8 @@ import { SPELLBOOK } from './spellbook';
 import { avgDice, parseDice, rollDice } from './dice';
 import { rageUses, smiteUses, musicUses, turnUses, layOnHandsPool } from './character';
 import { usableConsumable } from './items';
+import { available, eligibility, itemsOf, spellOf, usesOf, type Use } from './activated';
+import type { Item } from './types';
 
 const avgAtk = (a: { dice: string; dmgMod: number; critRange: number; critMult: number }) => avgDice(parseDice(a.dice)) + a.dmgMod;
 /** Expected damage of a full attack at an AC (rough). */
@@ -38,13 +40,26 @@ function breath(b: Battle, u: Unit, foes: Unit[]): boolean {
   for (const t of foesHit) { let n2 = rollDice(parseDice(dice), b.rng); if (b.save(t, 'ref', dc)) n2 = Math.floor(n2 / 2); const dmg = ELEMENTS.includes(el) ? b.energy(t, el, n2) : n2; b.damageRaw(t, dmg, u); b.say(`The ${el} breath hits ${t.name} for ${dmg}.`, 'hit', u.id, t.id); }
   b.checkOver(); return true;
 }
-interface Plan { score: number; sp: SpellDef; target: Unit | { x: number; y: number }; moveTo?: boolean }
+interface Opt { sp: SpellDef; level: number; cl: number; dc: number; bias: number; src?: { item: Item; use: Use } }
+interface Plan { score: number; sp: SpellDef; target: Unit | { x: number; y: number }; moveTo?: boolean; src?: { item: Item; use: Use }; level?: number }
+/** Everything the unit could cast now: prepared spells, and the spells in the scrolls, wands and staffs it can use. Items cost a little extra so the AI keeps them for when they matter. */
+function spellOptions(b: Battle, u: Unit): Opt[] {
+  const c = u.char ?? u.caster; const out: Opt[] = [];
+  if (c) { const cl = Math.max(1, casterLevel(c, b.content)); const dev = derive(c, b.content, b.day); for (const o of castable(c, b.content)) if (o.left > 0 && SPELLBOOK[o.sp.id]) out.push({ sp: o.sp, level: o.level, cl, dc: dev.dc(o.level), bias: 0 }); }
+  if (u.char) for (const it of itemsOf(b.party, u.char)) for (const use of usesOf(b.content, u.char, it)) {
+    if (use.kind !== 'spell' || !available(it, use)) continue; const el = eligibility(b.content, u.char, it, use); if (!el.ok) continue; const sp = spellOf(b.content, use.spell!); if (!sp || !SPELLBOOK[sp.id]) continue;
+    let bias = it.kind === 'scroll' ? -1 : it.kind === 'wand' ? -0.2 : it.kind === 'staff' || it.act?.def?.startsWith('staff') ? -0.25 * use.cost : -0.1;
+    if (el.via === 'umd') { const chance = Math.max(0, Math.min(1, (21 - (el.dc! - skillBonus(u.char, 'use_magic_device', b.content, b.day))) / 20)); if (chance < 0.5) continue; bias -= (1 - chance) * 3; }
+    out.push({ sp, level: use.level, cl: use.cl, dc: use.dc, bias, src: { item: it, use } });
+  }
+  return out;
+}
 function bestSpell(b: Battle, u: Unit): Plan | null {
-  const c = u.char ?? u.caster; if (!c) return null; const list = castable(c, b.content).filter((o) => o.left > 0 && SPELLBOOK[o.sp.id]); if (!list.length) return null; const foes = b.enemiesOf(u); const allies = b.alliesOf(u).filter((a) => !a.dead); const cl = Math.max(1, casterLevel(c, b.content)); const dev = derive(c, b.content, b.day);
-  const incoming = foes.length; let best: Plan | null = null; const consider = (p: Plan) => { if (!best || p.score > best.score) best = p; };
+  const c = u.char ?? u.caster; if (!c) return null; const list = spellOptions(b, u); if (!list.length) return null; const foes = b.enemiesOf(u); const allies = b.alliesOf(u).filter((a) => !a.dead); const dev = derive(c, b.content, b.day);
+  const incoming = foes.length; let best: Plan | null = null; let cur!: Opt; const consider = (p: Plan) => { p.score += cur.bias; p.src = cur.src; p.level = cur.level; if (!best || p.score > best.score) best = p; };
   const threatened = foes.some((f) => cheb(f, u) <= 1);
-  for (const { sp, level } of list) {
-    const e = SPELLBOOK[sp.id]; const dc = dev.dc(level); const range = e.k === 'util' ? 0 : b.rangeFor(u, sp, (e as any).rng ?? 'self'); const lvlBonus = level * 0.15 + (level === 0 ? -0.7 : 0);
+  for (const o of list) {
+    cur = o; const { sp, level, cl, dc } = o; const e = SPELLBOOK[sp.id]; const range = e.k === 'util' ? 0 : b.rangeFor(u, sp, (e as any).rng ?? 'self', cl); const lvlBonus = level * 0.15 + (level === 0 ? -0.7 : 0);
     const saveChance = (t: Unit, k: 'fort' | 'ref' | 'will') => Math.max(0.05, Math.min(0.95, (21 - (dc - b.saveBonus(t, k))) / 20));
     if (e.k === 'dmg') {
       const avg = avgDice(parseDice(e.dice(cl))) * (e.bolts ? e.bolts(cl) : e.rays ? e.rays(cl) : 1);
@@ -72,6 +87,20 @@ function bestSpell(b: Battle, u: Unit): Plan | null {
   }
   const bp = best as Plan | null; return bp && bp.score > 0.9 ? bp : null;
 }
+/** Cast the chosen spell, from an item if that was the plan, with a metamagic rod when one helps. */
+function runPlan(b: Battle, u: Unit, plan: Plan): boolean {
+  if (plan.src) return b.activate(u, plan.src.item, plan.src.use, plan.target);
+  const meta = u.char && !u.std ? pickMeta(b, u, plan) : undefined; return b.cast(u, plan.sp, plan.target, meta ? { meta } : {});
+}
+function pickMeta(b: Battle, u: Unit, plan: Plan): { rod: Item; use: Use } | undefined {
+  const e = SPELLBOOK[plan.sp.id]; const lvl = plan.level ?? 0; const cands: { rod: Item; use: Use; pri: number }[] = [];
+  for (const it of b.party.inventory) for (const use of usesOf(b.content, u.char, it)) {
+    if (use.kind !== 'meta' || !available(it, use) || lvl > (use.maxLevel ?? 0)) continue; const dmgOrHeal = e.k === 'dmg' || e.k === 'heal';
+    if (use.meta === 'quicken') cands.push({ rod: it, use, pri: 3 }); else if (use.meta === 'maximize' && dmgOrHeal && plan.score > 3) cands.push({ rod: it, use, pri: 2 }); else if (use.meta === 'empower' && dmgOrHeal && plan.score > 3) cands.push({ rod: it, use, pri: 1 });
+    else if (use.meta === 'extend' && ['buff', 'debuff', 'cond'].includes(e.k)) cands.push({ rod: it, use, pri: 0.5 });
+  }
+  const best = cands.sort((a, z) => z.pri - a.pri)[0]; return best ? { rod: best.rod, use: best.use } : undefined;
+}
 /** One AI turn for any unit (monsters, or heroes under auto-battle). */
 export function aiTurn(b: Battle, u: Unit) {
   if (b.over || u.dead || u.down || b.incapacitated(u)) return; let foes = b.enemiesOf(u).filter((f) => !b.has(f, 'charmed') || b.enemiesOf(u).every((x) => b.has(x, 'charmed'))); if (!foes.length) return;
@@ -88,8 +117,12 @@ export function aiTurn(b: Battle, u: Unit) {
     const potion = c.classId !== 'cleric' ? b.party.inventory.find((i) => usableConsumable(i) === 'heal') : undefined; if (potion && !u.std) { const dying = b.alliesOf(u).filter((a) => a.hp < 0 || a.hp < a.hpMax * 0.2).sort((a, z) => a.hp - z.hp)[0]; if (dying && cheb(u, dying) <= 1 && dying.char) { b.useItem(u, potion, dying); return; } else if (dying && dying.char && cheb(u, dying) <= u.speed + 1 && !foes.some((f) => cheb(f, u) <= 1)) { stepTowards(b, u, dying, 1); if (cheb(u, dying) <= 1) { b.useItem(u, potion, dying); return; } } }
     if (!u.std) { const dying = b.alliesOf(u).find((a) => a.hp < 0 && !a.stable && a.char && cheb(a, u) <= 1); if (dying && (c.skills.heal ?? 0) >= 1 && !b.party.inventory.some((i) => usableConsumable(i) === 'heal') && b.treat(u, dying)) return; }
     if (!u.std && b.round === 1 && (c.skills.intimidate ?? 0) >= 1 && ['barbarian', 'fighter', 'paladin', 'bard', 'rogue', 'ranger', 'monk'].includes(c.classId) && foes.length >= 2 && b.alliesOf(u).length >= 3) { const boss = [...foes].sort((a, z) => z.cr - a.cr)[0]; const bonus = skillBonus(c, 'intimidate', b.content, b.day); if (boss && !b.has(boss, 'shaken') && !boss.immune.includes('mind-affecting') && cheb(u, boss) <= 6 && 10 + 0.5 * (bonus - 10 - boss.hd - boss.mods.wis) > 6 && bonus - 10 - boss.hd - boss.mods.wis >= 0 && b.intimidate(u, boss)) return; }
-    const plan = bestSpell(b, u);
-    if (plan) { const tgtPos = plan.target; if (plan.moveTo && 'side' in tgtPos && cheb(u, tgtPos) > 1) stepTowards(b, u, tgtPos, 1); if (b.cast(u, plan.sp, plan.target)) return; }
+    for (const it of itemsOf(b.party, c)) for (const use of usesOf(b.content, c, it)) if (use.free && available(it, use) && !u.res[use.flag ?? use.key]) {
+      if (use.kind === 'aegis' && foes.length >= 2) b.activate(u, it, use); else if (use.kind === 'flag' && !u.single?.ranged && foes.some((f) => cheb(f, u) <= u.speed * 2 + 1)) b.activate(u, it, use);
+    }
+    let plan = bestSpell(b, u); let acted = false;
+    for (let pass = 0; plan && pass < 2; pass++) { const tgtPos = plan.target; if (plan.moveTo && 'side' in tgtPos && cheb(u, tgtPos) > 1) stepTowards(b, u, tgtPos, 1); if (!runPlan(b, u, plan)) break; acted = true; if (u.std || u.full) return; plan = bestSpell(b, u); /* a quickened spell leaves the standard action for another */ }
+    if (!acted && !u.std) { const wonder = itemsOf(b.party, c).flatMap((it) => usesOf(b.content, c, it).filter((x) => x.kind === 'wonder' && available(it, x)).map((x) => ({ it, x })))[0]; const t = pickTarget(b, u, foes); if (wonder && cheb(u, t) <= 12 && cheb(u, t) > 1 && b.rng.chance(0.35) && b.activate(u, wonder.it, wonder.x, t)) return; }
   }
   if (!c && u.caster) { const plan = bestSpell(b, u); if (plan) { if (plan.moveTo && 'side' in plan.target && cheb(u, plan.target) > 1) stepTowards(b, u, plan.target, 1); if (b.cast(u, plan.sp, plan.target)) return; } }
   const m = u.mon; if (m && breath(b, u, foes)) return;

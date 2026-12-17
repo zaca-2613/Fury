@@ -3,11 +3,15 @@ export type EquipSlot = 'main' | 'off' | 'helm' | 'torso' | 'gloves' | 'legs' | 
 export const EQUIP_SLOTS: EquipSlot[] = ['main', 'off', 'helm', 'torso', 'gloves', 'legs', 'boots', 'belt', 'neck', 'ring1', 'ring2', 'cloak'];
 export const SLOT_LABEL: Record<EquipSlot, string> = { main: 'Main hand', off: 'Off hand', helm: 'Helm', torso: 'Armor', gloves: 'Gloves', legs: 'Legs', boots: 'Boots', belt: 'Belt', neck: 'Necklace', ring1: 'Ring', ring2: 'Ring', cloak: 'Cloak' };
 export const ARMOR_SLOTS: EquipSlot[] = ['helm', 'torso', 'gloves', 'legs', 'boots'];
-export type ItemKind = 'weapon' | 'armor' | 'shield' | 'consumable' | 'trinket' | 'trade' | 'quest';
+export type ItemKind = 'weapon' | 'armor' | 'shield' | 'consumable' | 'trinket' | 'trade' | 'quest' | 'scroll' | 'wand' | 'staff' | 'rod';
+/** State of an activated item: scrolls hold one spell, wands and staffs have charges, rods count daily uses. Weapons can carry one too (rods and staffs that double as weapons). */
+export interface ActState { /** definition id in content.activated (wands, staffs, rods) */ def?: string; spell?: string; /** spell level (scrolls and wands) */ level?: number; cl: number; /** scroll school */ type?: 'arcane' | 'divine'; charges?: number; /** uses today, by power key */ used?: Record<string, number> }
 export interface Item {
   uid: string; kind: ItemKind; slot?: ArmorSlot | 'belt' | 'neck' | 'ring' | 'cloak'; baseId: string; name: string;
   /** enhancement bonus on weapons, armor and shields */ enchant?: number; /** special material of a weapon: bypasses matching damage reduction */ material?: 'silver' | 'cold_iron' | 'adamantine'; masterwork?: boolean;
   /** magic effects of trinkets and potions: ability bonus, deflection AC, resistance (saves), natural armor AC, heal dice */ magic?: { kind: string; bonus?: number; ability?: AbilityId; heal?: string; skill?: string };
+  /** special abilities of a magic weapon, armor or shield (ids in content.specials) */ specials?: string[];
+  /** activated item state */ act?: ActState;
   value: number; qty?: number; /** CR tier the item was generated at */ ilvl?: number;
 }
 export interface Buff { stat: string; amount: number; until: number; source: string }

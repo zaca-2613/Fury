@@ -79,7 +79,7 @@ heal('cure_critical_wounds', (cl) => `4d8+${Math.min(20, cl)}`); dmg('inflict_cr
 util('scrying', 'reveal', 12); util('restoration', 'cleanse'); util('death_ward', 'none'); util('dimension_door', 'none');
 // ---- 5th and up ----
 dmg('cone_of_cold', (cl) => perLevel('d6', 15)(cl), 'cold', { rng: 'self', area: 'cone', save: 'ref', half: true }); dmg('chain_lightning', (cl) => perLevel('d6', 15)(cl), 'electricity', { rng: 'long', area: 3, save: 'ref', half: true });
-dmg('disintegrate', (cl) => `${Math.min(40, 2 * cl)}d6`, 'force', { rng: 'medium', atk: 'ranged', save: 'fort', half: false }); dmg('meteor_swarm', () => '8d6+6d6', 'fire', { rng: 'long', area: 4, save: 'ref', half: true });
+dmg('disintegrate', (cl) => `${Math.min(40, 2 * cl)}d6`, 'force', { rng: 'medium', atk: 'ranged', save: 'fort', half: false }); dmg('meteor_swarm', () => '14d6', 'fire', { rng: 'long', area: 4, save: 'ref', half: true });
 dmg('harm', (cl) => `${Math.min(150, 10 * cl)}`, 'negative', { rng: 'touch', atk: 'melee', save: 'will', half: true });
 dmg('polar_ray', (cl) => perLevel('d6', 25)(cl), 'cold', { rng: 'close', atk: 'ranged' }); dmg('sunbeam', () => '4d6', 'positive', { rng: 'long', area: 'line', save: 'ref', half: true, vsUndeadX2: true });
 dmg('fire_storm', (cl) => perLevel('d6', 20)(cl), 'fire', { rng: 'medium', area: 4, save: 'ref', half: true }); dmg('earthquake', () => '5d6', 'physical', { rng: 'long', area: 4, save: 'ref', half: true });

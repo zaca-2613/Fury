@@ -1,0 +1,1905 @@
+[
+ {
+  "id": "flaming",
+  "name": "Flaming",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "fire",
+  "w": {
+   "melee": [
+    10,
+    7,
+    3
+   ],
+   "ranged": [
+    15,
+    12,
+    4
+   ]
+  },
+  "fx": {
+   "t": "energy",
+   "type": "fire",
+   "dice": "1d6"
+  },
+  "text": "+1d6 fire damage on a hit."
+ },
+ {
+  "id": "frost",
+  "name": "Frost",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "cold",
+  "w": {
+   "melee": [
+    10,
+    7,
+    3
+   ],
+   "ranged": [
+    15,
+    12,
+    4
+   ]
+  },
+  "fx": {
+   "t": "energy",
+   "type": "cold",
+   "dice": "1d6"
+  },
+  "text": "+1d6 cold damage on a hit."
+ },
+ {
+  "id": "shock",
+  "name": "Shock",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "electricity",
+  "w": {
+   "melee": [
+    10,
+    7,
+    3
+   ],
+   "ranged": [
+    15,
+    12,
+    4
+   ]
+  },
+  "fx": {
+   "t": "energy",
+   "type": "electricity",
+   "dice": "1d6"
+  },
+  "text": "+1d6 electricity damage on a hit."
+ },
+ {
+  "id": "flaming_burst",
+  "name": "Flaming burst",
+  "applies": "weapon",
+  "eq": 1.5,
+  "group": "fire",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    5,
+    10
+   ]
+  },
+  "fx": {
+   "t": "energy",
+   "type": "fire",
+   "dice": "1d6",
+   "burst": "1d10"
+  },
+  "text": "+1d6 fire damage on a hit; a critical hit adds 1d10 (x3: 2d10, x4: 3d10) more."
+ },
+ {
+  "id": "icy_burst",
+  "name": "Icy burst",
+  "applies": "weapon",
+  "eq": 1.5,
+  "group": "cold",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    5,
+    10
+   ]
+  },
+  "fx": {
+   "t": "energy",
+   "type": "cold",
+   "dice": "1d6",
+   "burst": "1d10"
+  },
+  "text": "+1d6 cold damage on a hit; a critical hit adds 1d10 (x3: 2d10, x4: 3d10) more."
+ },
+ {
+  "id": "shocking_burst",
+  "name": "Shocking burst",
+  "applies": "weapon",
+  "eq": 1.5,
+  "group": "electricity",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    5,
+    10
+   ]
+  },
+  "fx": {
+   "t": "energy",
+   "type": "electricity",
+   "dice": "1d6",
+   "burst": "1d10"
+  },
+  "text": "+1d6 electricity damage on a hit; a critical hit adds 1d10 (x3: 2d10, x4: 3d10) more."
+ },
+ {
+  "id": "thundering",
+  "name": "Thundering",
+  "applies": "weapon",
+  "eq": 0.5,
+  "group": "thunder",
+  "w": {
+   "melee": [
+    4,
+    2,
+    4
+   ],
+   "ranged": [
+    6,
+    4,
+    2
+   ]
+  },
+  "fx": {
+   "t": "thundering"
+  },
+  "text": "A critical hit adds 1d8 sonic damage (x3: 2d8, x4: 3d8) and the target must save (Fort DC 14) or be deafened."
+ },
+ {
+  "id": "keen",
+  "name": "Keen",
+  "applies": "melee",
+  "eq": 0.5,
+  "group": "keen",
+  "w": {
+   "melee": [
+    11,
+    6,
+    0
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "keen"
+  },
+  "text": "Doubles the threat range. Piercing or slashing weapons only.",
+  "dtype": [
+   "S",
+   "P"
+  ]
+ },
+ {
+  "id": "holy",
+  "name": "Holy",
+  "applies": "weapon",
+  "eq": 2,
+  "group": "moral",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    3,
+    5
+   ]
+  },
+  "fx": {
+   "t": "align",
+   "as": "good",
+   "vs": "evil",
+   "dice": "2d6"
+  },
+  "text": "Good-aligned (beats DR/good): +2d6 damage against evil creatures."
+ },
+ {
+  "id": "unholy",
+  "name": "Unholy",
+  "applies": "weapon",
+  "eq": 2,
+  "group": "moral",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    3,
+    5
+   ]
+  },
+  "fx": {
+   "t": "align",
+   "as": "evil",
+   "vs": "good",
+   "dice": "2d6"
+  },
+  "text": "Evil-aligned (beats DR/evil): +2d6 damage against good creatures."
+ },
+ {
+  "id": "axiomatic",
+  "name": "Axiomatic",
+  "applies": "weapon",
+  "eq": 2,
+  "group": "ethic",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    3,
+    5
+   ]
+  },
+  "fx": {
+   "t": "align",
+   "as": "lawful",
+   "vs": "chaotic",
+   "dice": "2d6"
+  },
+  "text": "Lawful-aligned (beats DR/lawful): +2d6 damage against chaotic creatures."
+ },
+ {
+  "id": "anarchic",
+  "name": "Anarchic",
+  "applies": "weapon",
+  "eq": 2,
+  "group": "ethic",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    3,
+    5
+   ]
+  },
+  "fx": {
+   "t": "align",
+   "as": "chaotic",
+   "vs": "lawful",
+   "dice": "2d6"
+  },
+  "text": "Chaotic-aligned (beats DR/chaotic): +2d6 damage against lawful creatures."
+ },
+ {
+  "id": "ghost_touch",
+  "name": "Ghost touch",
+  "applies": "melee",
+  "eq": 1,
+  "group": "ghost",
+  "w": {
+   "melee": [
+    9,
+    7,
+    3
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "ghost"
+  },
+  "text": "Damages incorporeal creatures normally (no 50% miss chance)."
+ },
+ {
+  "id": "defending",
+  "name": "Defending",
+  "applies": "melee",
+  "eq": 0.5,
+  "group": "defending",
+  "w": {
+   "melee": [
+    7,
+    6,
+    0
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "defending"
+  },
+  "text": "Moves some or all of its enhancement bonus into AC at the start of your turn (the game does it for you when two or more foes are on you or you are below 60% health)."
+ },
+ {
+  "id": "mighty_cleaving",
+  "name": "Mighty cleaving",
+  "applies": "melee",
+  "eq": 0.5,
+  "group": "cleaving",
+  "w": {
+   "melee": [
+    7,
+    4,
+    2
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "cleaving"
+  },
+  "text": "With the Cleave feat, one extra cleave per round."
+ },
+ {
+  "id": "vicious",
+  "name": "Vicious",
+  "applies": "melee",
+  "eq": 1.5,
+  "group": "vicious",
+  "w": {
+   "melee": [
+    4,
+    4,
+    4
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "vicious"
+  },
+  "text": "+2d6 damage to the target and 1d6 to the wielder on every hit."
+ },
+ {
+  "id": "wounding",
+  "name": "Wounding",
+  "applies": "weapon",
+  "eq": 2,
+  "group": "wounding",
+  "w": {
+   "melee": [
+    0,
+    2,
+    4
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "wounding"
+  },
+  "text": "Each hit causes 1 point of Constitution damage from blood loss (the target bleeds for a point or more of hit points a round; immune: creatures not subject to critical hits)."
+ },
+ {
+  "id": "disruption",
+  "name": "Disruption",
+  "applies": "melee",
+  "eq": 2,
+  "group": "disruption",
+  "w": {
+   "melee": [
+    0,
+    3,
+    5
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "disruption",
+   "dc": 14
+  },
+  "text": "Bludgeoning only. An undead creature that is hit must make a DC 14 Will save or be destroyed.",
+  "dtype": [
+   "B"
+  ]
+ },
+ {
+  "id": "speed",
+  "name": "Speed",
+  "applies": "weapon",
+  "eq": 3,
+  "group": "speed",
+  "w": {
+   "melee": [
+    0,
+    0,
+    5
+   ],
+   "ranged": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "speed"
+  },
+  "text": "One extra attack at full bonus when you make a full attack (does not stack with haste)."
+ },
+ {
+  "id": "brilliant_energy",
+  "name": "Brilliant energy",
+  "applies": "weapon",
+  "eq": 4,
+  "group": "brilliant",
+  "w": {
+   "melee": [
+    0,
+    0,
+    3
+   ],
+   "ranged": [
+    0,
+    0,
+    6
+   ]
+  },
+  "fx": {
+   "t": "brilliant"
+  },
+  "text": "Ignores armor, shield and natural armor bonuses to AC. Cannot harm undead or constructs."
+ },
+ {
+  "id": "vorpal",
+  "name": "Vorpal",
+  "applies": "melee",
+  "eq": 5,
+  "group": "vorpal",
+  "w": {
+   "melee": [
+    0,
+    0,
+    2
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "vorpal"
+  },
+  "text": "Slashing only. A natural 20 that is confirmed as a critical severs the head: the target dies (not oozes, plants, undead or constructs).",
+  "dtype": [
+   "S"
+  ]
+ },
+ {
+  "id": "withering",
+  "name": "Withering",
+  "applies": "melee",
+  "eq": 0,
+  "group": "withering",
+  "w": {
+   "melee": [
+    0,
+    0,
+    0
+   ],
+   "ranged": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fx": {
+   "t": "withering",
+   "dc": 17
+  },
+  "text": "No hit point damage: a hit on touch drains 1d4 Strength and 1d4 Constitution (Fort DC 17 negates)."
+ },
+ {
+  "id": "distance",
+  "name": "Distance",
+  "applies": "ranged",
+  "eq": 0.5,
+  "group": "distance",
+  "w": {
+   "melee": [
+    0,
+    0,
+    0
+   ],
+   "ranged": [
+    13,
+    8,
+    4
+   ]
+  },
+  "fx": {
+   "t": "distance"
+  },
+  "text": "Double range increment."
+ },
+ {
+  "id": "seeking",
+  "name": "Seeking",
+  "applies": "ranged",
+  "eq": 1,
+  "group": "seeking",
+  "w": {
+   "melee": [
+    0,
+    0,
+    0
+   ],
+   "ranged": [
+    10,
+    5,
+    2
+   ]
+  },
+  "fx": {
+   "t": "seeking"
+  },
+  "text": "Ignores miss chances from concealment (blur, displacement, invisibility)."
+ },
+ {
+  "id": "bane_aberration",
+  "name": "Aberration bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Aberration"
+  },
+  "text": "Against aberrations: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_animal",
+  "name": "Animal bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Animal"
+  },
+  "text": "Against animals: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_construct",
+  "name": "Construct bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Construct"
+  },
+  "text": "Against constructs: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_dragon",
+  "name": "Dragon bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Dragon"
+  },
+  "text": "Against dragons: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_elemental",
+  "name": "Elemental bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Elemental"
+  },
+  "text": "Against elementals: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_fey",
+  "name": "Fey bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Fey"
+  },
+  "text": "Against feys: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_giant",
+  "name": "Giant bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Giant"
+  },
+  "text": "Against giants: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_magical_beast",
+  "name": "Magical beast bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Magical Beast"
+  },
+  "text": "Against magical beasts: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_monstrous_humanoid",
+  "name": "Monstrous humanoid bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Monstrous Humanoid"
+  },
+  "text": "Against monstrous humanoids: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_ooze",
+  "name": "Ooze bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Ooze"
+  },
+  "text": "Against oozes: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_plant",
+  "name": "Plant bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Plant"
+  },
+  "text": "Against plants: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_undead",
+  "name": "Undead bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Undead"
+  },
+  "text": "Against undeads: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_vermin",
+  "name": "Vermin bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Vermin"
+  },
+  "text": "Against vermins: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_dwarf",
+  "name": "Dwarf bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "dwarf"
+  },
+  "text": "Against dwarfs: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_elf",
+  "name": "Elf bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "elf"
+  },
+  "text": "Against elfs: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_gnoll",
+  "name": "Gnoll bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "gnoll"
+  },
+  "text": "Against gnolls: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_goblinoid",
+  "name": "Goblinoid bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "goblinoid"
+  },
+  "text": "Against goblinoids: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_human",
+  "name": "Human bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "human"
+  },
+  "text": "Against humans: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_orc",
+  "name": "Orc bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "orc"
+  },
+  "text": "Against orcs: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_humanoid_reptilian",
+  "name": "Reptilian bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Humanoid",
+   "sub": "reptilian"
+  },
+  "text": "Against reptilians: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_outsider_evil",
+  "name": "Evil outsider bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Outsider",
+   "sub": "evil"
+  },
+  "text": "Against evil outsiders: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_outsider_good",
+  "name": "Good outsider bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Outsider",
+   "sub": "good"
+  },
+  "text": "Against good outsiders: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_outsider_chaotic",
+  "name": "Chaotic outsider bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Outsider",
+   "sub": "chaotic"
+  },
+  "text": "Against chaotic outsiders: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_outsider_lawful",
+  "name": "Lawful outsider bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Outsider",
+   "sub": "lawful"
+  },
+  "text": "Against lawful outsiders: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_outsider_fire",
+  "name": "Fire outsider bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Outsider",
+   "sub": "fire"
+  },
+  "text": "Against fire outsiders: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "bane_outsider_air",
+  "name": "Air outsider bane",
+  "applies": "weapon",
+  "eq": 1,
+  "group": "bane",
+  "w": {
+   "melee": [
+    0.385,
+    0.231,
+    0.115
+   ],
+   "ranged": [
+    0.462,
+    0.308,
+    0.154
+   ]
+  },
+  "fx": {
+   "t": "bane",
+   "type": "Outsider",
+   "sub": "air"
+  },
+  "text": "Against air outsiders: +2 on attack and damage rolls and +2d6 damage."
+ },
+ {
+  "id": "slick",
+  "name": "Slick",
+  "applies": "armor",
+  "eq": 0,
+  "group": "slick",
+  "w": {
+   "armor": [
+    20,
+    3,
+    0
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "escape_artist",
+   "bonus": 5
+  },
+  "text": "+5 competence bonus on Escape Artist checks.",
+  "flat": 3750
+ },
+ {
+  "id": "slick_improved",
+  "name": "Slick, improved",
+  "applies": "armor",
+  "eq": 0,
+  "group": "slick",
+  "w": {
+   "armor": [
+    1,
+    10,
+    3
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "escape_artist",
+   "bonus": 10
+  },
+  "text": "+10 competence bonus on Escape Artist checks.",
+  "flat": 15000
+ },
+ {
+  "id": "slick_greater",
+  "name": "Slick, greater",
+  "applies": "armor",
+  "eq": 0,
+  "group": "slick",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "escape_artist",
+   "bonus": 15
+  },
+  "text": "+15 competence bonus on Escape Artist checks.",
+  "flat": 33750
+ },
+ {
+  "id": "shadow",
+  "name": "Shadow",
+  "applies": "armor",
+  "eq": 0,
+  "group": "shadow",
+  "w": {
+   "armor": [
+    20,
+    3,
+    0
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "hide",
+   "bonus": 5
+  },
+  "text": "+5 competence bonus on Hide checks.",
+  "flat": 3750
+ },
+ {
+  "id": "shadow_improved",
+  "name": "Shadow, improved",
+  "applies": "armor",
+  "eq": 0,
+  "group": "shadow",
+  "w": {
+   "armor": [
+    1,
+    10,
+    3
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "hide",
+   "bonus": 10
+  },
+  "text": "+10 competence bonus on Hide checks.",
+  "flat": 15000
+ },
+ {
+  "id": "shadow_greater",
+  "name": "Shadow, greater",
+  "applies": "armor",
+  "eq": 0,
+  "group": "shadow",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "hide",
+   "bonus": 15
+  },
+  "text": "+15 competence bonus on Hide checks.",
+  "flat": 33750
+ },
+ {
+  "id": "silent_moves",
+  "name": "Silent moves",
+  "applies": "armor",
+  "eq": 0,
+  "group": "silent_moves",
+  "w": {
+   "armor": [
+    20,
+    3,
+    0
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "move_silently",
+   "bonus": 5
+  },
+  "text": "+5 competence bonus on Move Silently checks.",
+  "flat": 3750
+ },
+ {
+  "id": "silent_moves_improved",
+  "name": "Silent moves, improved",
+  "applies": "armor",
+  "eq": 0,
+  "group": "silent_moves",
+  "w": {
+   "armor": [
+    1,
+    10,
+    3
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "move_silently",
+   "bonus": 10
+  },
+  "text": "+10 competence bonus on Move Silently checks.",
+  "flat": 15000
+ },
+ {
+  "id": "silent_moves_greater",
+  "name": "Silent moves, greater",
+  "applies": "armor",
+  "eq": 0,
+  "group": "silent_moves",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "skill",
+   "skill": "move_silently",
+   "bonus": 15
+  },
+  "text": "+15 competence bonus on Move Silently checks.",
+  "flat": 33750
+ },
+ {
+  "id": "acid_resistance",
+  "name": "Acid resistance",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_acid",
+  "w": {
+   "armor": [
+    0,
+    5,
+    3
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "acid",
+   "amount": 10
+  },
+  "text": "Absorbs the first 10 points of acid damage from each attack.",
+  "flat": 6000
+ },
+ {
+  "id": "acid_resistance_improved",
+  "name": "Acid resistance, improved",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_acid",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "acid",
+   "amount": 20
+  },
+  "text": "Absorbs the first 20 points of acid damage from each attack.",
+  "flat": 14000
+ },
+ {
+  "id": "acid_resistance_greater",
+  "name": "Acid resistance, greater",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_acid",
+  "w": {
+   "armor": [
+    0,
+    0,
+    1
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "acid",
+   "amount": 30
+  },
+  "text": "Absorbs the first 30 points of acid damage from each attack.",
+  "flat": 22000
+ },
+ {
+  "id": "cold_resistance",
+  "name": "Cold resistance",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_cold",
+  "w": {
+   "armor": [
+    0,
+    5,
+    3
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "cold",
+   "amount": 10
+  },
+  "text": "Absorbs the first 10 points of cold damage from each attack.",
+  "flat": 6000
+ },
+ {
+  "id": "cold_resistance_improved",
+  "name": "Cold resistance, improved",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_cold",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "cold",
+   "amount": 20
+  },
+  "text": "Absorbs the first 20 points of cold damage from each attack.",
+  "flat": 14000
+ },
+ {
+  "id": "cold_resistance_greater",
+  "name": "Cold resistance, greater",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_cold",
+  "w": {
+   "armor": [
+    0,
+    0,
+    1
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "cold",
+   "amount": 30
+  },
+  "text": "Absorbs the first 30 points of cold damage from each attack.",
+  "flat": 22000
+ },
+ {
+  "id": "electricity_resistance",
+  "name": "Electricity resistance",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_electricity",
+  "w": {
+   "armor": [
+    0,
+    5,
+    3
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "electricity",
+   "amount": 10
+  },
+  "text": "Absorbs the first 10 points of electricity damage from each attack.",
+  "flat": 6000
+ },
+ {
+  "id": "electricity_resistance_improved",
+  "name": "Electricity resistance, improved",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_electricity",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "electricity",
+   "amount": 20
+  },
+  "text": "Absorbs the first 20 points of electricity damage from each attack.",
+  "flat": 14000
+ },
+ {
+  "id": "electricity_resistance_greater",
+  "name": "Electricity resistance, greater",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_electricity",
+  "w": {
+   "armor": [
+    0,
+    0,
+    1
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "electricity",
+   "amount": 30
+  },
+  "text": "Absorbs the first 30 points of electricity damage from each attack.",
+  "flat": 22000
+ },
+ {
+  "id": "fire_resistance",
+  "name": "Fire resistance",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_fire",
+  "w": {
+   "armor": [
+    0,
+    5,
+    3
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "fire",
+   "amount": 10
+  },
+  "text": "Absorbs the first 10 points of fire damage from each attack.",
+  "flat": 6000
+ },
+ {
+  "id": "fire_resistance_improved",
+  "name": "Fire resistance, improved",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_fire",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "fire",
+   "amount": 20
+  },
+  "text": "Absorbs the first 20 points of fire damage from each attack.",
+  "flat": 14000
+ },
+ {
+  "id": "fire_resistance_greater",
+  "name": "Fire resistance, greater",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_fire",
+  "w": {
+   "armor": [
+    0,
+    0,
+    1
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "fire",
+   "amount": 30
+  },
+  "text": "Absorbs the first 30 points of fire damage from each attack.",
+  "flat": 22000
+ },
+ {
+  "id": "sonic_resistance",
+  "name": "Sonic resistance",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_sonic",
+  "w": {
+   "armor": [
+    0,
+    5,
+    3
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "sonic",
+   "amount": 10
+  },
+  "text": "Absorbs the first 10 points of sonic damage from each attack.",
+  "flat": 6000
+ },
+ {
+  "id": "sonic_resistance_improved",
+  "name": "Sonic resistance, improved",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_sonic",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "sonic",
+   "amount": 20
+  },
+  "text": "Absorbs the first 20 points of sonic damage from each attack.",
+  "flat": 14000
+ },
+ {
+  "id": "sonic_resistance_greater",
+  "name": "Sonic resistance, greater",
+  "applies": "armorShield",
+  "eq": 0,
+  "group": "res_sonic",
+  "w": {
+   "armor": [
+    0,
+    0,
+    1
+   ]
+  },
+  "fx": {
+   "t": "resist",
+   "type": "sonic",
+   "amount": 30
+  },
+  "text": "Absorbs the first 30 points of sonic damage from each attack.",
+  "flat": 22000
+ },
+ {
+  "id": "fortification_light",
+  "name": "Fortification, light",
+  "applies": "armorShield",
+  "eq": 0.5,
+  "group": "fortify",
+  "w": {
+   "armor": [
+    7,
+    3,
+    1
+   ]
+  },
+  "fx": {
+   "t": "fortify",
+   "pct": 25
+  },
+  "text": "25% chance to turn a critical hit or sneak attack into normal damage."
+ },
+ {
+  "id": "fortification_moderate",
+  "name": "Fortification, moderate",
+  "applies": "armorShield",
+  "eq": 1.5,
+  "group": "fortify",
+  "w": {
+   "armor": [
+    0,
+    5,
+    5
+   ]
+  },
+  "fx": {
+   "t": "fortify",
+   "pct": 75
+  },
+  "text": "75% chance to turn a critical hit or sneak attack into normal damage."
+ },
+ {
+  "id": "fortification_heavy",
+  "name": "Fortification, heavy",
+  "applies": "armorShield",
+  "eq": 2.5,
+  "group": "fortify",
+  "w": {
+   "armor": [
+    0,
+    0,
+    2
+   ]
+  },
+  "fx": {
+   "t": "fortify",
+   "pct": 100
+  },
+  "text": "Critical hits and sneak attacks do normal damage."
+ },
+ {
+  "id": "spell_resistance_13",
+  "name": "Spell resistance (13)",
+  "applies": "armorShield",
+  "eq": 1,
+  "group": "sr",
+  "w": {
+   "armor": [
+    4,
+    2,
+    0
+   ]
+  },
+  "fx": {
+   "t": "sr",
+   "sr": 13
+  },
+  "text": "Spell resistance 13 while worn."
+ },
+ {
+  "id": "spell_resistance_15",
+  "name": "Spell resistance (15)",
+  "applies": "armorShield",
+  "eq": 1.5,
+  "group": "sr",
+  "w": {
+   "armor": [
+    0,
+    5,
+    2
+   ]
+  },
+  "fx": {
+   "t": "sr",
+   "sr": 15
+  },
+  "text": "Spell resistance 15 while worn."
+ },
+ {
+  "id": "spell_resistance_17",
+  "name": "Spell resistance (17)",
+  "applies": "armorShield",
+  "eq": 2,
+  "group": "sr",
+  "w": {
+   "armor": [
+    0,
+    0,
+    5
+   ]
+  },
+  "fx": {
+   "t": "sr",
+   "sr": 17
+  },
+  "text": "Spell resistance 17 while worn."
+ },
+ {
+  "id": "spell_resistance_19",
+  "name": "Spell resistance (19)",
+  "applies": "armorShield",
+  "eq": 2.5,
+  "group": "sr",
+  "w": {
+   "armor": [
+    0,
+    0,
+    2
+   ]
+  },
+  "fx": {
+   "t": "sr",
+   "sr": 19
+  },
+  "text": "Spell resistance 19 while worn."
+ },
+ {
+  "id": "invulnerability",
+  "name": "Invulnerability",
+  "applies": "armor",
+  "eq": 4,
+  "group": "dr",
+  "w": {
+   "armor": [
+    0,
+    5,
+    2
+   ]
+  },
+  "fx": {
+   "t": "dr",
+   "amount": 5,
+   "bypass": "magic"
+  },
+  "text": "Damage reduction 5/magic."
+ },
+ {
+  "id": "arrow_deflection",
+  "name": "Arrow deflection",
+  "applies": "shield",
+  "eq": 1.5,
+  "group": "deflect",
+  "w": {
+   "armor": [
+    17,
+    10,
+    5
+   ]
+  },
+  "fx": {
+   "t": "deflect"
+  },
+  "text": "Once per round a ranged hit can be deflected (Reflex DC 20 + the missile's enhancement)."
+ }
+]

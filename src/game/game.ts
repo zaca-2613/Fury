@@ -5,6 +5,7 @@ import { World, daysPerTile, pickEncounter, CHUNK, WATER, type Structure, type D
 import { offset, walkDays, fmtDays } from './geo';
 import { SPELLBOOK } from '../rules/spellbook';
 import { castable, casterLevel, derive, grantXp, restSpells, skillBonus, spendCast, autoPrepare, classOf } from '../rules/character';
+import { eligibility, restItems, spend, usesOf, type Use } from '../rules/activated';
 import { CRAFT_MIN_TIER, craftQuote, type CraftSpec, addToInventory, buyPrice, encounterLoot, equipItem, levelLoot, makeGood, makeMagic, sellPrice, shopStock, startingKit, budgetForLevel } from '../rules/items';
 import { autoEquip } from '../rules/gear';
 import { autoCharacter } from '../rules/party';
@@ -386,7 +387,7 @@ export class Game {
   }
   buy(it: Item): string | null {
     const p = this.price(it, true); if (this.party.gold < p) return 'Not enough gold.'; this.party.gold -= p;
-    if (it.kind === 'consumable') { if (it.baseId === 'ration') { this.party.rations++; return null; } addToInventory(this.party, { ...it, qty: 1, uid: this.newId('b') }); }
+    if (it.kind === 'consumable' || it.kind === 'scroll') { if (it.baseId === 'ration') { this.party.rations++; return null; } addToInventory(this.party, { ...it, qty: 1, uid: this.newId('b') }); }
     else { this.party.inventory.push({ ...it, uid: this.newId('b') }); }
     return null;
   }
@@ -395,7 +396,7 @@ export class Game {
   /** A night's rest: hit points and spells are restored (the SRD's slow natural healing is skipped to keep the road moving). */
   rest(inn: boolean): string {
     for (const m of this.party.members) if (m.alive) { m.hp = derive(m, this.content).hpMax; restSpells(m, this.content); m.buffs = undefined; }
-    this.day += 0.34; if (inn) { this.party.gold -= this.innCost(); return 'You sleep soundly at the inn and wake restored.'; }
+    restItems(this.party); this.day += 0.34; if (inn) { this.party.gold -= this.innCost(); return 'You sleep soundly at the inn and wake restored.'; }
     this.dailyUpkeep(); return 'You make camp and rest through the night.';
   }
   campEncounter(): Encounter | null { if (this.rng.chance(0.25)) return this.rollEncounter(true, true); return null; }
@@ -422,6 +423,13 @@ export class Game {
   static mapUse(content: Content, spellId: string): boolean {
     const e = SPELLBOOK[spellId]; const sp = content.spells[spellId]; if (!e || !sp) return false; if (e.k === 'heal') return true; if (e.k === 'util') return !e.combat && e.tag !== 'none';
     return e.k === 'buff' && /min|hour|day/i.test(sp.duration) && !/round/i.test(sp.duration) && e.stat !== 'temphp';
+  }
+  /** Use a healing wand, staff or scroll outside battle (the user needs the spell on their list or Use Magic Device). */
+  useOnMap(user: Character, it: Item, use: Use, target: Character): string {
+    const e = use.spell ? SPELLBOOK[use.spell] : undefined; if (!e || e.k !== 'heal') return 'That only works in battle.'; if (!this.party.inventory.includes(it) && user.equip.main !== it) return 'You do not have that.'; if (!target.alive) return 'Target is not alive.';
+    const el = eligibility(this.content, user, it, use); if (!el.ok) return `${user.name} cannot use it: ${el.why}.`; if ((it.act?.charges ?? (it.kind === 'scroll' ? 1 : 0)) < use.cost) return 'It has no charges left.';
+    if (el.via === 'umd' && d20(this.rng) + skillBonus(user, 'use_magic_device', this.content, this.day) < el.dc!) return `${user.name} fumbles with ${it.name}.`;
+    const tg = e.mass ? this.party.members.filter((m) => m.alive) : [target]; let n = 0; for (const m of tg) { n = rollDice(parseDice(e.dice(use.cl))); m.hp = Math.min(derive(m, this.content).hpMax, Math.max(m.hp, 0) + n); } spend(this.content, this.party, it, use); return `${user.name} uses ${it.name}: ${tg.length > 1 ? 'everyone heals ' : target.name + ' heals '}${n}.`;
   }
   castOnMap(caster: Character, spellId: string, target?: Character): string {
     const sp = this.content.spells[spellId]; const e = SPELLBOOK[spellId]; if (!sp || !e) return 'Unknown spell.'; if (!Game.mapUse(this.content, spellId)) return 'That spell is only useful in battle.';

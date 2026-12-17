@@ -44,11 +44,11 @@ export function loadContent(files: Record<string, unknown>): Content {
     .map(([id, f]) => ({ id, name: id, version: '0', priority: 0, ...(f['pack'] ?? {}) }) as PackManifest)
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   const c: Content = {
-    packs, races: {}, classes: {}, skills: {}, feats: {}, spells: {}, weapons: {}, armor: {}, goods: {}, magicItems: {}, monsters: {}, structures: {}, quests: {},
+    packs, races: {}, classes: {}, skills: {}, feats: {}, spells: {}, weapons: {}, armor: {}, goods: {}, magicItems: {}, monsters: {}, specials: {}, activated: {}, structures: {}, quests: {},
     treasure: { perEncounter: {}, levels: {}, gems: [], art: [], mundane: [] }, names: { first: {}, last: [], placeA: [], placeB: [], tavern: [], villain: [] },
   };
-  const table: [string, 'races' | 'classes' | 'skills' | 'feats' | 'spells' | 'weapons' | 'armor' | 'goods' | 'magicItems' | 'monsters' | 'structures' | 'quests'][] = [['races', 'races'], ['classes', 'classes'], ['skills', 'skills'], ['feats', 'feats'], ['spells', 'spells'],
-    ['weapons', 'weapons'], ['armor', 'armor'], ['goods', 'goods'], ['magic-items', 'magicItems'], ['bestiary', 'monsters'], ['structures', 'structures'], ['quests', 'quests']];
+  const table: [string, 'races' | 'classes' | 'skills' | 'feats' | 'spells' | 'weapons' | 'armor' | 'goods' | 'magicItems' | 'monsters' | 'specials' | 'activated' | 'structures' | 'quests'][] = [['races', 'races'], ['classes', 'classes'], ['skills', 'skills'], ['feats', 'feats'], ['spells', 'spells'],
+    ['weapons', 'weapons'], ['armor', 'armor'], ['goods', 'goods'], ['magic-items', 'magicItems'], ['bestiary', 'monsters'], ['specials', 'specials'], ['activated', 'activated'], ['structures', 'structures'], ['quests', 'quests']];
   for (const p of packs) {
     const f = byPack[p.id];
     for (const [file, key] of table) for (const row of (f[file] ?? []) as any[]) (c[key] as Record<string, unknown>)[row.id] = key === 'monsters' ? normalizeMonster(row) : row;

@@ -10,6 +10,9 @@ import { heroSprite } from '../render/sprites';
 import { derive } from '../rules/character';
 import { signed } from '../rules/dice';
 import { itemLines, itemSummary, equipDelta, itemLine } from '../rules/describe';
+import { activatedList, itemSpellLevel, itemSpellOk } from '../rules/activated';
+import { canAdd, craftableSpecials } from '../rules/specials';
+import { SPELLBOOK } from '../rules/spellbook';
 import { offset, fmtDays } from '../game/geo';
 
 export interface Host { game: Game; refresh(): void; fight(foes: Monster[], o: { quest?: { q: Quest; stage: number }; onWin?: (msgs: string[]) => void; flee?: boolean; title?: string; spotted?: boolean; auto?: boolean; hidden?: string[] }): void }
@@ -64,7 +67,7 @@ export function runStage(host: Host, q: Quest) {
 }
 
 function settlementModal(host: Host, s: Structure, claimed: string[]) {
-  const g = host.game; const has = (x: string) => s.def.services.includes(x); let tab = 'Overview'; let vtab: 'buy' | 'sell' | 'craft' = 'buy'; let cmpId = g.party.members[0].id; const cs: CraftState = { cat: 'weapon', weapon: 'longsword', armor: 'chainmail', shield: 'shield_heavy_steel', bonus: 1, mat: 'weapon_silver', def: '' };
+  const g = host.game; const has = (x: string) => s.def.services.includes(x); let tab = 'Overview'; let vtab: 'buy' | 'sell' | 'craft' = 'buy'; let cmpId = g.party.members[0].id; const cs: CraftState = { cat: 'weapon', weapon: 'longsword', armor: 'chainmail', shield: 'shield_heavy_steel', bonus: 1, mat: 'weapon_silver', def: '', sp1: '', sp2: '', spell: 'magic_missile', type: 'arcane', act: '' };
   if (has('vendor')) { if (g.flags.autoSell) { const r = g.sellValuables(); if (r.n) toast(`Sold ${r.n} gems and valuables for ${r.gold} gold.`, 3500); } const got = g.collectOrders(s); if (got.length) toast(got.join(' '), 4000); }
   const tabs = ['Overview', ...(has('passage') ? ['Passage'] : []), ...(has('tavern') ? ['Tavern'] : []), ...(has('board') ? ['Board'] : []), ...(has('guild') ? ['Guild'] : []), ...(has('vendor') ? ['Shop'] : []), ...(has('trainer') ? ['Trainer'] : []), ...(s.def.kind === 'settlement' && s.def.tier >= 2 ? ['Temple'] : [])];
   const m = modal(`${s.name} — ${s.def.name}`, (m) => {
@@ -120,8 +123,8 @@ function siteModal(host: Host, s: Structure, qa: { q: Quest } | null) {
       h('button', { class: 'danger', onclick: () => { m.close(); approach(host, foes, (o) => host.fight(foes, { title: s.name, hidden: o.hidden, onWin: (msgs) => { st.cleared = true; const t = levelLoot(g.content, g.rng, Math.max(s.level, g.partyLevel) + (s.type === 'dungeon' ? 1 : 0), s.type === 'dungeon' ? 3 : 2, g.party); g.party.gold += t.gold; t.items.forEach((i) => addToInventory(g.party, i)); msgs.push(`The site yields ${t.gold} gold${t.items.length ? ' and ' + t.items.map((i) => itemLine(g.content, i)).join('; ') : ''}.`); } })); } }, 'Enter and fight'))), [{ label: 'Leave' }]);
 }
 
-interface CraftState { cat: string; weapon: string; armor: string; shield: string; bonus: number; mat: string; def: string }
-const CRAFT_CATS: [string, string][] = [['weapon', 'Weapons +1 to +5'], ['armor', 'Armor +1 to +5'], ['shield', 'Shields +1 to +5'], ['material', 'Silver, cold iron, adamantine'], ['ring', 'Rings'], ['neck', 'Amulets and periapts'], ['belt', 'Belts'], ['helm', 'Helms and eyewear'], ['gloves', 'Gloves'], ['boots', 'Boots'], ['cloak', 'Cloaks'], ['potion', 'Potions']];
+interface CraftState { cat: string; weapon: string; armor: string; shield: string; bonus: number; mat: string; def: string; sp1: string; sp2: string; spell: string; type: 'arcane' | 'divine'; act: string }
+const CRAFT_CATS: [string, string][] = [['weapon', 'Weapons +1 to +5'], ['armor', 'Armor +1 to +5'], ['shield', 'Shields +1 to +5'], ['material', 'Silver, cold iron, adamantine'], ['ring', 'Rings'], ['neck', 'Amulets and periapts'], ['belt', 'Belts'], ['helm', 'Helms and eyewear'], ['gloves', 'Gloves'], ['boots', 'Boots'], ['cloak', 'Cloaks'], ['potion', 'Potions'], ['scroll', 'Scrolls'], ['wand', 'Wands'], ['staff', 'Staffs'], ['rod', 'Rods']];
 /** Commission a magic item: pick it, see the price (1.25 x market value) and the time, and pay. Finished orders are collected in the same shop. */
 function craftPanel(host: Host, s: Structure, m: ModalHandle, cs: CraftState): HTMLElement {
   const g = host.game; const c = g.content; const defs = Object.values(c.magicItems);
@@ -129,9 +132,18 @@ function craftPanel(host: Host, s: Structure, m: ModalHandle, cs: CraftState): H
   const weapons = Object.values(c.weapons).filter((w) => !NON_LOOT_WEAPONS.test(w.id)).map((w) => [w.id, `${w.name} (${w.dmgM}, ${w.cost} gp)`] as [string, string]); const armors = Object.values(c.armor).filter((a) => a.kind !== 'shield').map((a) => [a.id, `${a.name} (AC +${a.ac}, ${a.cost} gp)`] as [string, string]); const shields = Object.values(c.armor).filter((a) => a.kind === 'shield').map((a) => [a.id, `${a.name} (AC +${a.ac}, ${a.cost} gp)`] as [string, string]);
   const bonuses: [string, string][] = [1, 2, 3, 4, 5].map((n) => [String(n), `+${n}`]);
   let spec: CraftSpec | null = null; const controls: (HTMLElement | string)[] = [];
-  if (cs.cat === 'weapon') { spec = { def: `weapon_plus_${cs.bonus}`, base: cs.weapon }; controls.push(sel(weapons, cs.weapon, (v) => (cs.weapon = v)), sel(bonuses, String(cs.bonus), (v) => (cs.bonus = +v))); }
-  else if (cs.cat === 'armor') { spec = { def: `armor_plus_${cs.bonus}`, base: cs.armor }; controls.push(sel(armors, cs.armor, (v) => (cs.armor = v)), sel(bonuses, String(cs.bonus), (v) => (cs.bonus = +v))); }
-  else if (cs.cat === 'shield') { spec = { def: `shield_plus_${cs.bonus}`, base: cs.shield }; controls.push(sel(shields, cs.shield, (v) => (cs.shield = v)), sel(bonuses, String(cs.bonus), (v) => (cs.bonus = +v))); }
+  /** Pick up to two special abilities that fit the base item and bonus (flaming, keen, holy, fortification ...). */
+  const abilityPicks = (kind: 'weapon' | 'armor' | 'shield') => {
+    const w = kind === 'weapon' ? c.weapons[cs.weapon] : undefined; const have = [cs.sp1].filter(Boolean); const opt = (list: ReturnType<typeof craftableSpecials>): [string, string][] => [['', '(no special ability)'], ...list.map((d) => [d.id, `${d.name} (${d.flat ? `+${d.flat.toLocaleString('en-US')} gp` : `+${d.eq} bonus`})`] as [string, string])];
+    const l1 = craftableSpecials(c, kind, w, cs.bonus); if (!l1.some((d) => d.id === cs.sp1)) cs.sp1 = ''; const l2 = l1.filter((d) => d.id !== cs.sp1 && canAdd(c, kind, w, cs.bonus, have, d)); if (!l2.some((d) => d.id === cs.sp2)) cs.sp2 = '';
+    return [sel(opt(l1), cs.sp1, (v) => (cs.sp1 = v)), ...(cs.sp1 ? [sel(opt(l2), cs.sp2, (v) => (cs.sp2 = v))] : [])];
+  };
+  const picked = () => [cs.sp1, cs.sp2].filter(Boolean);
+  if (cs.cat === 'weapon') { controls.push(sel(weapons, cs.weapon, (v) => (cs.weapon = v)), sel(bonuses, String(cs.bonus), (v) => (cs.bonus = +v)), ...abilityPicks('weapon')); spec = { def: `weapon_plus_${cs.bonus}`, base: cs.weapon, specials: picked() }; }
+  else if (cs.cat === 'armor') { controls.push(sel(armors, cs.armor, (v) => (cs.armor = v)), sel(bonuses, String(cs.bonus), (v) => (cs.bonus = +v)), ...abilityPicks('armor')); spec = { def: `armor_plus_${cs.bonus}`, base: cs.armor, specials: picked() }; }
+  else if (cs.cat === 'shield') { controls.push(sel(shields, cs.shield, (v) => (cs.shield = v)), sel(bonuses, String(cs.bonus), (v) => (cs.bonus = +v)), ...abilityPicks('shield')); spec = { def: `shield_plus_${cs.bonus}`, base: cs.shield, specials: picked() }; }
+  else if (cs.cat === 'scroll') { const spells = Object.keys(SPELLBOOK).filter((id) => itemSpellOk(c, id) && itemSpellLevel(c, id, cs.type) !== undefined).sort((a, z) => itemSpellLevel(c, a, cs.type)! - itemSpellLevel(c, z, cs.type)! || c.spells[a].name.localeCompare(c.spells[z].name)); if (!spells.includes(cs.spell)) cs.spell = spells[0]; spec = { def: 'scroll', spell: cs.spell, type: cs.type }; controls.push(sel([['arcane', 'Arcane'], ['divine', 'Divine']], cs.type, (v) => (cs.type = v as 'arcane')), sel(spells.map((id) => [id, `${c.spells[id].name} (level ${itemSpellLevel(c, id, cs.type)})`] as [string, string]), cs.spell, (v) => (cs.spell = v))); }
+  else if (cs.cat === 'wand' || cs.cat === 'staff' || cs.cat === 'rod') { const list = activatedList(c).filter((d) => d.form === cs.cat).sort((a, z) => a.price - z.price); if (!list.some((d) => d.id === cs.act)) cs.act = list[0]?.id ?? ''; spec = cs.act ? { def: cs.act } : null; controls.push(sel(list.map((d) => [d.id, `${d.name} (${d.price.toLocaleString('en-US')} gp)`] as [string, string]), cs.act, (v) => (cs.act = v))); }
   else if (cs.cat === 'material') { spec = { def: cs.mat, base: cs.weapon }; controls.push(sel(weapons, cs.weapon, (v) => (cs.weapon = v)), sel([['weapon_silver', 'Alchemical silver'], ['weapon_cold_iron', 'Cold iron'], ['weapon_adamantine', 'Adamantine']], cs.mat, (v) => (cs.mat = v))); }
   else { const list = defs.filter((d) => (cs.cat === 'potion' ? d.kind === 'potionHeal' : d.slot === cs.cat && !['weaponEnh', 'armorEnh', 'shieldEnh', 'weaponMat'].includes(d.kind))); const cur = list.find((d) => d.id === cs.def) ?? list[0]; spec = cur ? { def: cur.id } : null; controls.push(sel(list.map((d) => [d.id, `${d.name} (${d.tier})`] as [string, string]), cur?.id ?? '', (v) => (cs.def = v))); }
   const q = spec ? craftQuote(c, spec) : null; const tierOk = q ? s.def.tier >= CRAFT_MIN_TIER[q.tier] : false;

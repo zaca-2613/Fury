@@ -22,7 +22,9 @@
     "skills": "tsx tools/skills-test.ts",
     "highlevel": "tsx tools/highlevel.ts",
     "reach": "tsx tools/reachability.ts",
-    "magic-table": "tsx tools/magic-table.ts"
+    "magic-table": "tsx tools/magic-table.ts",
+    "items": "tsx tools/items-sim.ts",
+    "items:balance": "tsx tools/items-balance.ts"
   },
   "build": {
     "appId": "dev.furys.playground",

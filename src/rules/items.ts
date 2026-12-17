@@ -4,6 +4,9 @@ import { Rng } from '../core/rng';
 import { roll } from './dice';
 import { classOf, derive, proficientWith } from './character';
 import { encounterLevel } from './challenge';
+import { canAdd, eqOf, flatOf, rollSpecial, specialNames, totalBonus, type SpecialKind } from './specials';
+import { ARCANE, DIVINE, activatedList, foundCharges, itemSpellLevel, itemSpellOk, makeActivated, makeScroll, tierOfPrice, tierOfScroll } from './activated';
+import { SPELLBOOK } from './spellbook';
 
 let uidc = 1; const uid = (p = 'i') => `${p}${Date.now().toString(36)}${(uidc++).toString(36)}`;
 export const NON_LOOT_WEAPONS = /^(gauntlet|unarmed_strike|shield_|spiked_armor|spiked_shield|dagger_punching|axe_orc|flail_dire|hammer_gnome|sword_two|urgrosh|chain_spiked|crossbow_repeating|bolas|shuriken|sai|nunchaku|siangham|kama|waraxe|whip)/;
@@ -18,13 +21,16 @@ export function materialCost(w: Weapon, m: Material, enchant: number): number {
   const ranged = w.type === 'ranged'; if (m === 'silver') return ranged ? 50 : w.hands === 'light' ? 20 : w.hands === 'twohanded' ? 180 : 90;
   if (m === 'cold_iron') return w.cost + (enchant ? 2000 : 0) + (ranged ? 25 : 0); return ranged ? 1500 : 3000;
 }
-export function makeWeapon(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number; material?: Material } = {}): Item {
-  const w = content.weapons[baseId]; const e = o.enchant ?? 0; const mat = o.material; const mw = !!o.mw || e > 0 || mat === 'adamantine';
-  return { uid: uid('w'), kind: 'weapon', baseId, name: `${e ? `+${e} ` : ''}${mat ? MATERIAL_LABEL[mat] + ' ' : !e && mw ? 'Masterwork ' : ''}${w.name}`, enchant: e || undefined, masterwork: mw || undefined, material: mat, value: fmtGp(w.cost + (mw ? 300 : 0) + (e ? e * e * 2000 : 0) + (mat ? materialCost(w, mat, e) : 0)), ilvl: o.ilvl };
+export function makeWeapon(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number; material?: Material; specials?: string[] } = {}): Item {
+  const w = content.weapons[baseId]; const e = o.enchant ?? 0; const mat = o.material; const mw = !!o.mw || e > 0 || mat === 'adamantine'; const specials = e > 0 && o.specials?.length ? [...o.specials] : undefined;
+  const it: Item = { uid: uid('w'), kind: 'weapon', baseId, name: '', enchant: e || undefined, masterwork: mw || undefined, material: mat, specials, value: 0, ilvl: o.ilvl }; const tot = e + eqOf(content, it);
+  it.name = `${e ? `+${e} ` : ''}${specials ? specialNames(content, it).join(' ') + ' ' : ''}${mat ? MATERIAL_LABEL[mat] + ' ' : !e && mw ? 'Masterwork ' : ''}${w.name}`;
+  it.value = fmtGp(w.cost + (mw ? 300 : 0) + (tot ? tot * tot * 2000 : 0) + flatOf(content, it) + (mat ? materialCost(w, mat, e) : 0)); return it;
 }
-export function makeArmor(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number } = {}): Item {
-  const a = content.armor[baseId]; const e = o.enchant ?? 0; const mw = !!o.mw || e > 0; const shield = a.kind === 'shield';
-  return { uid: uid('a'), kind: shield ? 'shield' : 'armor', slot: shield ? undefined : 'torso', baseId, name: `${e ? `+${e} ` : mw ? 'Masterwork ' : ''}${a.name}`, enchant: e || undefined, masterwork: mw || undefined, value: fmtGp(a.cost + (mw ? 150 : 0) + (e ? e * e * 1000 : 0)), ilvl: o.ilvl };
+export function makeArmor(content: Content, baseId: string, o: { enchant?: number; mw?: boolean; ilvl?: number; specials?: string[] } = {}): Item {
+  const a = content.armor[baseId]; const e = o.enchant ?? 0; const mw = !!o.mw || e > 0; const shield = a.kind === 'shield'; const specials = e > 0 && o.specials?.length ? [...o.specials] : undefined;
+  const it: Item = { uid: uid('a'), kind: shield ? 'shield' : 'armor', slot: shield ? undefined : 'torso', baseId, name: '', enchant: e || undefined, masterwork: mw || undefined, specials, value: 0, ilvl: o.ilvl }; const tot = e + eqOf(content, it);
+  it.name = `${e ? `+${e} ` : mw ? 'Masterwork ' : ''}${a.name}${specials ? ` of ${specialNames(content, it).join(' and ')}` : ''}`; it.value = fmtGp(a.cost + (mw ? 150 : 0) + (tot ? tot * tot * 1000 : 0) + flatOf(content, it)); return it;
 }
 export function makeMagic(content: Content, def: MagicItemDef, ilvl?: number): Item {
   const slot = def.slot as Item['slot'];
@@ -34,7 +40,7 @@ export function makeMagic(content: Content, def: MagicItemDef, ilvl?: number): I
 export function makeGood(content: Content, id: string, qty = 1): Item { const g = content.goods[id]; return { uid: uid('g'), kind: 'consumable', baseId: id, name: g.name.replace(/ \((?:flask|vial|1-pint flask|empty)\)/i, ''), value: g.cost, qty }; }
 export const makeTrade = (name: string, value: number): Item => ({ uid: uid('t'), kind: 'trade', baseId: 'trade', name, value: fmtGp(value) });
 export function addToInventory(party: Party, it: Item) {
-  if (it.kind === 'consumable') { const e = party.inventory.find((i) => i.kind === 'consumable' && i.baseId === it.baseId); if (e) { e.qty = (e.qty ?? 1) + (it.qty ?? 1); return; } }
+  if (it.kind === 'consumable' || it.kind === 'scroll') { const e = party.inventory.find((i) => i.kind === it.kind && i.baseId === it.baseId && i.act?.cl === it.act?.cl); if (e) { e.qty = (e.qty ?? 1) + (it.qty ?? 1); return; } }
   party.inventory.push(it);
 }
 export const itemQty = (it: Item) => it.qty ?? 1;
@@ -122,18 +128,49 @@ function partyArmors(content: Content, party: Party | undefined, shield: boolean
   for (const m of party.members) { const cls = classOf(m, content); for (const a of all) if (shield ? cls.prof.shields : cls.prof.armor.includes(a.kind) && !(cls.prof.nonMetal && /chain|scale|splint|banded|plate|breast/.test(a.id))) out.add(a.id); }
   return out.size ? [...out] : all.map((a) => a.id);
 }
+/** Share of random magic items that are scrolls, wands, staffs or rods (the SRD's tables give far more; this keeps the loot readable). */
+export const ACTIVATED_SHARE: Record<'minor' | 'medium' | 'major', number> = { minor: 0.2, medium: 0.26, major: 0.3 };
+/** Chance that an enchanted weapon, armor or shield also carries a special ability, and the chance of each further one. */
+export const SPECIAL_CHANCE: Record<'minor' | 'medium' | 'major', number> = { minor: 0.12, medium: 0.3, major: 0.45 };
+export const SPECIAL_FOLLOW = 0.3;
+/** An enchanted weapon, armor or shield, with special abilities rolled from the SRD tables for the tier (dropped if the item would cost more than the cap). */
+export function enchanted(content: Content, rng: Rng, kind: SpecialKind, baseId: string, enchant: number, tier: 'minor' | 'medium' | 'major', cap: number | undefined, ilvl?: number): Item {
+  const w = kind === 'weapon' ? content.weapons[baseId] : undefined; const have: string[] = []; let p = SPECIAL_CHANCE[tier];
+  while (rng.chance(p)) { const d = rollSpecial(content, rng, kind, w, enchant, have, tier); if (!d) break; have.push(d.id); p = SPECIAL_FOLLOW; }
+  const build = () => (kind === 'weapon' ? makeWeapon(content, baseId, { enchant, specials: have, ilvl }) : makeArmor(content, baseId, { enchant, specials: have, ilvl })); let it = build();
+  while (cap && it.value > cap && have.length) { have.pop(); it = build(); } return it;
+}
 /** One piece of gear or a magic item for a given tier. */
 export function randomMagic(content: Content, rng: Rng, tierIn: 'minor' | 'medium' | 'major', ctx: LootCtx = {}, ilvl?: number): Item {
   // the SRD's random item tables overlap: a "minor" roll sometimes gives a medium item, a "major" one a medium one, and so on
   const r = rng.next(); const tier: 'minor' | 'medium' | 'major' = tierIn === 'minor' ? (r < 0.82 ? 'minor' : 'medium') : tierIn === 'medium' ? (r < 0.15 ? 'minor' : r < 0.85 ? 'medium' : 'major') : r < 0.25 ? 'medium' : 'major';
   const pool = Object.values(content.magicItems).filter((m) => m.tier === tier && (!ctx.cap || m.price <= ctx.cap)); const defs = pool.length ? pool : Object.values(content.magicItems).filter((m) => m.tier === 'minor');
   const w = (m: MagicItemDef) => (m.kind === 'weaponMat' ? 1.2 : m.kind === 'weaponEnh' ? 3 : m.kind === 'armorEnh' || m.kind === 'shieldEnh' ? 2 : m.kind === 'potionHeal' ? 3 : 1.5);
+  const act = rng.next() < ACTIVATED_SHARE[tier]; if (act) { const a = randomActivated(content, rng, tier, ctx, ilvl); if (a) return a; }
   const def = rng.weighted(defs, w);
-  if (def.kind === 'weaponEnh') { const id = rng.pick(partyWeapons(content, ctx.party)); return { ...makeWeapon(content, id, { enchant: def.bonus, ilvl }) }; }
+  if (def.kind === 'weaponEnh') { const id = rng.pick(partyWeapons(content, ctx.party)); return enchanted(content, rng, 'weapon', id, def.bonus ?? 1, def.tier, ctx.cap, ilvl); }
   if (def.kind === 'weaponMat') { const id = rng.pick(partyWeapons(content, ctx.party)); return makeWeapon(content, id, { material: def.material, ilvl }); }
-  if (def.kind === 'armorEnh') { const id = rng.pick(partyArmors(content, ctx.party, false)); return makeArmor(content, id, { enchant: def.bonus, ilvl }); }
-  if (def.kind === 'shieldEnh') { const id = rng.pick(partyArmors(content, ctx.party, true)); return makeArmor(content, id, { enchant: def.bonus, ilvl }); }
+  if (def.kind === 'armorEnh') { const id = rng.pick(partyArmors(content, ctx.party, false)); return enchanted(content, rng, 'armor', id, def.bonus ?? 1, def.tier, ctx.cap, ilvl); }
+  if (def.kind === 'shieldEnh') { const id = rng.pick(partyArmors(content, ctx.party, true)); return enchanted(content, rng, 'shield', id, def.bonus ?? 1, def.tier, ctx.cap, ilvl); }
   const it = makeMagic(content, def, ilvl); if (it.kind === 'consumable') it.qty = rng.int(1, 2); return it;
+}
+const SCROLL_LEVELS: Record<'minor' | 'medium' | 'major', [number, number][]> = { minor: [[0, 5], [1, 45], [2, 45], [3, 5]], medium: [[2, 5], [3, 60], [4, 30], [5, 5]], major: [[4, 5], [5, 45], [6, 20], [7, 15], [8, 10], [9, 5]] };
+/** A scroll of a spell the engine can play, arcane or divine to suit the party, at a level from the SRD scroll table (or capped). */
+export function randomScroll(content: Content, rng: Rng, tier: 'minor' | 'medium' | 'major', party?: Party, maxLevel = 9, ilvl?: number): Item | null {
+  const hasA = !!party?.members.some((m) => ARCANE.includes(m.classId)), hasD = !!party?.members.some((m) => DIVINE.includes(m.classId)); const wa = hasA || !hasD ? 7 : 2, wd = hasD || !hasA ? 3 : 1;
+  for (let tries = 0; tries < 12; tries++) {
+    const type: 'arcane' | 'divine' = rng.next() < wa / (wa + wd) ? 'arcane' : 'divine'; const rows = SCROLL_LEVELS[tier].filter(([l]) => l <= maxLevel); if (!rows.length) return null; const level = rng.weighted(rows, (r) => r[1])[0];
+    const ids = Object.keys(SPELLBOOK).filter((id) => itemSpellOk(content, id) && itemSpellLevel(content, id, type) === level); if (!ids.length) continue;
+    const id = rng.weighted(ids, (x) => (party?.members.some((m) => content.spells[x]?.levels[m.classId] !== undefined) ? 3 : 1)); const sc = makeScroll(content, id, type, ilvl); if (sc) return sc;
+  }
+  return null;
+}
+/** A scroll, wand, staff or rod for the tier, with the SRD's relative frequencies. Wands and staffs found in treasure are partly used. */
+export function randomActivated(content: Content, rng: Rng, tier: 'minor' | 'medium' | 'major', ctx: LootCtx = {}, ilvl?: number): Item | null {
+  const r = rng.next(); const form = tier === 'minor' ? (r < 0.62 ? 'scroll' : 'wand') : tier === 'medium' ? (r < 0.4 ? 'scroll' : r < 0.78 ? 'wand' : r < 0.88 ? 'staff' : 'rod') : r < 0.2 ? 'scroll' : r < 0.45 ? 'wand' : r < 0.75 ? 'staff' : 'rod'; const ti = tier === 'minor' ? 0 : tier === 'medium' ? 1 : 2;
+  if (form === 'scroll') return randomScroll(content, rng, tier, ctx.party, 9, ilvl);
+  const pool = activatedList(content).filter((d) => d.form === form && (d.w[ti] ?? 0) > 0 && (!ctx.cap || d.price <= ctx.cap)); if (!pool.length) return randomScroll(content, rng, tier, ctx.party, 9, ilvl);
+  const def = rng.weighted(pool, (d) => d.w[ti]); return makeActivated(content, def, form === 'wand' || form === 'staff' ? foundCharges(rng) : undefined, ilvl);
 }
 function randomMundane(content: Content, rng: Rng, ctx: LootCtx, ilvl: number): Item {
   const r = rng.next();
@@ -178,6 +215,10 @@ export function shopStock(content: Content, rng: Rng, o: ShopOpts, n = 8): Item[
   for (const id of ['torch', 'sunrod', 'antitoxin_vial', 'alchemist_s_fire_flask', 'acid_flask']) out.push(makeGood(content, id, 99));
   if (o.tier >= 2) out.push(makeGood(content, 'healer_s_kit', 9), makeGood(content, 'holy_water_flask', 9), makeGood(content, 'thunderstone', 9));
   const pots = Object.values(content.magicItems).filter((m) => m.kind === 'potionHeal' && m.price <= (o.tier >= 2 ? 800 : 100)); for (const p of pots) { const it = makeMagic(content, p); it.qty = 9; out.push(it); }
+  const maxScroll = o.tier >= 3 ? 5 : o.tier === 2 ? 3 : 1;
+  for (let i = 0; i < o.tier + 1; i++) { const sc = randomScroll(content, rng, o.tier >= 3 ? 'medium' : 'minor', o.party, maxScroll, o.partyLevel); if (sc) { sc.qty = rng.int(1, 2); out.push(sc); } }
+  if (o.tier >= 2) { const wands = activatedList(content).filter((d) => d.form === 'wand' && d.price <= Math.min(cap, o.tier >= 3 ? 30000 : 5000)); for (let i = 0; i < o.tier - 1 && wands.length; i++) out.push(makeActivated(content, rng.pick(wands), 50, o.partyLevel)); }
+  if (o.tier >= 3 && rng.chance(0.6)) { const staffs = activatedList(content).filter((d) => d.form === 'staff' && d.price <= cap * 1.5); if (staffs.length) out.push(makeActivated(content, rng.pick(staffs), 50, o.partyLevel)); }
   const weapons = Object.values(content.weapons).filter((w) => !NON_LOOT_WEAPONS.test(w.id) && (w.category === 'simple' || (o.tier >= 2 && w.category === 'martial') || (o.tier === 1 && rngHash(w.id) % 3 === 0 && w.category === 'martial')));
   const armors = Object.values(content.armor).filter((a) => a.cost <= (o.tier === 1 ? 60 : o.tier === 2 ? 250 : 2000));
   for (let i = 0; i < n; i++) {
@@ -201,13 +242,19 @@ export const CRAFT_MARKUP = 1.25;
 export const CRAFT_DAYS: Record<'minor' | 'medium' | 'major', number> = { minor: 1, medium: 3, major: 7 };
 /** The smallest settlement tier whose artisans can make an item of this tier (village 1, town 2, city 3). */
 export const CRAFT_MIN_TIER: Record<'minor' | 'medium' | 'major', number> = { minor: 1, medium: 2, major: 3 };
-/** What to make: a magic item definition, plus a base weapon or armor for the enhancement and material entries. */
-export interface CraftSpec { def: string; base?: string }
+/** What to make: a magic item definition, plus a base weapon or armor for the enhancement and material entries, and any special abilities; scrolls name a spell; wands, staffs and rods name their definition. */
+export interface CraftSpec { def: string; base?: string; specials?: string[]; spell?: string; type?: 'arcane' | 'divine' }
 export interface CraftQuote { item: Item; price: number; days: number; tier: 'minor' | 'medium' | 'major'; name: string }
+/** The craft tier of an enchanted item from what its bonus and abilities cost over the plain bonus: up to +1 minor, up to +3 medium, more major. */
+function bonusTier(content: Content, it: Item, k: number): 'minor' | 'medium' | 'major' { const t = totalBonus(content, it); const b = Math.sqrt((t * t * k + flatOf(content, it)) / k); return b <= 1.0001 ? 'minor' : b <= 3.0001 ? 'medium' : 'major'; }
 export function craftQuote(content: Content, spec: CraftSpec): CraftQuote | null {
-  const def = content.magicItems[spec.def]; if (!def) return null; let item: Item;
-  if (def.kind === 'weaponEnh' || def.kind === 'weaponMat') { const w = content.weapons[spec.base ?? '']; if (!w) return null; item = makeWeapon(content, w.id, def.kind === 'weaponEnh' ? { enchant: def.bonus } : { material: def.material }); }
-  else if (def.kind === 'armorEnh' || def.kind === 'shieldEnh') { const a = content.armor[spec.base ?? '']; if (!a || (def.kind === 'shieldEnh') !== (a.kind === 'shield')) return null; item = makeArmor(content, a.id, { enchant: def.bonus }); }
+  const quote = (item: Item, tier: 'minor' | 'medium' | 'major'): CraftQuote => ({ item, price: Math.ceil(item.value * CRAFT_MARKUP), days: CRAFT_DAYS[tier], tier, name: item.name });
+  if (spec.def === 'scroll') { const sc = makeScroll(content, spec.spell ?? '', spec.type ?? 'arcane'); return sc ? quote(sc, tierOfScroll(sc.act!.level ?? 1)) : null; }
+  const ad = content.activated[spec.def]; if (ad) return quote(makeActivated(content, ad, ad.charges), tierOfPrice(ad.price));
+  const def = content.magicItems[spec.def]; if (!def) return null; let item: Item; const have: string[] = [];
+  const addAll = (kind: SpecialKind, w: import('../content/types').Weapon | undefined, e: number) => { for (const id of spec.specials ?? []) { const d = content.specials[id]; if (!d || !canAdd(content, kind, w, e, have, d)) return false; have.push(id); } return true; };
+  if (def.kind === 'weaponEnh' || def.kind === 'weaponMat') { const w = content.weapons[spec.base ?? '']; if (!w) return null; if (def.kind === 'weaponEnh' && !addAll('weapon', w, def.bonus ?? 0)) return null; item = makeWeapon(content, w.id, def.kind === 'weaponEnh' ? { enchant: def.bonus, specials: have } : { material: def.material }); return quote(item, have.length ? bonusTier(content, item, 2000) : def.tier); }
+  else if (def.kind === 'armorEnh' || def.kind === 'shieldEnh') { const a = content.armor[spec.base ?? '']; if (!a || (def.kind === 'shieldEnh') !== (a.kind === 'shield')) return null; if (!addAll(a.kind === 'shield' ? 'shield' : 'armor', undefined, def.bonus ?? 0)) return null; item = makeArmor(content, a.id, { enchant: def.bonus, specials: have }); return quote(item, have.length ? bonusTier(content, item, 1000) : def.tier); }
   else item = makeMagic(content, def);
-  return { item, price: Math.ceil(item.value * CRAFT_MARKUP), days: CRAFT_DAYS[def.tier], tier: def.tier, name: item.name };
+  return quote(item, def.tier);
 }

@@ -4,13 +4,15 @@ import { derive } from './character';
 import { charAttacks } from './units';
 import { slotCandidates, equipItem, addToInventory, isTwoHanded } from './items';
 import { avgDice, parseDice } from './dice';
+import { armorFx, fxPower } from './specials';
 
 /** A rough "how good is this build" number used only to decide which gear to wear automatically. */
 export function powerScore(c: Character, content: Content): number {
   const d = derive(c, content); const at = charAttacks(c, content); let dmg = 0; const ac = 15;
-  for (const a of at.atks) { const need = ac - a.bonus; const p = Math.max(0.05, Math.min(0.95, (21 - need) / 20)); dmg += p * (avgDice(parseDice(a.dice)) + a.dmgMod) * (1 + (21 - a.critRange) / 20 * (a.critMult - 1)); }
+  for (const a of at.atks) { const need = ac - a.bonus; const p = Math.max(0.05, Math.min(0.95, (21 - need) / 20)); dmg += p * ((avgDice(parseDice(a.dice)) + a.dmgMod) * (1 + (21 - a.critRange) / 20 * (a.critMult - 1)) + fxPower(a.fx)); }
+  const af = armorFx(content, c); const armorBonus = af.fortify * 0.015 + (af.dr?.amount ?? 0) * 0.5 + af.sr * 0.08 + Object.values(af.resist).reduce((x, y) => x + y * 0.05, 0);
   const caster = d.maxSpellLevel >= 0 ? 1 : 0; const martial = ['fighter', 'barbarian', 'paladin', 'ranger', 'rogue', 'monk'].includes(c.classId);
-  return d.ac * 1.6 + (d.fort + d.ref + d.will) * 0.4 + dmg * (martial ? 1.3 : 0.5) + d.hpMax * 0.05 + d.speed * 0.02 + (d.armorProfOk ? 0 : -6) + (d.weaponProfOk ? 0 : -6) - d.spellFail * (caster ? 0.15 : 0) + (d.dc(1) - 11) * caster * 0.5;
+  return armorBonus + d.ac * 1.6 + (d.fort + d.ref + d.will) * 0.4 + dmg * (martial ? 1.3 : 0.5) + d.hpMax * 0.05 + d.speed * 0.02 + (d.armorProfOk ? 0 : -6) + (d.weaponProfOk ? 0 : -6) - d.spellFail * (caster ? 0.15 : 0) + (d.dc(1) - 11) * caster * 0.5;
 }
 /** Put on whatever in the party pack makes each hero stronger. Repeats until nothing improves. */
 export function autoEquip(content: Content, party: Party, only?: Character[]): number {

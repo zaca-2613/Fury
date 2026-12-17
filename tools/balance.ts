@@ -31,7 +31,7 @@ export function fight(level: number, deltaEl: number, trials = TRIALS, size = 5)
   }
   return { win: wins / Math.max(1, done), hurt: hurt / Math.max(1, done), ratio: ratio / Math.max(1, done) };
 }
-if (process.argv[1]?.endsWith('balance.ts')) {
+if (process.argv[1]?.endsWith('/balance.ts')) {
   console.log(`party factor ${PARTY_FACTOR}. win rate / share of party HP lost, 5 heroes vs one kind of foe at encounter level = party level +0, +2, +4 (${TRIALS} trials per cell)`);
   for (const L of [1, 2, 4, 7, 10, 14]) console.log(`L${String(L).padEnd(3)}| ` + [0, 2, 4].map((d) => { const r = fight(L, d); return `${String(Math.round(100 * r.win)).padStart(3)}% / ${r.hurt.toFixed(2)} (ratio ${r.ratio.toFixed(1)})`; }).join('   '));
 }

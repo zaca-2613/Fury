@@ -14,6 +14,8 @@ npm run skills          # checks that skills change outcomes (stealth, Intimidat
 npm run highlevel        # what a level 16-20 party meets and how often it wins, by the difficulty label shown to the player
 npm run reach            # verifies every generated place is reachable on foot or by ferry, and that ferry routes run both ways (add a seed count)
 npm run magic-table      # regenerates docs/MAGIC_ITEMS.md: every magic item with price, craft cost and time, and observed drop rates
+npm run items            # combat simulations of every weapon/armor ability and every scroll, wand, staff and rod (functional checks)
+npm run items:balance    # balance report: damage per round of abilities vs plain enchantment, paired party battles (WHAT=weapons|armor|micro|rep, LEVEL, TRIALS, RATIO)
 npm run progression      # a party fights up the levels; loot only (add -- --shop to buy gear too; --size 3 --classes cleric,wizard,rogue)
 npm run balance          # win rate against groups at encounter level +0/+2/+4 for levels 1-14
 npm run encounters       # encounter difficulty mix report
